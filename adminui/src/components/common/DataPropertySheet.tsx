@@ -49,7 +49,7 @@ function ValueRenderer({ value }: { value: unknown }) {
   if (typeof value === "string") {
     if (isUrl(value)) {
       return (
-        <div className="flex items-center gap-2 max-w-full">
+        <div className="flex items-center justify-between gap-2 max-w-full">
           <a
             href={value}
             target="_blank"

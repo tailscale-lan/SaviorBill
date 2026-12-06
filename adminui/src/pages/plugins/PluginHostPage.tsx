@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { formatDateTime } from "virtual:sb-i18n"
 import { AlertCircle, Loader2, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadsnui/card"
 import { api } from "@/api/api"
 import { useAuth } from "@/hooks/use-auth"
-
-interface PluginMeta {
-  slug: string
-  name: string
-  version?: string
-  admin_ui?: { entry: string }
-}
+import { pluginEntryUrl, usePlugins } from "@/lib/plugin-ui"
 
 export function PluginHostPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -24,13 +18,7 @@ export function PluginHostPage() {
   const [isMounting, setIsMounting] = useState(true)
 
   // Получаем список плагинов для поиска манифеста текущего плагина
-  const { data: plugins = [], isLoading: isPluginsLoading } = useQuery<PluginMeta[]>({
-    queryKey: ["admin", "plugins"],
-    queryFn: async () => {
-      const res = await api.get("/v1/admin/plugins")
-      return res.data
-    },
-  })
+  const { data: plugins = [], isLoading: isPluginsLoading } = usePlugins()
 
   const currentPlugin = plugins.find((p) => p.slug === slug)
 
@@ -41,16 +29,13 @@ export function PluginHostPage() {
       return
     }
 
-    const adminUi = currentPlugin.admin_ui
-    if (!adminUi?.entry) {
+    if (!currentPlugin.admin_ui?.entry) {
       setMountError(`Плагин '${slug}' не имеет декларации интерфейса admin_ui.entry`)
       setIsMounting(false)
       return
     }
 
-    const entryPath = adminUi.entry.replace(/^\/+/, "")
-    const versionParam = currentPlugin.version ? `?v=${currentPlugin.version}` : ""
-
+    const bundleUrl = pluginEntryUrl(currentPlugin)
     let isCancelled = false
     let unmountFn: (() => void) | null = null
 
@@ -58,9 +43,6 @@ export function PluginHostPage() {
       try {
         setIsMounting(true)
         setMountError(null)
-
-        // URL бандла через единый префикс mediaworker (/api/media/*)
-        const bundleUrl = `/api/media/plugins/${slug}/ui/${entryPath}${versionParam}`
 
         // Динамический импорт ESM-модуля
         const module = await import(/* @vite-ignore */ bundleUrl)
@@ -76,6 +58,7 @@ export function PluginHostPage() {
             account: me,
             navigate,
             plugin: currentPlugin,
+            formatDateTime,
           })
         } else if (module.default) {
           // Если экспортирован React-компонент, рендерим через ReactDOM
