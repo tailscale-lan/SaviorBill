@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/shadsnui/dialog"
 import { DeclarativeForm } from "@/components/common/forms/DeclarativeForm"
+import { PluginJobsCard } from "@/components/plugins/PluginJobsCard"
 import { api } from "@/api/api"
 import { getErrorDetail } from "@/lib/api-error"
 import { toast } from "sonner"
@@ -295,7 +296,10 @@ export function PluginsSettingsPage() {
           {/* Панель настроек плагина справа */}
           <div className="lg:col-span-7">
             {activePlugin && activePlugin.has_settings ? (
-              <PluginSettingsFormCard key={activePlugin.slug} slug={activePlugin.slug} name={activePlugin.name} />
+              <div className="space-y-4">
+                <PluginSettingsFormCard key={activePlugin.slug} slug={activePlugin.slug} name={activePlugin.name} />
+                {activePlugin.status === "active" && <PluginJobsCard key={`jobs-${activePlugin.slug}`} slug={activePlugin.slug} />}
+              </div>
             ) : (
               <Card className="border-border/60 bg-card/30 border-dashed">
                 <CardContent className="py-16 text-center text-xs text-muted-foreground space-y-2">
