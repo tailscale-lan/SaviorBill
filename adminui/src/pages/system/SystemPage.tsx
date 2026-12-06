@@ -7,6 +7,7 @@ import {
   Clock,
   Database,
   FileClock,
+  ListChecks,
   ListTodo,
   Server,
   ShieldAlert,
@@ -23,6 +24,7 @@ import { SystemDlq } from "./SystemDlq"
 import { SystemCache } from "./SystemCache"
 import { SystemSecurityEvents } from "./SystemSecurityEvents"
 import { SystemErrorLogs } from "./SystemErrorLogs"
+import { SystemJobs } from "./SystemJobs"
 
 interface SystemTabDef {
   path: string
@@ -54,6 +56,15 @@ const SYSTEM_TABS: SystemTabDef[] = [
     element: <SystemInstances />,
     group: "Обзор",
     anyPerm: ["system.stats.read", "system.stats", "system"],
+  },
+  {
+    path: "jobs",
+    title: "Задачи и журнал",
+    to: "/system/jobs",
+    icon: <ListChecks className="size-4" />,
+    element: <SystemJobs />,
+    group: "Обзор",
+    anyPerm: ["system.jobs.read", "system.jobs.manage", "system.jobs", "system"],
   },
   {
     path: "cache",

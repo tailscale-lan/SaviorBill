@@ -15,6 +15,7 @@ from bootstrap.safety import check_dangerous_defaults
 from utils.openapi import document_perms
 from security.sec.secrets.resolve import resolve_secrets
 from telemetry.task_log import TaskLog
+from telemetry import trace_log
 from telemetry.otel import instrument_sqlalchemy, instrument_valkey
 from telemetry.instance_metrics import LuaMetricsCollector, SelfMetricsPusher
 
@@ -67,6 +68,8 @@ async def lifespan(app: FastAPI):
         ttl=config.TASKLOG_TTL,
         sm=app.state.db_sessionmaker,
     )
+
+    app.state.trace_log = trace_log.install(app.state.valkey)
 
     # Автоинструментация запросов к БД (no-op, если трейсинг выключен).
     instrument_sqlalchemy(app.state.db_engine, config)
@@ -143,6 +146,7 @@ async def lifespan(app: FastAPI):
                     await app.state.plugin_mngr.unload_plugin(slug)
                 except Exception:  # noqa: BLE001
                     pass
+            await app.state.plugin_mngr.jobs.stop()
         await app.state.stats_broadcaster.stop()
         await app.state.self_metrics.stop()
         if app.state.lua_metrics is not None:
@@ -150,5 +154,6 @@ async def lifespan(app: FastAPI):
         await app.state.media_job_events.stop()
         await app.state.media_results.stop()
         await app.state.billing_consumer.stop()
+        await trace_log.uninstall(app.state.trace_log)
         await app.state.valkey.aclose()
         await app.state.db_engine.dispose()
