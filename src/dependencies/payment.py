@@ -54,11 +54,12 @@ class PayMngr:
         box: SecBox,
         dispatcher: TriggerDispatcher | None = None,
         fx: FxRates | None = None,
+        public_url: str = "",
     ) -> None:
         self.s = session
         self.bus = bus
         self.box = box
-        self.runner = LuaRunner(bus)
+        self.runner = LuaRunner(bus, public_url=public_url)
         self.dispatcher = dispatcher
         self.fx = fx
 
@@ -128,6 +129,7 @@ class PayMngr:
         currency: str | None = None,
         amount_in_payment_currency: bool = False,
         return_url: str | None = None,
+        client_ip: str | None = None,
     ) -> UserPaymentsModel:
         """Создать платёж и запустить скрипт (action=create) за ссылкой оплаты."""
         if amount is None or amount <= Decimal("0"):
@@ -237,6 +239,7 @@ class PayMngr:
                 filename=filename,
                 version=script_version,
                 requested_version=prov.script_version,
+                client_ip=client_ip,
             )
             pub = dict(res.get("public") or {})
             priv = dict(res.get("private") or {})
@@ -1013,7 +1016,7 @@ async def get_pay_mngr(
     cfg = request.app.state.settings
     secbox = make_secbox(cfg)
     fx = FxRates(settings, request.app.state.valkey, bus=bus, session=session, box=secbox)
-    return PayMngr(session, bus, secbox, dispatcher, fx)
+    return PayMngr(session, bus, secbox, dispatcher, fx, public_url=cfg.PUBLIC_URL)
 
 
 def get_pay_providers_mngr(
