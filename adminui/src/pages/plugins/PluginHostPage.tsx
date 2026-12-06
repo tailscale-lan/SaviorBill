@@ -11,6 +11,7 @@ interface PluginMeta {
   slug: string
   name: string
   version?: string
+  ui_rev?: string
   admin_ui?: { entry: string }
 }
 
@@ -49,7 +50,8 @@ export function PluginHostPage() {
     }
 
     const entryPath = adminUi.entry.replace(/^\/+/, "")
-    const versionParam = currentPlugin.version ? `?v=${currentPlugin.version}` : ""
+    const rev = currentPlugin.ui_rev || currentPlugin.version
+    const versionParam = rev ? `?v=${rev}` : ""
 
     let isCancelled = false
     let unmountFn: (() => void) | null = null
