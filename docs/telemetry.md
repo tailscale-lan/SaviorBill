@@ -78,6 +78,19 @@ Streams. Чтобы одна трасса в Jaeger покрывала все с
 подпись сообщения (HMAC) считается по всем полям таблицы автоматически,
 новое поле не требует правок протокола подписи на любой стороне.
 
+## Журнал запроса и задачи плагинов
+
+`src/telemetry/trace_log.py` собирает строки логов каждого запроса и задачи
+по `trace_id` в Valkey (`tracelog:<id>`, 300 строк, 3 дня, секреты
+маскируются). Trace ID отдаётся в заголовке `X-Trace-Id`.
+
+Фоновые задачи плагинов (`BasePlugin.add_job`, `src/plugins/jobs.py`) идут
+под блокировкой в Valkey, каждая — со своим `trace_id`.
+
+API (`/api/v1/system`): `GET /jobs` (`system.jobs.read`) — задачи плагинов и
+время последнего запуска; `POST /jobs/{name}/run` (`system.jobs.manage`);
+`GET /traces/{trace_id}`. В админке — «Система → Задачи и журнал».
+
 ## Health / readiness
 
 - `GET /health` — liveness: процесс жив, без проверки зависимостей.
