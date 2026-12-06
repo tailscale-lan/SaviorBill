@@ -6,6 +6,11 @@
 # Либо: make test
 services:
   billing:
+    depends_on:
+      mock-epay:
+        condition: service_started
+      mock-panel:
+        condition: service_started
     environment:
       # Тестовые lua-скрипты лежат в tests/data/lua — отдельно от рантайм-папки
       # data/lua/ (см. volume ниже).
@@ -19,8 +24,16 @@ services:
       # Запас по таймауту lua-вызова при медленном CI.
       LUA_CALL_TIMEOUT: "60"
       BUS_SIGNING_KEY: ${BUS_SIGNING_KEY:-dev-only-bus-signing-key-not-for-prod}
+      # 易支付与订阅插件的端到端测试：插件从 examples/plugins 挂进来，
+      # 网关地址写进通知 URL，httpx 信任模拟网关的测试 CA。
+      PUBLIC_URL: http://billing:8000
+      SSL_CERT_FILE: /certs/bundle.crt
     volumes:
       - ../../tests/data:/app/tests-data:ro
+      - ../../examples/lua:/app/tests-data/lua/examples:ro
+      - ../../examples/plugins/epay:/app/data/plugins/epay:ro
+      - ../../examples/plugins/subscription:/app/data/plugins/subscription:ro
+      - mock-certs:/certs:ro
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')\""]
       interval: 5s
@@ -30,12 +43,52 @@ services:
   luaworker:
     environment:
       LUA_SCRIPTS_DIR: /app/tests-data/lua
+      # 模拟网关在 docker 内网（私有地址），证书由测试 CA 签发。
+      LUA_HTTP_BLOCK_PRIVATE: "0"
+      LUA_HTTP_CAFILE: /certs/ca.crt
     volumes:
       - ../../tests/data:/app/tests-data:ro
+      - ../../examples/lua:/app/tests-data/lua/examples:ro
+      - mock-certs:/certs:ro
 
   mediaworker:
     environment:
       MEDIA_KEEP_ORIGINAL: "false"
+
+  # 生成模拟网关证书后退出；其他服务通过 mock-certs 卷读取。
+  mock-certs:
+    build:
+      context: ../..
+      dockerfile: src/Dockerfile
+      target: tests
+    command: ["python", "tests/mocks/gen_certs.py", "/certs"]
+    volumes:
+      - mock-certs:/certs
+
+  # 易支付网关模型（V1/V2、退款、投诉），HTTPS。
+  mock-epay: &mock
+    build:
+      context: ../..
+      dockerfile: src/Dockerfile
+      target: tests
+    depends_on:
+      mock-certs:
+        condition: service_completed_successfully
+    command: ["python", "-m", "uvicorn", "--app-dir", "tests/mocks", "mock_epay:app",
+              "--host", "0.0.0.0", "--port", "8443",
+              "--ssl-keyfile", "/certs/epay.key", "--ssl-certfile", "/certs/epay.crt"]
+    environment:
+      MOCK_EPAY_PUBLIC: https://mock-epay:8443
+    volumes:
+      - mock-certs:/certs:ro
+
+  # 订阅面板模型（Remnawave 3.4 API 子集）。
+  mock-panel:
+    <<: *mock
+    command: ["python", "-m", "uvicorn", "--app-dir", "tests/mocks", "mock_panel:app",
+              "--host", "0.0.0.0", "--port", "3000"]
+    environment:
+      MOCK_PANEL_TOKEN: x.eyJleHAiOiA0MTAyNDQ0ODAwfQ.sig
 
   tests:
     build:
@@ -49,6 +102,10 @@ services:
         condition: service_healthy
       mediaworker:
         condition: service_started
+      luaworker:
+        condition: service_started
+      scheduler:
+        condition: service_healthy
     env_file:
       - path: .env
         required: false
@@ -62,4 +119,14 @@ services:
       VALKEY_HOST: valkey
       VALKEY_PORT: 6379
       BUS_SIGNING_KEY: ${BUS_SIGNING_KEY:-dev-only-bus-signing-key-not-for-prod}
+      OWNER_LOGIN: ${OWNER_LOGIN:-owner}
+      OWNER_PASS: ${OWNER_PASS:-ownerpass}
+      E2E_EPAY_URL: https://mock-epay:8443
+      E2E_PANEL_URL: http://mock-panel:3000
+      E2E_CA_FILE: /certs/ca.crt
+    volumes:
+      - mock-certs:/certs:ro
     command: ["pytest", "-m", "unit or integration", "--maxfail=1"]
+
+volumes:
+  mock-certs:
