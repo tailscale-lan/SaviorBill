@@ -1,0 +1,163 @@
+# 1Panel 编排：完整栈。外层 HTTPS 由 1Panel 的网站（OpenResty）反向代理负责，
+# 本编排只在 127.0.0.1 上开放两个 HTTP 端口：
+#   SHOP_PORT  — 用户前台（含 /api、订阅链接、支付回调）；
+#   ADMIN_PORT — 管理后台。
+# 发布新版本：在 .env 中修改 TAG / CLIENT_TAG，然后在 1Panel 中“重建”编排；
+# 回滚：改回原来的版本号再重建。数据在 ./data、./data-private 与数据库卷中，不受影响。
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-saviorbill}
+      POSTGRES_PASSWORD: ${DB_PASS:?请在 .env 中设置 DB_PASS}
+      POSTGRES_DB: ${DB_NAME:-saviorbill}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-saviorbill}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "60", "1", "--appendonly", "yes"]
+    volumes:
+      - valkeydata:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  billing:
+    image: ${IMAGE_PREFIX:-ghcr.io/unvislate/saviorbill}/billing:${TAG:?请在 .env 中设置 TAG}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      DATA_DIR: /app/data
+      PRIVATE_DATA_DIR: /app/private
+      LUA_SCRIPTS_DIR: /app/data/lua
+      EMAIL_TEMPLATES_DIR: /app/data/email
+      RELEASE_CHANNEL: ${TAG}
+      TRUSTED_PROXIES: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16,127.0.0.1
+      DOCS_ENABLED: "false"
+      SECRETS_STRICT: "true"
+    volumes:
+      - ./data:/app/data:rw
+      # 主密钥和 JWT 私钥只挂载给 billing。
+      - ./data-private:/app/private:rw
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')\""]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 40s
+
+  scheduler:
+    image: ${IMAGE_PREFIX:-ghcr.io/unvislate/saviorbill}/scheduler:${TAG:?请在 .env 中设置 TAG}
+    restart: unless-stopped
+    depends_on:
+      billing:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_DB: 0
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8090/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  luaworker:
+    image: ${IMAGE_PREFIX:-ghcr.io/unvislate/saviorbill}/luaworker:${TAG:?请在 .env 中设置 TAG}
+    restart: unless-stopped
+    depends_on:
+      billing:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_DB: 0
+      BILLING_URL: http://billing:8000
+      DATA_DIR: /app/data
+      LUA_SCRIPTS_DIR: /app/data/lua
+    volumes:
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f main.lua || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  mediaworker:
+    image: ${IMAGE_PREFIX:-ghcr.io/unvislate/saviorbill}/mediaworker:${TAG:?请在 .env 中设置 TAG}
+    restart: unless-stopped
+    depends_on:
+      billing:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      VALKEY_DB: 0
+      DATA_DIR: /app/data
+      MEDIA_DOCS_ENABLED: "false"
+      TRUSTED_PROXIES: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16,127.0.0.1
+    volumes:
+      - ./data:/app/data:rw
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/api/media/health')\""]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+  adminui:
+    image: ${IMAGE_PREFIX:-ghcr.io/unvislate/saviorbill}/adminui:${TAG:?请在 .env 中设置 TAG}
+    restart: unless-stopped
+
+  clientui:
+    image: ${CLIENT_IMAGE:-ghcr.io/unvislate/sbpersonalaccountclient}:${CLIENT_TAG:?请在 .env 中设置 CLIENT_TAG}
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: /api/v1
+      VITE_MEDIA_BASE_URL: /api/media
+      CLIENT_BRANDING_URL: http://billing:8000/api/v1/branding/client
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      billing:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SHOP_PORT:-18080}:8080"
+      - "127.0.0.1:${ADMIN_PORT:-18081}:8081"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  pgdata:
+  valkeydata:
+  caddy_data:
