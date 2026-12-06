@@ -42,3 +42,13 @@ def test_service_patch_rejects_unknown_delivery():
 def test_service_patch_accepts_known_delivery():
     sp = ServicePatch(delivery="lua")
     assert sp.delivery == "lua"
+
+
+def test_service_patch_without_settings_keeps_them_unset():
+    sp = ServicePatch(name="Новое имя")
+    assert "settings" not in sp.model_dump(exclude_unset=True)
+
+
+def test_service_patch_validates_passed_settings():
+    sp = ServicePatch(settings={"auto_renew": True})
+    assert sp.model_dump(exclude_unset=True)["settings"] == {"auto_renew": True}

@@ -347,8 +347,15 @@ class ServicePatch(BaseModel):
             raise ValueError("delivery 'key' is only supported for price_type='fixed'")
         if self.price_type is not None and self.pricing_config is not None:
             self.pricing_config = validate_pricing_config(self.price_type, self.pricing_config)
-        self.settings = _validate_service_settings(self.settings)
         return self
+
+    @field_validator("settings")
+    @classmethod
+    def _validate_settings(cls, v: dict | None) -> dict:
+        # 用字段校验器而不是在 model_validator 里赋值：赋值会把字段
+        # 标记为已传入，不带 settings 的 PATCH 会通过
+        # model_dump(exclude_unset=True) 把它们清空。
+        return _validate_service_settings(v)
 
 
 __all__ = [
