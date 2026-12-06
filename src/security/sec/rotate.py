@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 
-from sqlalchemy import select
+import re
+
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.oauth_providers import OAuthProvidersModel
@@ -14,6 +16,61 @@ from models.system_settings import SystemSettingsModel
 from security.sec.box import SecBox
 
 log = logging.getLogger("saviorbill.sec.rotate")
+
+# 下面 ORM 遍历之外的加密列：（表，主键，列）。
+_CORE_RAW_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("accounts", "id", "totp_secret"),
+    ("fx_sources", "id", "api_key_enc"),
+)
+_ORM_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("digi_keys", "id", "value"),
+    ("pay_providers", "id", "secrets_enc"),
+    ("oauth_cfg", "id", "secrets_enc"),
+)
+_EXTRA_COLUMNS: dict[tuple[str, str, str], None] = {}
+_IDENT = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$")
+
+
+def register_encrypted_column(table: str, pk: str, column: str) -> None:
+    """注册扩展（插件）的 ``SecBox`` 加密列，
+    让完整性检查覆盖它，密钥轮换时重新加密它。
+
+    :arg table: 表名，可以带 schema（``plugin_slug.table``）。
+    """
+    for ident in (table, pk, column):
+        if not _IDENT.match(ident):
+            raise ValueError(f"invalid identifier: {ident!r}")
+    _EXTRA_COLUMNS[(table, pk, column)] = None
+
+
+def encrypted_columns() -> list[tuple[str, str, str]]:
+    """所有已知的加密列，不含 ``settings``（它有自己的标记）。"""
+    return [*_ORM_COLUMNS, *_CORE_RAW_COLUMNS, *_EXTRA_COLUMNS]
+
+
+async def _reencrypt_raw(session: AsyncSession, box: SecBox, table: str, pk: str, column: str) -> int:
+    rows = await session.execute(
+        text(f"SELECT {pk} AS pk FROM {table} WHERE {column} LIKE 'enc:%'")  # noqa: S608 — 名称来自注册表
+    )
+    done = 0
+    for (key,) in rows.all():
+        value = await session.scalar(
+            text(f"SELECT {column} FROM {table} WHERE {pk} = :pk"), {"pk": key}  # noqa: S608
+        )
+        if not value:
+            continue
+        try:
+            plain = box.open(value)
+        except RuntimeError:
+            log.warning("rotate: failed to decrypt %s.%s (pk=%r) — skip", table, column, key)
+            continue
+        await session.execute(
+            text(f"UPDATE {table} SET {column} = :v WHERE {pk} = :pk"),  # noqa: S608
+            {"v": box.seal(plain), "pk": key},
+        )
+        await session.commit()
+        done += 1
+    return done
 
 
 async def _reencrypt_rows(
@@ -87,8 +144,10 @@ async def reencrypt_all(session: AsyncSession, box: SecBox) -> dict[str, int]:
             session, box, model=OAuthProvidersModel, column="secrets_enc"
         ),
     }
+    for table, pk, column in (*_CORE_RAW_COLUMNS, *_EXTRA_COLUMNS):
+        counts[f"{table}.{column}"] = await _reencrypt_raw(session, box, table, pk, column)
     log.info("rotate: lines reencrypted: %r", counts)
     return counts
 
 
-__all__ = ["reencrypt_all"]
+__all__ = ["encrypted_columns", "reencrypt_all", "register_encrypted_column"]
