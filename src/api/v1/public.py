@@ -40,6 +40,17 @@ router = APIRouter(prefix="/api/v1/public", tags=["public"])
 
 
 @router.get(
+    "/plugins/embeds",
+    summary="Client widgets of active plugins",
+    description="Scripts and custom element names the personal account loads for active plugins.",
+    dependencies=[Depends(rate_limit("public.plugins", LimitKind.DEFAULT))],
+)
+async def list_plugin_embeds(request: Request) -> list[dict[str, str]]:
+    mngr = getattr(request.app.state, "plugin_mngr", None)
+    return mngr.client_embeds() if mngr else []
+
+
+@router.get(
     "/purchases/providers",
     response_model=list[PayProviderPublic],
     summary="Public payment providers for checkout",
