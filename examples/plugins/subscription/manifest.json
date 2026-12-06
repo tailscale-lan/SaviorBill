@@ -1,0 +1,24 @@
+{
+  "$schema": "https://saviorbill.com/schemas/plugin.v1.json",
+  "slug": "subscription",
+  "name": "Прокси-подписки",
+  "version": "1.0.0",
+  "description": "Выдача подписок через панель (Remnawave 3.4.3+), синхронизация трафика и пользовательская маршрутизация",
+  "icon": "Layers",
+  "author": "tailscale-lan",
+  "permissions": [
+    { "key": "view", "name": "Просмотр настроек подписок" },
+    { "key": "manage", "name": "Изменение настроек подписок" }
+  ],
+  "encrypted_columns": [
+    { "table": "routes", "pk": "usvc_id", "column": "outbound_enc" }
+  ],
+  "admin_ui": {
+    "entry": "index.js",
+    "nav": {
+      "title": "Прокси-подписки",
+      "icon": "Layers",
+      "required_perm": "plugins.subscription.view"
+    }
+  }
+}
