@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { setTimeZone } from "virtual:sb-i18n"
 
 import { api } from "@/api/api.ts"
 
@@ -13,6 +14,7 @@ interface BrandingResponse {
   theme: Record<string, unknown>
   version?: string
   currency?: string
+  timezone?: string | null
 }
 
 const FALLBACK_NAME = "SaviorBill Admin"
@@ -25,6 +27,10 @@ export function useBranding() {
     staleTime: 0,
     retry: false,
   })
+
+  useEffect(() => {
+    if (data?.timezone) setTimeZone(data.timezone)
+  }, [data?.timezone])
 
   useEffect(() => {
     const onBrandingUpdated = () => {

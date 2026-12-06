@@ -18,6 +18,7 @@ import {
 } from "@/components/shadsnui/input-otp"
 import { Separator } from "@/components/shadsnui/separator"
 import { Logo } from "@/components/layout/Logo"
+import { LocalePicker } from "@/components/layout/LocalePicker"
 
 /** Отдельный экран второго фактора — показывается ПОСЛЕ успешной проверки
  * логина/пароля (см. родителя): backend не разглашает заранее, включена ли
@@ -238,6 +239,9 @@ export function LoginPage() {
 
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background p-4 md:p-10">
+      <div className="absolute top-4 right-4">
+        <LocalePicker />
+      </div>
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col items-center gap-3 self-center text-center select-none">
           <div className="flex items-center gap-2 font-medium">

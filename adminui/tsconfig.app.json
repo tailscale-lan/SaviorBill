@@ -33,5 +33,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "../vendor/sbuiSDK/i18n/virtual.d.ts"]
 }

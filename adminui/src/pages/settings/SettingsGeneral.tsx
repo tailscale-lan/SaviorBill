@@ -65,6 +65,19 @@ export function SettingsGeneral() {
       />
 
       <SettingsSection
+        title="Регион"
+        fields={[
+          {
+            key: "display.timezone",
+            label: "Часовой пояс",
+            kind: "text",
+            placeholder: "Asia/Shanghai",
+            hint: "Даты в админке, личном кабинете и письмах показываются в этом поясе (IANA, например Asia/Shanghai).",
+          },
+        ]}
+      />
+
+      <SettingsSection
         title="GDPR и приватность"
         description="Включается отдельно в зависимости от юрисдикции (по умолчанию выключено)."
         fields={[

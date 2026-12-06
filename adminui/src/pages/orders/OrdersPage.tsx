@@ -67,7 +67,7 @@ const STATUS_VARIANT: Record<string, "default" | "outline" | "destructive" | "se
 function OrderDetailDialog({ order, onOpenChange }: { order: Order; onOpenChange: (v: boolean) => void }) {
   const [activeTab, setActiveTab] = useState<string>("info")
   const { openUserProfile } = useProfileDialog()
-  const { symbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
 
   const tabs = [
     { id: "info", title: "Детали заказа", icon: FileText },
@@ -116,7 +116,7 @@ function OrderDetailDialog({ order, onOpenChange }: { order: Order; onOpenChange
             <div>
               <p className="text-xs text-muted-foreground">Цена</p>
               <p className="text-sm font-semibold mt-0.5">
-                {order.price ?? "—"} {symbol} {Number(order.discount) > 0 && <span className="text-xs text-muted-foreground font-normal">(скидка {order.discount} {symbol})</span>}
+                {formatMoney(order.price)} {Number(order.discount) > 0 && <span className="text-xs text-muted-foreground font-normal">(скидка {formatMoney(order.discount)})</span>}
               </p>
             </div>
             <div>
@@ -339,7 +339,7 @@ function GrantServiceDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 export function OrdersPage() {
   const { can } = useAuth()
   const { openUserProfile } = useProfileDialog()
-  const { symbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
   const table = useDataTableQuery()
   const [searchParams] = useSearchParams()
   const orderIdParam = searchParams.get("id")
@@ -398,7 +398,7 @@ export function OrdersPage() {
       header: "Статус",
       render: (o) => <Badge variant={STATUS_VARIANT[o.status] ?? "outline"}>{o.status}</Badge>,
     },
-    { key: "price", header: "Цена", render: (o) => (o.price ? `${o.price} ${symbol}` : "—") },
+    { key: "price", header: "Цена", render: (o) => (o.price ? formatMoney(o.price) : "—") },
     {
       key: "created_at",
       header: "Создан",
