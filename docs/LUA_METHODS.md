@@ -112,6 +112,10 @@ return M
 * `crypto.base64_encode(str)` / `crypto.base64_decode(str)` — Base64 кодирование/декодирование.
 * `crypto.url_encode(str)` / `crypto.url_decode(str)` — URL-экранирование строк.
 * `crypto.hex(bin)` — преобразование бинарной строки в hex.
+* `crypto.rsa_sign_sha256(private_key, data)` — подпись SHA256withRSA (PKCS#1 v1.5), результат в Base64. Ключ принимается в PEM (PKCS#8 или PKCS#1), PEM одной строкой с литеральными `\n` или голым Base64-телом.
+* `crypto.rsa_verify_sha256(public_key, data, signature_b64)` — проверка SHA256withRSA, возвращает `true`/`false`; битый ключ — ошибка.
+* `crypto.equals(a, b)` — сравнение строк за постоянное время (подписи, токены).
+* `crypto.random_hex(n)` — `n` (1–64) криптостойких случайных байт в hex.
 
 ---
 

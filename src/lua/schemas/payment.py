@@ -56,6 +56,8 @@ class LuaPayment(BaseModel):
     paid_at: datetime | None = None
     # Ссылка возврата (передаётся при инициализации; не хранится в БД).
     return_url: str | None = None
+    # 买家 IP（只在 create 时提供）：部分网关的风控需要它。
+    client_ip: str | None = None
     provider_data: LuaProvider | None = None
 
     @field_serializer("amount")
@@ -72,12 +74,17 @@ class LuaPayment(BaseModel):
 
     @classmethod
     def from_model(
-        cls, m, provider: LuaProvider | None = None, return_url: str | None = None
-    ) -> "LuaPayment":  # noqa: ANN001 — UserPaymentsModel
-        """Собрать из ORM-платежа (+опц. данные провайдера и return_url)."""
+        cls,
+        m,  # noqa: ANN001 — UserPaymentsModel
+        provider: LuaProvider | None = None,
+        return_url: str | None = None,
+        client_ip: str | None = None,
+    ) -> "LuaPayment":
+        """由 ORM 支付记录组装（可附带渠道数据、return_url 和买家 IP）。"""
         data = cls.model_validate(m)
         data.provider_data = provider
         data.return_url = return_url
+        data.client_ip = client_ip
         return data
 
 
