@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom"
 import {
   Activity,
   AlertTriangle,
+  BellRing,
   Bug,
   Clock,
   Database,
@@ -23,6 +24,7 @@ import { SystemDlq } from "./SystemDlq"
 import { SystemCache } from "./SystemCache"
 import { SystemSecurityEvents } from "./SystemSecurityEvents"
 import { SystemErrorLogs } from "./SystemErrorLogs"
+import { SystemAlerts } from "./SystemAlerts"
 
 interface SystemTabDef {
   path: string
@@ -54,6 +56,15 @@ const SYSTEM_TABS: SystemTabDef[] = [
     element: <SystemInstances />,
     group: "Обзор",
     anyPerm: ["system.stats.read", "system.stats", "system"],
+  },
+  {
+    path: "alerts",
+    title: "Состояние и тревоги",
+    to: "/system/alerts",
+    icon: <BellRing className="size-4" />,
+    element: <SystemAlerts />,
+    group: "Обзор",
+    anyPerm: ["system.alerts.read", "system.alerts.manage", "system.alerts", "system"],
   },
   {
     path: "cache",

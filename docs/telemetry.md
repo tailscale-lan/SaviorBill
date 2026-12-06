@@ -78,6 +78,32 @@ Streams. Чтобы одна трасса в Jaeger покрывала все с
 подпись сообщения (HMAC) считается по всем полям таблицы автоматически,
 новое поле не требует правок протокола подписи на любой стороне.
 
+## Состояние подсистем, тревоги и журнал запроса
+
+`src/telemetry/alerts.py` (`app.state.alerts`):
+
+- `set_status(component, title, ok, message, details)` — итог последнего
+  запуска подсистемы (таблица `component_status`, хранит `last_ok_at`);
+- `raise_alert(kind, component, title, message, key=...)` — тревога
+  (таблица `system_alerts`) и письмо получателям из `alerts.emails`
+  (`ALERT_EMAILS`; пусто — все владельцы). Одинаковые `kind`+`key` в течение
+  часа не дублируются письмом. Без SMTP тревога только пишется в таблицу.
+
+Заголовки и тексты пишутся исходными строками каталога перевода и
+переводятся при показе (построчно), поэтому плагины кладут свои строки в
+`locales/` плагина.
+
+`src/telemetry/trace_log.py` собирает строки логов каждого запроса и задачи
+по `trace_id` в Valkey (`tracelog:<id>`, 300 строк, 3 дня, секреты
+маскируются). Trace ID есть в тревоге, письме и заголовке `X-Trace-Id`.
+
+Фоновые задачи плагинов (`BasePlugin.add_job`, `src/plugins/jobs.py`) идут
+под блокировкой в Valkey, каждая — со своим `trace_id`.
+
+API (`/api/v1/system`): `GET /alerts` (`system.alerts.read`) — подсистемы,
+тревоги и задачи плагинов; `POST /jobs/{name}/run` (`system.alerts.manage`);
+`GET /traces/{trace_id}`. В админке — «Система → Состояние и тревоги».
+
 ## Health / readiness
 
 - `GET /health` — liveness: процесс жив, без проверки зависимостей.

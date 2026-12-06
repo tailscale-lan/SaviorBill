@@ -33,9 +33,12 @@ from .fx_sources import FxSourcesModel, FxSourcesMngr
 from .app_tokens import AppTokenModel, AppTokensMngr
 from .scheduled_tasks import ScheduledTaskModel
 from .system_plugins import SystemPluginModel
+from .system_alerts import ComponentStatusModel, SystemAlertModel
 
 __all__ = [
     "Base",
+    "ComponentStatusModel",
+    "SystemAlertModel",
     "Role",
     "UserModel",
     "UserMngr",

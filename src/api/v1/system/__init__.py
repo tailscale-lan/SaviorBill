@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from .alerts import router as alerts_router
 from .cache import router as cache_router
 from .errors import router as errors_router
 from .security import router as security_router
@@ -14,5 +15,6 @@ router.include_router(stats_router)
 router.include_router(cache_router)
 router.include_router(security_router)
 router.include_router(errors_router)
+router.include_router(alerts_router)
 
 __all__ = ["router"]
