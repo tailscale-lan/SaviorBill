@@ -100,6 +100,7 @@ def build_payment_ctx(
     request: LuaRequest | None = None,
     return_url: str | None = None,
     script=None,  # noqa: ANN001 — SystemScriptsModel | None
+    client_ip: str | None = None,
 ) -> dict:
     """Контекст платёжного скрипта.
 
@@ -113,6 +114,7 @@ def build_payment_ctx(
     :arg script: модель шаблона — метаданные и настройки в ``lua.*`` (опционально).
         Секреты провайдера остаются в ``payment.provider_data`` и не конфликтуют
         с ``lua.settings``.
+    :arg client_ip: 买家 IP（用于 create）。
     :return: словарь контекста для Lua.
     """
     prov = LuaProvider.from_model(provider, secrets)
@@ -121,7 +123,7 @@ def build_payment_ctx(
         "lua": _lua_meta(script),
         "user": LuaUser.from_model(acc).model_dump(mode="json"),
         "payment": LuaPayment.from_model(
-            payment, provider=prov, return_url=return_url
+            payment, provider=prov, return_url=return_url, client_ip=client_ip
         ).model_dump(mode="json"),
     }
     if request is not None:
@@ -318,6 +320,7 @@ class LuaRunner:
         filename=None,
         version=None,
         requested_version=None,
+        client_ip=None,
     ) -> dict:
         """Собрать контекст платежа и исполнить скрипт."""
         ctx = self._build_ctx_safely(
@@ -331,6 +334,7 @@ class LuaRunner:
             request,
             return_url,
             script,
+            client_ip=client_ip,
         )
         return await self.run(
             filename or script.filename,

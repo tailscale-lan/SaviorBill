@@ -144,9 +144,61 @@ local function parse_form(body)
   return res
 end
 
+-- PEM 格式的密钥，可以是带字面 "\n" 的单行 PEM 或裸 base64 正文
+--（国内网关后台常这样给出密钥）-> 规范的 PEM。
+local function pem_candidates(raw, kind)
+  local s = tostring(raw or ""):gsub("\\n", "\n"):gsub("\r", "")
+  s = s:gsub("^%s+", ""):gsub("%s+$", "")
+  if s:find("-----BEGIN ", 1, true) then
+    return { s }
+  end
+  local body = s:gsub("%s", "")
+  local lines = {}
+  for i = 1, #body, 64 do
+    lines[#lines + 1] = body:sub(i, i + 63)
+  end
+  local wrapped = table.concat(lines, "\n")
+  local out = {}
+  for _, label in ipairs(kind == "private" and { "PRIVATE KEY", "RSA PRIVATE KEY" }
+    or { "PUBLIC KEY", "RSA PUBLIC KEY" }) do
+    out[#out + 1] = "-----BEGIN " .. label .. "-----\n" .. wrapped .. "\n-----END " .. label .. "-----"
+  end
+  return out
+end
+
+local function load_pkey(pkey, raw, kind)
+  for _, pem in ipairs(pem_candidates(raw, kind)) do
+    local ok, key = pcall(pkey.new, pem, "PEM", kind)
+    if ok and key then
+      return key
+    end
+  end
+  error("crypto: не удалось разобрать " .. (kind == "private" and "приватный" or "публичный") .. " RSA-ключ")
+end
+
+-- 不提前退出的比较：耗时与第一个不同字符的位置无关。
+local function const_eq(a, b)
+  if type(a) ~= "string" or type(b) ~= "string" or #a ~= #b then
+    return false
+  end
+  local diff = 0
+  for i = 1, #a do
+    diff = diff | (string.byte(a, i) ~ string.byte(b, i))
+  end
+  return diff == 0
+end
+
 function M.make_crypto()
   local ok_d, digest = pcall(require, "openssl.digest")
   local ok_h, hmac = pcall(require, "openssl.hmac")
+  local ok_p, pkey = pcall(require, "openssl.pkey")
+  local ok_r, rand = pcall(require, "openssl.rand")
+
+  local function need(ok, name)
+    if not ok then
+      error("crypto: " .. name .. " недоступен")
+    end
+  end
 
   local function hash(algo, s)
     if not ok_d then
@@ -176,6 +228,35 @@ function M.make_crypto()
         error("crypto: openssl.hmac недоступен")
       end
       return to_hex(hmac.new(key, "sha512"):final(s))
+    end,
+    -- SHA256withRSA（PKCS#1 v1.5），签名为 base64。
+    rsa_sign_sha256 = function(private_key, s)
+      need(ok_p and ok_d, "openssl.pkey")
+      local key = load_pkey(pkey, private_key, "private")
+      local md = digest.new("sha256")
+      md:update(tostring(s))
+      return b64encode(key:sign(md))
+    end,
+    rsa_verify_sha256 = function(public_key, s, signature_b64)
+      need(ok_p and ok_d, "openssl.pkey")
+      local key = load_pkey(pkey, public_key, "public")
+      local sig = b64decode(tostring(signature_b64 or ""))
+      if sig == "" then
+        return false
+      end
+      local md = digest.new("sha256")
+      md:update(tostring(s))
+      local ok, res = pcall(key.verify, key, sig, md)
+      return ok and res == true
+    end,
+    equals = const_eq,
+    random_hex = function(nbytes)
+      need(ok_r, "openssl.rand")
+      local n = math.tointeger(tonumber(nbytes) or 16) or 16
+      if n < 1 or n > 64 then
+        error("crypto.random_hex: допустимо от 1 до 64 байт")
+      end
+      return to_hex(rand.bytes(n))
     end,
   }
 end

@@ -4,6 +4,7 @@
 local socket = require("socket")
 local socket_http = require("socket.http")
 local https = require("ssl.https")
+local ssl = require("ssl")
 local ltn12 = require("ltn12")
 local sbox = require("sbox")
 
@@ -20,10 +21,96 @@ end
 local DEFAULT_TIMEOUT = tonumber(env("LUA_HTTP_TIMEOUT", "15")) or 15
 local MAX_TIMEOUT = tonumber(env("LUA_MAX_HTTP_TIMEOUT", "30")) or 30
 local DEFAULT_MAX_BODY_BYTES = tonumber(env("LUA_MAX_HTTP_BODY_BYTES", "10485760")) or 10485760
+-- ssl.https 默认不校验证书（verify = "none"），也从不核对主机名：
+-- 支付网关的响应可能被伪造。
+local TLS_VERIFY = env("LUA_HTTP_TLS_VERIFY", "1") ~= "0"
+local TLS_CAFILE = env("LUA_HTTP_CAFILE", "/etc/ssl/certs/ca-certificates.crt")
 
 M.urlencode = sbox.urlencode
 M.urldecode = sbox.urldecode
 M.parse_form = sbox.parse_form
+
+local function host_matches(host, pattern)
+  pattern = pattern:lower()
+  if pattern == host then
+    return true
+  end
+  local suffix = pattern:match("^%*(%.[^*]+)$")
+  if suffix then
+    local rest = host:match("^[^.]+(%..+)$")
+    return rest ~= nil and rest == suffix
+  end
+  return false
+end
+
+--- 证书是否签发给该主机（先看 subjectAltName，没有时看 CN）。
+function M.cert_matches(cert, host)
+  host = host:lower()
+  local ext = cert:extensions() or {}
+  local san = ext["2.5.29.17"]
+  if san then
+    for _, name in ipairs(san.dNSName or {}) do
+      if host_matches(host, name) then
+        return true
+      end
+    end
+    for _, ip in ipairs(san.iPAddress or {}) do
+      if ip:lower() == host then
+        return true
+      end
+    end
+    return false
+  end
+  for _, entry in ipairs(cert:subject() or {}) do
+    if entry.name == "commonName" and host_matches(host, entry.value) then
+      return true
+    end
+  end
+  return false
+end
+
+local function forward_methods(conn)
+  local mt = getmetatable(conn.sock).__index
+  for name, method in pairs(mt) do
+    if type(method) == "function" and conn[name] == nil then
+      conn[name] = function(self, ...)
+        return method(self.sock, ...)
+      end
+    end
+  end
+end
+
+-- 与 ssl.https.tcp 相同，但校验证书链和主机名。
+local function verified_tls(timeout)
+  local params = {
+    mode = "client",
+    protocol = "any",
+    options = { "all", "no_sslv2", "no_sslv3", "no_tlsv1", "no_tlsv1_1" },
+    verify = { "peer", "fail_if_no_peer_cert" },
+    cafile = TLS_CAFILE,
+  }
+  return function()
+    local conn = { sock = socket.try(socket.tcp()) }
+    local settimeout = getmetatable(conn.sock).__index.settimeout
+    function conn:settimeout()
+      return settimeout(self.sock, timeout)
+    end
+    function conn:connect(host, port)
+      socket.try(self.sock:connect(host, port))
+      self.sock = socket.try(ssl.wrap(self.sock, params))
+      self.sock:sni(host)
+      self.sock:settimeout(timeout)
+      socket.try(self.sock:dohandshake())
+      local cert = self.sock:getpeercertificate()
+      if not cert or not M.cert_matches(cert, host) then
+        socket.try(nil, "tls: certificate does not match host " .. tostring(host))
+      end
+      forward_methods(self)
+      return 1
+    end
+    return conn
+  end
+end
 
 local function is_private_ipv4(ip)
   local a, b, c, d = ip:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
@@ -203,7 +290,14 @@ local function do_request(p, allow_private)
   socket_http.TIMEOUT = timeout
   https.TIMEOUT = timeout
 
-  local engine = p.url:match("^https://") and https or socket_http
+  local engine = socket_http
+  if p.url:match("^https://") then
+    if TLS_VERIFY then
+      req.create = verified_tls(timeout)
+    else
+      engine = https
+    end
+  end
   local pok, ok, code, resp_headers = pcall(engine.request, req)
 
   socket_http.TIMEOUT = prev_http_timeout

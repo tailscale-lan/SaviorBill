@@ -111,6 +111,7 @@ ctx = {
     fx_rate,       -- зафиксированный курс конвертации на момент создания счёта
     
     target, user_svc_id, external_id, return_url,
+    client_ip,     -- IP покупателя (только create, если платёж начат HTTP-запросом)
     provider_data = {
       slug,
       currency,
