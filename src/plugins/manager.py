@@ -12,10 +12,13 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel, Field
 
+from i18n.catalog import register_locales_dir, unregister_locales_dir
 from security.rbac import reg_perm
+from security.sec.rotate import register_encrypted_column
 from lifecycle.triggers import register_in_process_subscriber, unregister_in_process_subscribers
 
 from .base import BasePlugin, PluginContext
+from .jobs import PluginJob, PluginJobRunner
 from .migrator import PluginMigrator, SLUG_PATTERN
 
 if TYPE_CHECKING:
@@ -32,6 +35,12 @@ class PluginPermissionSchema(BaseModel):
     description: str | None = None
 
 
+class PluginEncryptedColumn(BaseModel):
+    table: str
+    pk: str
+    column: str
+
+
 class PluginManifestSchema(BaseModel):
     slug: str
     name: str
@@ -44,6 +53,8 @@ class PluginManifestSchema(BaseModel):
     settings_schema: dict[str, Any] | None = None
     admin_ui: dict[str, Any] | None = None
     client_embed: dict[str, Any] | None = None
+    # 插件表中用 SecBox 加密的列（表名不带 schema），启动自检和主密钥轮换会覆盖它们。
+    encrypted_columns: list[PluginEncryptedColumn] = Field(default_factory=list)
 
 
 class PluginMngr:
@@ -70,6 +81,7 @@ class PluginMngr:
         # Зарегистрированные хэндлеры событий и роуты по каждому плагину (для аккуратной выгрузки)
         self._plugin_subscribers: dict[str, list[Any]] = {}
         self._plugin_app_routes: dict[str, list[Any]] = {}
+        self.jobs = PluginJobRunner(vk)
 
         # Базовый префикс для динамического добавления маршрутов плагинов
         self.root_router = APIRouter(prefix="/api/v1/plugin")
@@ -79,6 +91,7 @@ class PluginMngr:
         self.plugins_dir.mkdir(parents=True, exist_ok=True)
         await self.migrator.init_migration_table()
         await self.load_all()
+        self.jobs.start()
         logger.info("PluginMngr initialized with %d active plugins", len(self.active_plugins))
 
     async def _sync_ui_to_s3(self, slug: str, version: str, admin_dir: Path) -> None:
@@ -187,6 +200,11 @@ class PluginMngr:
             perm_path = f"plugins.{slug}.{perm.key}"
             reg_perm(perm_path)
 
+        for col in manifest.encrypted_columns:
+            register_encrypted_column(f"plugin_{slug}.{col.table}", col.pk, col.column)
+        if (plugin_dir / "locales").is_dir():
+            register_locales_dir(f"plugin:{slug}", plugin_dir / "locales")
+
         # 3. Динамический импорт plugin.py (если есть)
         entry_file = plugin_dir / "plugin.py"
         instance: BasePlugin | None = None
@@ -275,6 +293,9 @@ class PluginMngr:
 
             self._plugin_subscribers[slug] = handlers_list
 
+            for name, interval, run in instance._jobs:
+                self.jobs.add(PluginJob(f"{slug}.{name}", interval, run))
+
         logger.info(f"Plugin '{slug}' v{manifest.version} loaded successfully")
 
     async def unload_plugin(self, slug: str) -> None:
@@ -286,6 +307,10 @@ class PluginMngr:
             except Exception as exc:
                 logger.warning(f"Error in on_unload for plugin '{slug}': {exc}", exc_info=True)
             self.active_plugins.pop(slug, None)
+
+        for name in [n for n in self.jobs.jobs if n.startswith(f"{slug}.")]:
+            self.jobs.remove(name)
+        unregister_locales_dir(f"plugin:{slug}")
 
         # Отписываем зарегистрированные хэндлеры событий
         subs = self._plugin_subscribers.pop(slug, [])
