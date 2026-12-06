@@ -23,8 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from models import Base
-from enums import Delivery, PriceType, ServiceAction, UsvcStatus
-from lifecycle.delivery import get_issuer
+from enums import PriceType, ServiceAction, UsvcStatus
+from lifecycle.delivery import get_issuer, has_lifecycle
 from utils.datetime_utils import utc_now
 from lua.bus import LuaBus
 from security.sec.box import SecBox
@@ -487,13 +487,13 @@ class UserServicesMngr:
                 usvc.order_config = target_config
                 usvc.pending_order_config = None
                 usvc.pending_apply_at = None
-                if service.delivery == Delivery.LUA:
+                if has_lifecycle(service.delivery):
                     try:
                         await self.run_action(usvc, service, acc, ServiceAction.RECONFIGURE)
                     except NotImplementedError:
                         pass
 
-        if service.delivery == Delivery.LUA:
+        if has_lifecycle(service.delivery):
             try:
                 await self.run_action(usvc, service, acc, ServiceAction.RENEW)
             except NotImplementedError:
@@ -546,7 +546,7 @@ class UserServicesMngr:
         usvc.pending_order_config = None
         usvc.pending_apply_at = None
 
-        if service.delivery == Delivery.LUA:
+        if has_lifecycle(service.delivery):
             try:
                 await self.run_action(usvc, service, acc, ServiceAction.UPGRADE)
             except NotImplementedError:

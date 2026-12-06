@@ -34,6 +34,7 @@ import {
 } from "@/components/shadsnui/table"
 import { MediaPickerDialog } from "@/components/media/MediaPickerDialog"
 import { toastError, toastSuccess } from "@/lib/toast"
+import { useExtraDeliveryKinds } from "@/hooks/use-delivery-kinds"
 
 interface ServiceAdmin {
   id: number
@@ -83,7 +84,8 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
   const [catalogId, setCatalogId] = useState(service.catalog_id ? String(service.catalog_id) : "")
   const [price, setPrice] = useState(service.price)
   const [currency, setCurrency] = useState(service.currency)
-  const [delivery, setDelivery] = useState<"key" | "lua">(service.delivery as "key" | "lua")
+  const [delivery, setDelivery] = useState<string>(service.delivery)
+  const extraDeliveryKinds = useExtraDeliveryKinds()
   const [luaScriptId, setLuaScriptId] = useState(service.lua_script_id ? String(service.lua_script_id) : "")
   const [isActive, setIsActive] = useState(service.is_active)
   const [paramsText, setParamsText] = useState(JSON.stringify(service.params, null, 2))
@@ -174,13 +176,18 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
         <CardContent className="space-y-3">
           <div className="space-y-1">
             <Label>Способ выдачи</Label>
-            <Select value={delivery} onValueChange={(v) => setDelivery((v as "key" | "lua") ?? "key")}>
+            <Select value={delivery} onValueChange={(v) => setDelivery(v ?? "key")}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="key">Ключи из пула</SelectItem>
                 <SelectItem value="lua">Lua-скрипт</SelectItem>
+                {extraDeliveryKinds.map((kind) => (
+                  <SelectItem key={kind.kind} value={kind.kind}>
+                    {kind.title}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

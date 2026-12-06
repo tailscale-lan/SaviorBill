@@ -12,6 +12,8 @@ from utils.datetime_utils import utc_now
 class KeyService(BaseIssuer):
     """Берёт первый свободный ключ услуги и помечает его использованным."""
 
+    title = "Ключи из пула"
+
     async def action(self, usvc, service, acc, action: str) -> None:  # noqa: ANN001
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

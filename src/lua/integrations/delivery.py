@@ -59,6 +59,9 @@ def _clamp_poll_config(raw_poll: dict | None, prev: dict | None = None) -> dict:
 class LuaService(BaseIssuer):
     """Исполняет привязанный к услуге Lua-скрипт для действий её ЖЦ."""
 
+    lifecycle = True
+    title = "Lua-скрипт"
+
     async def issue(self, usvc, service, acc) -> None:  # noqa: ANN001 — ORM-объекты
         """Первичная выдача услуги (действие ``create``)."""
         await self.run_action(usvc, service, acc, ServiceAction.CREATE)

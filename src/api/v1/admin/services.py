@@ -12,6 +12,7 @@ from dependencies.catalog import (
 )
 from dependencies.rbac import require_any_perm, require_perm
 from dependencies.valkey import get_valkey_client
+from lifecycle.delivery import delivery_kinds
 import valkey.asyncio as valkey
 from services.catalog_cache import (
     invalidate_catalog_cache,
@@ -81,6 +82,16 @@ async def list_services(
     return Page(
         items=items, total=total, limit=pp.limit, offset=pp.offset, has_more=has_more
     )
+
+
+@router.get(
+    "/delivery-kinds",
+    dependencies=[Depends(require_perm("services.read"))],
+    summary="Delivery kinds",
+    description="Registered delivery kinds (core and plugins) with titles.",
+)
+async def list_delivery_kinds() -> list[dict[str, str]]:
+    return delivery_kinds()
 
 
 @router.get(

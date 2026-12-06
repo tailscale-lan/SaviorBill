@@ -11,6 +11,12 @@ from security.sec.box import SecBox
 class BaseIssuer:
     """Базовый способ выдачи услуги."""
 
+    # 外部集成负责续费、升级和修改配置
+    # （``run_action`` 处理 renew/upgrade/reconfigure），而不只是开通。
+    lifecycle: bool = False
+    # 交付方式在后台显示的名称。
+    title: str = ""
+
     def __init__(
         self,
         session: AsyncSession,

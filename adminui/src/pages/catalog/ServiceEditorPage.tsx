@@ -25,6 +25,7 @@ import {
   AlertTriangle,
   Code2,
   ExternalLink,
+  Plug,
 } from "lucide-react"
 
 import { api } from "@/api/api.ts"
@@ -64,6 +65,7 @@ import { KeySecretEditor } from "@/components/common/forms/KeySecretEditor"
 import { MediaPickerDialog } from "@/components/media/MediaPickerDialog"
 import { ServiceMediaWidget } from "@/components/media/ServiceMediaWidget"
 import { useInstanceCurrency } from "@/lib/currency"
+import { useExtraDeliveryKinds } from "@/hooks/use-delivery-kinds"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 export type PriceType = "fixed" | "custom" | "tiered" | "configurable"
@@ -249,7 +251,7 @@ function buildServiceSnapshot(data: {
   maxLossPercent?: string | null
   tierPlans?: FlatTierPlan[]
   compList?: ConfigurableComponent[]
-  delivery?: "key" | "lua"
+  delivery?: string
   luaScriptId?: string | number | null
   isActive: boolean
   isRecommended?: boolean
@@ -352,6 +354,8 @@ export function ServiceEditorPage() {
     enabled: Boolean(serviceId && service?.delivery === "key"),
   })
 
+  const extraDeliveryKinds = useExtraDeliveryKinds()
+
   // Скрипты Lua
   const { data: luaScripts } = useQuery({
     queryKey: ["admin-lua-scripts-lookup"],
@@ -388,7 +392,7 @@ export function ServiceEditorPage() {
   const [expandedTechComps, setExpandedTechComps] = useState<Record<number, boolean>>({})
 
   // Выдача и скрипты
-  const [delivery, setDelivery] = useState<"key" | "lua">("key")
+  const [delivery, setDelivery] = useState<string>("key")
   const [luaScriptId, setLuaScriptId] = useState<string>("")
   const [isActive, setIsActive] = useState(true)
   const [isRecommended, setIsRecommended] = useState(false)
@@ -501,7 +505,7 @@ export function ServiceEditorPage() {
       setCurrency(service.currency)
       const pType = service.price_type || "fixed"
       setPriceType(pType)
-      setDelivery(service.delivery as "key" | "lua")
+      setDelivery(service.delivery)
       const scriptIdStr = service.lua_script_id ? String(service.lua_script_id) : ""
       setLuaScriptId(scriptIdStr)
       setIsActive(service.is_active)
@@ -616,7 +620,7 @@ export function ServiceEditorPage() {
         maxLossPercent: loadedMaxLossPercent,
         tierPlans: loadedTiers,
         compList: loadedComps,
-        delivery: service.delivery as "key" | "lua",
+        delivery: service.delivery,
         luaScriptId: scriptIdStr,
         isActive: service.is_active,
         isRecommended: loadedIsRecommended,
@@ -643,7 +647,7 @@ export function ServiceEditorPage() {
       let initName = ""
       let initSlug = ""
       let initDesc = ""
-      let initDelivery: "key" | "lua" = "key"
+      let initDelivery = "key"
       let initLuaId = ""
       if (fromScript && luaScripts) {
         const found = luaScripts.find((s) => String(s.id) === String(fromScript))
@@ -2280,6 +2284,35 @@ export function ServiceEditorPage() {
                     Вызов скрипта: выдача ролей, обращение к API ботов или генерация ссылок.
                   </p>
                 </div>
+
+                {extraDeliveryKinds.map((kind) => (
+                  <div
+                    key={kind.kind}
+                    onClick={() => setDelivery(kind.kind)}
+                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
+                      delivery === kind.kind
+                        ? "border-primary bg-primary/5 shadow-xs ring-1 ring-primary/40"
+                        : "border-border/70 hover:border-border hover:bg-muted/40"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`size-8 rounded-lg flex items-center justify-center ${
+                          delivery === kind.kind ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        <Plug className="size-4" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-semibold">{kind.title}</div>
+                        <div className="text-[11px] text-muted-foreground">Расширение</div>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Выдача и продление выполняются подключённым расширением.
+                    </p>
+                  </div>
+                ))}
               </div>
 
               {/* Настройки пула ключей */}
