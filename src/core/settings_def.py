@@ -391,10 +391,24 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Как часто BillingLoop сам прогоняет очистку осиротевших медиа "
         "(тот же orphans(), что и ручной POST /admin/media/cleanup)",
     ),
+    # 日期显示时区；为空时前端使用浏览器所在时区。
+    SettingDef(
+        "display.timezone",
+        "DISPLAY_TIMEZONE",
+        group="display",
+        desc="Часовой пояс отображения дат в интерфейсах и письмах (IANA, например Asia/Shanghai)",
+    ),
+    # 告警邮件收件人；为空时发给所有者（见 telemetry/alerts.py）。
+    SettingDef(
+        "alerts.emails",
+        "ALERT_EMAILS",
+        group="alerts",
+        desc="Адреса для писем о тревогах через запятую; пусто — владельцы инстанса",
+    ),
     # Валюта инстанса и конвертация зачислений
     SettingDef(
         "billing.currency",
-        None,
+        "BILLING_CURRENCY",
         group="billing",
         desc="Базовая валюта инстанса (ISO-код). Баланс аккаунта ведётся "
         "только в ней; платежи в других валютах конвертируются при зачислении",
