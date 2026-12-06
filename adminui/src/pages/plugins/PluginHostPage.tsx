@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
+import { formatDateTime } from "virtual:sb-i18n"
 import { AlertCircle, Loader2, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadsnui/card"
@@ -11,6 +12,7 @@ interface PluginMeta {
   slug: string
   name: string
   version?: string
+  ui_rev?: string
   admin_ui?: { entry: string }
 }
 
@@ -49,7 +51,8 @@ export function PluginHostPage() {
     }
 
     const entryPath = adminUi.entry.replace(/^\/+/, "")
-    const versionParam = currentPlugin.version ? `?v=${currentPlugin.version}` : ""
+    const rev = currentPlugin.ui_rev || currentPlugin.version
+    const versionParam = rev ? `?v=${rev}` : ""
 
     let isCancelled = false
     let unmountFn: (() => void) | null = null
@@ -76,6 +79,7 @@ export function PluginHostPage() {
             account: me,
             navigate,
             plugin: currentPlugin,
+            formatDateTime,
           })
         } else if (module.default) {
           // Если экспортирован React-компонент, рендерим через ReactDOM
