@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient, ASGITransport
 
 from plugins.base import BasePlugin, PluginContext
-from plugins.manager import PluginMngr, PluginManifestSchema
+from plugins.manager import PluginMngr, PluginManifestSchema, ui_revision
 from plugins.migrator import PluginMigrator, SLUG_PATTERN, split_sql_statements
 from security.rbac import all_perms, has_perm
 
@@ -85,6 +85,9 @@ async def test_plugin_migrator_schema_and_migrations(tmp_path: Path):
     # 4. Drop data
     await migrator.drop_schema_data("test_plugin")
     assert session.commit.called
+    # 插件设置存在 public.settings 表里（模型 SystemSettingsModel），表名写错会让删除数据报 500。
+    executed = [str(c.args[0]) for c in session.execute.call_args_list]
+    assert any("DELETE FROM public.settings " in sql for sql in executed)
 
 
 @pytest.mark.asyncio
@@ -203,6 +206,19 @@ class SamplePlugin(BasePlugin):
         new_resp = await client.get("/api/v1/plugin/sample_plugin/api/status-v2")
         assert new_resp.status_code == 200
         assert new_resp.json() == {"status": "ok"}
+
+
+def test_ui_revision_changes_with_frontend_files(tmp_path: Path):
+    (tmp_path / "client").mkdir()
+    (tmp_path / "plugin.py").write_text("x = 1")
+    widget = tmp_path / "client" / "client.js"
+    widget.write_text("a")
+    first = ui_revision("1.0.0", tmp_path)
+    assert first.startswith("1.0.0-") and first == ui_revision("1.0.0", tmp_path)
+    (tmp_path / "plugin.py").write_text("x = 2")
+    assert ui_revision("1.0.0", tmp_path) == first
+    widget.write_text("b")
+    assert ui_revision("1.0.0", tmp_path) != first
 
 
 def test_split_sql_statements_preserves_plpgsql_and_quotes():
