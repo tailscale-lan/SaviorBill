@@ -1,0 +1,228 @@
+{
+  "plugins": [
+    "epay",
+    "remnawave"
+  ],
+  "scripts": [
+    {
+      "slug": "epay",
+      "name": "易支付",
+      "kind": "payment",
+      "file": "lua/payments/epay_payment.lua",
+      "actions": [
+        "create",
+        "callback",
+        "check",
+        "refund"
+      ],
+      "settings": {
+        "manifest": {
+          "settings_form": [
+            {
+              "id": "merchant_key",
+              "type": "password",
+              "label": "Ключ мерчанта (V1)",
+              "description": "Ключ мерчанта из кабинета 易支付, обязателен для V1 (подпись MD5)"
+            },
+            {
+              "id": "private_key",
+              "type": "password",
+              "label": "Закрытый ключ мерчанта (V2)",
+              "description": "Обязателен для V2 (подпись RSA), можно вставить только содержимое Base64"
+            },
+            {
+              "id": "platform_public_key",
+              "type": "password",
+              "label": "Открытый ключ платформы (V2)",
+              "description": "Обязателен для V2, выдаётся в кабинете 易支付"
+            }
+          ],
+          "extra_form": [
+            {
+              "id": "gateway",
+              "type": "text",
+              "label": "Адрес шлюза",
+              "placeholder": "https://pay.example.com",
+              "description": "Корневой адрес шлюза 易支付, только https",
+              "required": true
+            },
+            {
+              "id": "version",
+              "type": "select",
+              "label": "Версия API",
+              "default": "v1",
+              "options": [
+                {
+                  "value": "v1",
+                  "label": "V1 (подпись MD5)"
+                },
+                {
+                  "value": "v2",
+                  "label": "V2 (подпись RSA)"
+                }
+              ]
+            },
+            {
+              "id": "pid",
+              "type": "text",
+              "label": "ID мерчанта",
+              "required": true
+            },
+            {
+              "id": "type",
+              "type": "select",
+              "label": "Способ оплаты",
+              "required": true,
+              "options": [
+                {
+                  "value": "alipay",
+                  "label": "Alipay (支付宝)"
+                },
+                {
+                  "value": "wxpay",
+                  "label": "WeChat Pay (微信支付)"
+                }
+              ]
+            },
+            {
+              "id": "mode",
+              "type": "select",
+              "label": "Способ создания заказа",
+              "default": "jump",
+              "options": [
+                {
+                  "value": "jump",
+                  "label": "Переход на страницу оплаты"
+                },
+                {
+                  "value": "api",
+                  "label": "Создание заказа через API"
+                }
+              ]
+            },
+            {
+              "id": "notify_url",
+              "type": "text",
+              "label": "Адрес уведомлений",
+              "description": "Оставьте пустым: адрес будет <адрес сайта>/api/v1/plugin/epay/notify/<slug провайдера>",
+              "required": false
+            },
+            {
+              "id": "subject",
+              "type": "text",
+              "label": "Название товара",
+              "placeholder": "在线服务",
+              "description": "Название, которое уходит в шлюз; не указывайте настоящее название товара"
+            },
+            {
+              "id": "confirm_by_query",
+              "type": "toggle",
+              "label": "Перепроверять заказ после оплаты",
+              "default": true,
+              "description": "После уведомления запросить заказ у шлюза и сверить сумму и статус"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "remnawave_vpn",
+      "name": "Remnawave",
+      "kind": "service",
+      "file": "lua/services/remnawave_vpn.lua",
+      "actions": [
+        "create",
+        "renew",
+        "upgrade",
+        "reconfigure",
+        "stop",
+        "start",
+        "freeze",
+        "unfreeze",
+        "delete"
+      ],
+      "settings": {
+        "panel_url": "",
+        "panel_token": "",
+        "manifest": {
+          "custom_actions": [
+            {
+              "key": "custom.reset_subscription",
+              "label": "Сбросить подписку",
+              "variant": "danger",
+              "allowed_statuses": [
+                "active"
+              ],
+              "confirm_text": "Старая ссылка на подписку сразу перестанет работать, новую нужно заново импортировать на каждом устройстве",
+              "verify": "none"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "providers": [
+    {
+      "slug": "alipay",
+      "title": "支付宝",
+      "script": "epay",
+      "currency": "CNY",
+      "currencies": [
+        "CNY"
+      ],
+      "extra": {
+        "gateway": "",
+        "version": "v1",
+        "pid": "",
+        "type": "alipay",
+        "mode": "jump"
+      }
+    },
+    {
+      "slug": "wxpay",
+      "title": "微信支付",
+      "script": "epay",
+      "currency": "CNY",
+      "currencies": [
+        "CNY"
+      ],
+      "extra": {
+        "gateway": "",
+        "version": "v1",
+        "pid": "",
+        "type": "wxpay",
+        "mode": "jump"
+      }
+    }
+  ],
+  "services": [
+    {
+      "slug": "vpn-100g-6",
+      "name": "100G 6 设备",
+      "script": "remnawave_vpn",
+      "currency": "CNY",
+      "price_type": "tiered",
+      "pricing_config": {
+        "tiers": [
+          {
+            "code": "month",
+            "title": "月付",
+            "price": "39.90",
+            "duration_seconds": 2592000
+          }
+        ]
+      },
+      "settings": {
+        "traffic_gb": 100,
+        "reset_strategy": "MONTH_ROLLING",
+        "device_limit": 6,
+        "internal_squads": [],
+        "external_squad": "",
+        "out_snippet": "Out Users",
+        "routing_snippet": "Routing Users",
+        "allow_auto_renew": true,
+        "allow_early_renew": true
+      }
+    }
+  ]
+}

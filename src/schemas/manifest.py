@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 
 class FieldType(StrEnum):
@@ -215,6 +215,21 @@ class ScriptManifest(BaseModel):
     )
 
 
+def script_custom_actions(script_settings: Any) -> list[dict]:
+    """脚本设置 ``manifest.custom_actions`` 里合法的自定义操作，新建服务时复制到服务设置。"""
+    manifest = script_settings.get("manifest") if isinstance(script_settings, dict) else None
+    raw = manifest.get("custom_actions") if isinstance(manifest, dict) else None
+    if not isinstance(raw, list):
+        return []
+    parsed = []
+    for item in raw:
+        try:
+            parsed.append(CustomActionDef.model_validate(item).model_dump(mode="json"))
+        except ValidationError:
+            continue
+    return parsed
+
+
 __all__ = [
     "FieldType",
     "FieldOption",
@@ -226,4 +241,5 @@ __all__ = [
     "CustomActionVerify",
     "CustomActionDef",
     "ScriptManifest",
+    "script_custom_actions",
 ]
