@@ -42,10 +42,12 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.4 lua-cjson lua-luaossl
-      - name: Run epay script tests
+      - name: Run Lua script tests
         env:
           LW_SRC: luaworker/src
-        run: lua5.4 tests/lua/epay_payment_test.lua
+        run: |
+          lua5.4 tests/lua/epay_payment_test.lua
+          lua5.4 tests/lua/remnawave_vpn_test.lua
 
   scheduler-unit:
     runs-on: ubuntu-latest
