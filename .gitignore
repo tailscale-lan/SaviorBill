@@ -79,3 +79,7 @@ data-private/
 llms/
 .agents/
 .playwright-mcp/
+# 1Panel 部署包的本地变量和数据
+deploy/1panel/.env
+deploy/1panel/data/
+deploy/1panel/data-private/
