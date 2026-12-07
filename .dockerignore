@@ -22,8 +22,12 @@ htmlcov
 # Рантайм-данные и примеры не нужны в образе billing.
 data
 examples
-# 插件示例只给 tests 阶段跑单元测试用，不进运行镜像。
-!examples/plugins
+# 镜像自带的插件和脚本（examples/bundle.json），插件单元测试也要用。
+!examples/bundle.json
+!examples/plugins/epay
+!examples/plugins/remnawave
+!examples/lua/payments/epay_payment.lua
+!examples/lua/services/remnawave_vpn.lua
 
 # Другие сервисы собираются из своих контекстов.
 luaworker
