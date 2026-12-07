@@ -33,8 +33,8 @@ RUN pip install --no-cache-dir -r requirements-dev.txt
 
 COPY deploy/test/pytest.ini /app/pytest.ini
 COPY tests/ /app/tests/
-# 插件示例的单元测试（tests/conftest.py 把 examples/plugins 加进 sys.path）。
-COPY examples/plugins/ /app/examples/plugins/
+# 插件示例和自带清单的单元测试（tests/conftest.py 把 examples/plugins 加进 sys.path）。
+COPY examples/ /app/examples/
 
 ENV DB_PASS=build
 
@@ -58,6 +58,10 @@ RUN apt-get update \
     && chown -R app:app /app
 
 EXPOSE 8000
+
+# 镜像自带的插件和 Lua 脚本，启动时安装到 data/（见 bootstrap/bundle.py）。
+COPY examples/ /app/examples/
+ENV BUNDLE_FILE=/app/examples/bundle.json
 
 COPY src/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
