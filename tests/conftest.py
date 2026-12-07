@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 import os
+import sys
 from functools import lru_cache
+from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives import serialization
@@ -51,5 +53,8 @@ os.environ.setdefault("JWT_KID", "test-kid")
 os.environ.setdefault("PAY_CALLBACK_SECRET", "test-callback-secret")
 os.environ.setdefault("DB_HOST", "localhost")
 os.environ.setdefault("VALKEY_HOST", "localhost")
+
+# 插件示例（examples/plugins）的单元测试按包名导入：epay、subscription。
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "examples" / "plugins"))
 
 
