@@ -35,6 +35,18 @@ jobs:
           PYTHONPATH: src
         run: pytest -q
 
+  # examples/lua 里的易支付脚本，在 LuaWorker 的沙箱 API 上运行。
+  lua-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.4 lua-cjson lua-luaossl
+      - name: Run epay script tests
+        env:
+          LW_SRC: luaworker/src
+        run: lua5.4 tests/lua/epay_payment_test.lua
+
   scheduler-unit:
     runs-on: ubuntu-latest
     steps:
@@ -51,6 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # adminui 从 vendor/sbuiSDK 解析 @unvislate/sbui-sdk。
+          submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -58,4 +73,4 @@ jobs:
           cache-dependency-path: adminui/package-lock.json
       - name: Install and typecheck adminui
         working-directory: adminui
-        run: npm ci && npm run typecheck
+        run: npm ci && npx tsc --noEmit -p tsconfig.app.json && npm run i18n:check
