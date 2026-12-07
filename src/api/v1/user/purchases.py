@@ -13,6 +13,7 @@ from core.config import AppConfig
 from dependencies.auth import get_current_acc
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
+from dependencies.guards import run_guards
 from dependencies.login_guard import request_ip
 from dependencies.payment import (
     PayMngr,
@@ -23,6 +24,7 @@ from dependencies.payment import (
 from dependencies.promo import PromoCodesMngr, get_promo_mngr
 from dependencies.rbac import require_perm
 from dependencies.ratelimit import LimitKind, rate_limit
+from dependencies.settings import SystemSettingsMngr, get_settings_reader
 from dependencies.triggers import get_dispatcher
 from dependencies.usersvc import UserServicesMngr, get_usersvc_mngr
 from enums import PayStatus, PayTarget, PriceType, PromoKind
@@ -177,7 +179,23 @@ async def create_purchase(
     usvc_mngr: UserServicesMngr = Depends(get_usersvc_mngr),
     promo_mngr: PromoCodesMngr = Depends(get_promo_mngr),
     triggers: TriggerDispatcher = Depends(get_dispatcher),
+    settings: SystemSettingsMngr = Depends(get_settings_reader),
 ) -> Payment:
+    await run_guards(
+        "order.create",
+        request,
+        settings,
+        account_id=acc.id,
+        email=acc.email,
+        plugin_fields=body.plugin_fields,
+        data={
+            "guest": False,
+            "target": body.target,
+            "service_id": body.service_id,
+            "user_svc_id": body.user_svc_id,
+            "promocode": body.promocode,
+        },
+    )
     if body.return_url:
         cfg: AppConfig = request.app.state.settings
         allowed = [*cfg.cors_origins_list, cfg.PUBLIC_URL.rstrip("/")]

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from dependencies.db import get_db_session
 from lua.deps import get_lua_bus_configured
 from dependencies.email import get_email_sender
+from dependencies.guards import run_guards
 from dependencies.sec import get_secbox
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from dependencies.valkey import get_valkey_client
@@ -269,7 +270,7 @@ class OAuthSvc:
 
     # --- привязка/создание аккаунта --------------------------------------
     async def link_account(
-        self, slug: str, user: OAuthUser
+        self, slug: str, user: OAuthUser, request: Request | None = None
     ) -> tuple[UserModel | None, OAuthPendingLink | None]:
         """Найти/создать аккаунт по внешней учётке и обновить привязку.
 
@@ -333,6 +334,14 @@ class OAuthSvc:
                 raise HTTPException(
                     status.HTTP_400_BAD_REQUEST,
                     "registration from this email domain is not allowed",
+                )
+            if request is not None:
+                await run_guards(
+                    "auth.oauth_register",
+                    request,
+                    self.settings,
+                    email=user.email,
+                    data={"provider": slug, "email_verified": user.email_verified},
                 )
             acc = UserModel(
                 login=f"{slug}:{user.sub}"[:64],

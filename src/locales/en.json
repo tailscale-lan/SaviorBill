@@ -174,6 +174,13 @@
   "Способ сброса пароля: 'code' (числовой код по email), 'token' (ссылка с временным токеном по email), 'authenticated' (email-сброс выключен, только смена пароля в профиле по старому паролю) или 'disabled' (сброс пароля недоступен вообще)": "Password reset method: 'code' (numeric code by email), 'token' (link with a temporary token by email), 'authenticated' (email reset off, only changing the password in the profile with the old password) or 'disabled' (password reset not available at all)",
   "Спред при конвертации, % — на столько уменьшается зачисляемая сумма (0 — конвертация по курсу без наценки)": "Conversion spread, %: the credited amount is reduced by this much (0 converts at the rate without a markup)",
   "Ссылка на Discord в клиентском UI": "Discord link in the client UI",
+  "Email обязателен при регистрации; логин подбирается по email и пользователю не показывается": "Email is required at sign-up; the login is generated from the email and not shown to the user",
+  "Разрешённые домены email через запятую, в порядке показа в форме (пусто — любые)": "Allowed email domains, comma-separated, in the order shown in the form (empty: any)",
+  "Отправлять код подтверждения email сразу после регистрации": "Send the email verification code right after sign-up",
+  "Начислять бонус рефереру, только если приглашённый подтвердил email": "Pay the referral bonus only after the invited user verifies their email",
+  "Показывать ссылку на поддержку в личном кабинете": "Show the support link in the client area",
+  "Суммы быстрого пополнения баланса через запятую, в базовой валюте (пусто — 10, 20, 50, 100, 200, 500)": "Quick top-up amounts, comma-separated, in the base currency (empty: 10, 20, 50, 100, 200, 500)",
+  "Сумма пополнения, выбранная по умолчанию, в базовой валюте (пусто — 100)": "Top-up amount selected by default, in the base currency (empty: 100)",
   "Ссылка на Telegram-канал в клиентском UI": "Telegram channel link in the client UI",
   "Ссылка на Telegram-чат в клиентском UI": "Telegram chat link in the client UI",
   "Ссылка на поддержку в клиентском UI": "Support link in the client UI",
@@ -224,5 +231,6 @@
   "у услуги не задан Lua-скрипт": "the service has no Lua script",
   "услуга:{0}": "service:{0}",
   "этот способ выдачи не поддерживает действия ЖЦ": "this delivery method does not support lifecycle actions",
-  "Запуск остановлен: мастер-ключ шифрования не подходит к данным в базе. Ключ потерян (и был создан новый) или подменён. Восстановите прежний файл ключа (по умолчанию data-private/secret.key) из резервной копии и запустите сервис снова. Данные в базе не изменены; не удаляйте их и не создавайте ключ заново.": "Startup stopped: the master encryption key does not match the data in the database. The key was lost (and a new one was created) or replaced. Restore the previous key file (data-private/secret.key by default) from a backup and start the service again. The data in the database has not been changed; do not delete it or create the key again."
+  "Запуск остановлен: мастер-ключ шифрования не подходит к данным в базе. Ключ потерян (и был создан новый) или подменён. Восстановите прежний файл ключа (по умолчанию data-private/secret.key) из резервной копии и запустите сервис снова. Данные в базе не изменены; не удаляйте их и не создавайте ключ заново.": "Startup stopped: the master encryption key does not match the data in the database. The key was lost (and a new one was created) or replaced. Restore the previous key file (data-private/secret.key by default) from a backup and start the service again. The data in the database has not been changed; do not delete it or create the key again.",
+  "Отказывать в регистрации, входе и заказе, если проверка плагина упала или не ответила вовремя": "Deny registration, login and orders when a plugin check fails or times out"
 }

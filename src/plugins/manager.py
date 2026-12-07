@@ -17,6 +17,7 @@ from i18n.catalog import register_locales_dir, unregister_locales_dir
 from security.rbac import reg_perm
 from security.sec.rotate import register_encrypted_column
 from lifecycle.triggers import register_in_process_subscriber, unregister_in_process_subscribers
+from dependencies.guards import register_guard, unregister_guards
 
 from .base import BasePlugin, PluginContext
 from .jobs import PluginJob, PluginJobRunner
@@ -149,7 +150,7 @@ class PluginMngr:
         except Exception:  # noqa: BLE001
             logger.warning("Failed to sync plugin '%s' UI to S3", slug, exc_info=True)
 
-    def client_embeds(self) -> list[dict[str, str]]:
+    def client_embeds(self) -> list[dict[str, Any]]:
         """个人中心要加载的插件小组件（已启用、声明了 ``client_embed`` 的插件）。"""
         out = []
         for slug in sorted(self.active_plugins):
@@ -162,6 +163,8 @@ class PluginMngr:
                     "slug": slug,
                     "script": f"/api/media/plugins/{slug}/client/{embed['widget_script']}?v={self.ui_revs.get(slug, manifest.version)}",
                     "element": str(embed["custom_element"]),
+                    # 小组件要出现在哪些表单里：register、login、checkout；不填只用于个人中心。
+                    "slots": [str(x) for x in embed.get("slots") or []],
                 }
             )
         return out
@@ -337,6 +340,9 @@ class PluginMngr:
             for name, interval, run in instance._jobs:
                 self.jobs.add(PluginJob(f"{slug}.{name}", interval, run))
 
+            for point, handler in instance._guards:
+                register_guard(slug, point, handler)
+
         logger.info(f"Plugin '{slug}' v{manifest.version} loaded successfully")
 
     async def unload_plugin(self, slug: str) -> None:
@@ -352,6 +358,7 @@ class PluginMngr:
         for name in [n for n in self.jobs.jobs if n.startswith(f"{slug}.")]:
             self.jobs.remove(name)
         unregister_locales_dir(f"plugin:{slug}")
+        unregister_guards(slug)
 
         # Отписываем зарегистрированные хэндлеры событий
         subs = self._plugin_subscribers.pop(slug, [])

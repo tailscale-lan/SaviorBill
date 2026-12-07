@@ -180,6 +180,49 @@ admin). Подгрузка публичных disposable-domain листов с�
 реализована — только ручное управление админом; можно добавить отдельной
 задачей позже, если понадобится.
 
+## Допустимые домены email и регистрация по email
+
+`auth.registration.email_required` — регистрация и вход только по email: логин
+генерируется из локальной части адреса (`UserMngr.login_from_email`) и в
+личном кабинете не показывается. `auth.email_domains.allowed` — список
+допустимых доменов через запятую (пусто — любой, кроме запрещённых); проверяется
+`services/email_policy.py` при регистрации, смене email и в гостевом чекауте.
+OAuth-регистрация список не проверяет: адрес уже подтвердил провайдер.
+
+`referral.require_verified` — реферальный бонус начисляется, только если
+приглашённый подтвердил email. Если письмо не дошло, админ отмечает адрес
+подтверждённым в карточке пользователя (`POST /api/v1/admin/users/{id}/verify-email`).
+
+Начисленный бонус записывается в `user_services.private_data.referral_credit`;
+при возврате платежа за заказ (`PayMngr._apply_refund`) он списывается с
+бонусного баланса пригласившего (`ReferralMngr.revoke`) — не больше остатка,
+недостача пишется в `payments.private_data.refund.referral_reversed`.
+
+## Предварительные проверки плагинов (guards)
+
+Плагин регистрирует проверку в `on_load()` через
+`BasePlugin.add_guard(point, handler)`; ядро вызывает её до полезной работы
+обработчика (`dependencies/guards.py`):
+
+| Точка | Где | Отказ |
+| --- | --- | --- |
+| `auth.register` | `POST /auth/register`, после проверки на дубликат | HTTP-ошибка |
+| `auth.oauth_register` | автосоздание аккаунта в `OAuthSvc.link_account` | HTTP-ошибка |
+| `auth.login` | `POST /auth/login`, до проверки пароля; `data.failures` — неудачные попытки пары логин+IP | HTTP-ошибка |
+| `order.create` | `/user/services/create`, `/user/purchases/create`, `/public/purchases/create` | HTTP-ошибка |
+| `referral.credit` | `ReferralMngr.credit` | бонус не начисляется |
+
+Обработчик получает `GuardContext` (IP, User-Agent, аккаунт, email, `data` точки
+и свою часть `plugin_fields` из тела запроса — не больше 4 КБ на все плагины) и
+отказывает, бросая `GuardDenied(code, status)`. Отказ пишется в журнал событий
+безопасности (`plugin_guard_denied`), в ответе — заголовок `X-Guard-Plugin` со
+slug плагина, по которому личный кабинет показывает виджет этого плагина в
+форме (`client_embed.slots`: `register`, `login`, `checkout`).
+
+Исключение или таймаут (5 с) обработчика пишутся в лог; дальше решает
+`plugins.guards.fail_closed`: `false` (по умолчанию) — пропустить, `true` —
+отказать с `503`.
+
 ## Настройки: индексированный `prefix`
 
 Таблица `settings` — `key`/`value`/`is_secret` (не менялось), плюс

@@ -464,6 +464,18 @@ export function ProfileOverviewSection({
     onError: (e) => toastError("Не удалось изменить статус", getErrorDetail(e)),
   })
 
+  // 用户收不到验证码时，管理员人工确认邮箱（guest -> user）。
+  const verifyEmail = useMutation({
+    mutationFn: async () => {
+      await api.post(`/v1/admin/users/${userId}/verify-email`)
+    },
+    onSuccess: () => {
+      invalidateProfile()
+      toastSuccess("Email отмечен как подтверждённый")
+    },
+    onError: (e) => toastError("Не удалось подтвердить email", getErrorDetail(e)),
+  })
+
   const revokeSessions = useMutation({
     mutationFn: async () => {
       if (isOwn) {
@@ -742,6 +754,23 @@ export function ProfileOverviewSection({
               readOnly={!canEditEmail}
               disabled={!canEditEmail}
             />
+            {!isOwn && profile.email && !profile.is_verified && (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>Email не подтверждён</span>
+                {can("admin.user.edit") && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    disabled={verifyEmail.isPending}
+                    onClick={() => verifyEmail.mutate()}
+                  >
+                    Отметить подтверждённым
+                  </Button>
+                )}
+              </div>
+            )}
           </Field>
         </div>
 

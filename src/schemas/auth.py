@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from schemas.types import NormEmail, OptNormEmail
+from schemas.types import NormEmail, OptNormEmail, PluginFields
 
 
 def _media_url(token: str | None) -> str | None:
@@ -18,11 +18,13 @@ def _media_url(token: str | None) -> str | None:
 class Reg(BaseModel):
     """Local account registration."""
 
-    login: str = Field(
+    login: str | None = Field(
+        default=None,
         min_length=3,
         max_length=64,
         pattern=r"^[a-zA-Zа-яА-ЯёЁ0-9_.-]+$",
-        description="Login (3–64 chars: latin, cyrillic, digits, _, ., -)",
+        description="Login (3–64 chars: latin, cyrillic, digits, _, ., -); "
+        "generated from the email when omitted",
     )
     password: str = Field(
         min_length=8, max_length=128, description="Password (8–128 chars)"
@@ -35,6 +37,7 @@ class Reg(BaseModel):
         max_length=16,
         description="Referrer code (optional)",
     )
+    plugin_fields: PluginFields
 
 
 class Login(BaseModel):
@@ -52,6 +55,7 @@ class Login(BaseModel):
         description="Authenticator code or a recovery code; required if the "
         "account has two-factor enabled",
     )
+    plugin_fields: PluginFields
 
 
 class TwoFAStatus(BaseModel):
@@ -114,6 +118,8 @@ class TokenPair(BaseModel):
     token_type: str = "bearer"
     expires_in: int  # TTL access-токена, секунды
     is_active: bool = True  # False = аккаунт забанен (роль banned/RBAC урезан)
+    # 仅注册接口返回：是否已向邮箱发出验证码。
+    verification_sent: bool | None = None
 
 
 class PassResetRequest(BaseModel):

@@ -68,6 +68,10 @@ class AppConfig(BaseSettings):
     # 首次启动时写入设置（之后以后台设置为准）。
     BILLING_CURRENCY: str | None = Field(default=None)
     DISPLAY_TIMEZONE: str | None = Field(default=None)
+    # 注册时邮箱必填；允许的邮箱后缀（逗号分隔，空为不限制）；被邀请人验证邮箱后才返佣。
+    AUTH_REGISTRATION_EMAIL_REQUIRED: bool | None = Field(default=None)
+    AUTH_EMAIL_DOMAINS_ALLOWED: str | None = Field(default=None)
+    REFERRAL_REQUIRE_VERIFIED: bool | None = Field(default=None)
 
     # Публичные домены проекта
     DOMAIN: str | None = Field(default=None)
@@ -176,6 +180,8 @@ class AppConfig(BaseSettings):
     EMAIL_TEMPLATES_DIR: str | None = Field(default=None)
     # Папка плагинов ядра. Если не задана явно - DATA_DIR/plugins.
     PLUGINS_DIR: str | None = Field(default=None)
+    # 镜像自带插件和脚本的清单（见 bootstrap/bundle.py）；不设置则不安装。
+    BUNDLE_FILE: str | None = Field(default=None)
 
     # LuaWorker (шина Redis Streams)
     LUA_TASK_STREAM: str = Field(default="lua:tasks")

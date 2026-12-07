@@ -158,6 +158,14 @@ SETTINGS: tuple[SettingDef, ...] = (
         group="referral",
         desc="Глобальный процент отчислений рефереру (бонусный баланс), %",
     ),
+    SettingDef(
+        "referral.require_verified",
+        "REFERRAL_REQUIRE_VERIFIED",
+        type="bool",
+        group="referral",
+        default="false",
+        desc="Начислять бонус рефереру, только если приглашённый подтвердил email",
+    ),
     # Флаги состояния системы (выставляются bootstrap-проверками/инициализацией,
     # не подлежат ручной правке или удалению через admin settings API — см.
     # SettingDef.system).
@@ -224,6 +232,28 @@ SETTINGS: tuple[SettingDef, ...] = (
         group="auth",
         default="true",
         desc="Разрешить самостоятельную регистрацию новых пользователей (по умолчанию включено)",
+    ),
+    SettingDef(
+        "auth.registration.email_required",
+        "AUTH_REGISTRATION_EMAIL_REQUIRED",
+        type="bool",
+        group="auth",
+        default="false",
+        desc="Email обязателен при регистрации; логин подбирается по email и пользователю не показывается",
+    ),
+    SettingDef(
+        "auth.email_domains.allowed",
+        "AUTH_EMAIL_DOMAINS_ALLOWED",
+        group="auth",
+        desc="Разрешённые домены email через запятую, в порядке показа в форме (пусто — любые)",
+    ),
+    SettingDef(
+        "auth.verify.send_on_register",
+        None,
+        type="bool",
+        group="auth",
+        default="true",
+        desc="Отправлять код подтверждения email сразу после регистрации",
     ),
     SettingDef(
         "auth.2fa.email_reset_enabled",
@@ -645,6 +675,14 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Ссылка на поддержку в клиентском UI",
     ),
     SettingDef(
+        "ui.client.settings.support_enabled",
+        None,
+        type="bool",
+        group="ui",
+        default="true",
+        desc="Показывать ссылку на поддержку в личном кабинете",
+    ),
+    SettingDef(
         "ui.client.settings.telegram_channel",
         None,
         group="ui",
@@ -661,6 +699,18 @@ SETTINGS: tuple[SettingDef, ...] = (
         None,
         group="ui",
         desc="Ссылка на Discord в клиентском UI",
+    ),
+    SettingDef(
+        "ui.client.settings.topup_presets",
+        None,
+        group="ui",
+        desc="Суммы быстрого пополнения баланса через запятую, в базовой валюте (пусто — 10, 20, 50, 100, 200, 500)",
+    ),
+    SettingDef(
+        "ui.client.settings.topup_default",
+        None,
+        group="ui",
+        desc="Сумма пополнения, выбранная по умолчанию, в базовой валюте (пусто — 100)",
     ),
     # Rate limiting: переопределения правил по категории (см.
     # dependencies/ratelimit.py). Значение — JSON {"max_hits": N, "window": N}.
@@ -760,6 +810,14 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="TTL кэша публичного каталога в Valkey (секунды, по умолчанию 3600)",
     ),
     # Защита от перебора и автоматический бан (Auto-Ban)
+    SettingDef(
+        "plugins.guards.fail_closed",
+        None,
+        type="bool",
+        group="security",
+        default="false",
+        desc="Отказывать в регистрации, входе и заказе, если проверка плагина упала или не ответила вовремя",
+    ),
     SettingDef(
         "security.autoban.enabled",
         None,

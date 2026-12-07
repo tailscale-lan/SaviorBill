@@ -1,0 +1,208 @@
+{
+  "$schema": "https://saviorbill.com/schemas/plugin.v1.json",
+  "slug": "antiabuse",
+  "name": "Антиабуз",
+  "version": "1.1.0",
+  "description": "Проверка «не робот», лимит регистраций с одного IP и связанные аккаунты: один ящик, самоприглашения, промокоды на одном устройстве",
+  "icon": "ShieldCheck",
+  "author": "tailscale-lan",
+  "settings_schema": {
+    "title": "Параметры антиабуза",
+    "description": "Проверка — задача на вычисление в браузере (совместима с ALTCHA), без сторонних сервисов",
+    "fields": [
+      {
+        "key": "register_captcha",
+        "type": "boolean",
+        "label": "Проверка при регистрации",
+        "default": true
+      },
+      {
+        "key": "login_captcha",
+        "type": "select",
+        "label": "Проверка при входе",
+        "default": "failures",
+        "options": [
+          {
+            "value": "off",
+            "label": "Не требовать"
+          },
+          {
+            "value": "failures",
+            "label": "После неудачных попыток"
+          },
+          {
+            "value": "always",
+            "label": "Всегда"
+          }
+        ]
+      },
+      {
+        "key": "login_failures",
+        "type": "number",
+        "label": "Неудачных попыток до проверки",
+        "description": "Считаются по паре логин и IP",
+        "default": 3
+      },
+      {
+        "key": "order_captcha",
+        "type": "select",
+        "label": "Проверка при заказе",
+        "default": "guest",
+        "options": [
+          {
+            "value": "off",
+            "label": "Не требовать"
+          },
+          {
+            "value": "guest",
+            "label": "Только заказ без входа"
+          },
+          {
+            "value": "all",
+            "label": "Все заказы"
+          }
+        ]
+      },
+      {
+        "key": "register_per_ip",
+        "type": "number",
+        "label": "Регистраций с одного IP",
+        "description": "0 — без ограничения. Учитываются только прошедшие проверку",
+        "default": 3
+      },
+      {
+        "key": "register_window_hours",
+        "type": "number",
+        "label": "За сколько часов",
+        "default": 24
+      },
+      {
+        "key": "difficulty",
+        "type": "number",
+        "label": "Сложность проверки",
+        "description": "Браузер в среднем считает половину этого числа хэшей; 50000 — около секунды на телефоне",
+        "default": 50000
+      },
+      {
+        "key": "collect_fingerprint",
+        "type": "boolean",
+        "label": "Отпечаток устройства",
+        "description": "Хэш признаков браузера в формах регистрации и заказа — для связи аккаунтов",
+        "default": true
+      },
+      {
+        "key": "rule_dup_email",
+        "type": "select",
+        "label": "Один почтовый ящик",
+        "description": "Адрес совпадает с существующим без учёта регистра, +метки и точек Gmail",
+        "default": "deny",
+        "options": [
+          {
+            "value": "off",
+            "label": "Не проверять"
+          },
+          {
+            "value": "log",
+            "label": "Только записывать"
+          },
+          {
+            "value": "deny",
+            "label": "Запрещать"
+          }
+        ]
+      },
+      {
+        "key": "rule_referral_device",
+        "type": "select",
+        "label": "Приглашение с того же устройства",
+        "description": "Пригласивший и покупатель на одном устройстве — бонус не начисляется",
+        "default": "log",
+        "options": [
+          {
+            "value": "off",
+            "label": "Не проверять"
+          },
+          {
+            "value": "log",
+            "label": "Только записывать"
+          },
+          {
+            "value": "deny",
+            "label": "Запрещать"
+          }
+        ]
+      },
+      {
+        "key": "rule_referral_ip",
+        "type": "select",
+        "label": "Приглашение с того же IP",
+        "description": "Общий Wi-Fi и мобильные сети дают ложные срабатывания",
+        "default": "log",
+        "options": [
+          {
+            "value": "off",
+            "label": "Не проверять"
+          },
+          {
+            "value": "log",
+            "label": "Только записывать"
+          },
+          {
+            "value": "deny",
+            "label": "Запрещать"
+          }
+        ]
+      },
+      {
+        "key": "rule_promo_device",
+        "type": "select",
+        "label": "Промокод на одном устройстве",
+        "description": "Использования аккаунтов с этого устройства считаются как одного пользователя",
+        "default": "log",
+        "options": [
+          {
+            "value": "off",
+            "label": "Не проверять"
+          },
+          {
+            "value": "log",
+            "label": "Только записывать"
+          },
+          {
+            "value": "deny",
+            "label": "Запрещать"
+          }
+        ]
+      },
+      {
+        "key": "retention_days",
+        "type": "number",
+        "label": "Хранить IP и отпечатки, дней",
+        "default": 180
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "key": "view",
+      "name": "Просмотр антиабуза"
+    }
+  ],
+  "admin_ui": {
+    "entry": "index.js",
+    "nav": {
+      "title": "Антиабуз",
+      "icon": "ShieldCheck",
+      "required_perm": "plugins.antiabuse.view"
+    }
+  },
+  "client_embed": {
+    "widget_script": "client.js",
+    "custom_element": "sb-antiabuse",
+    "slots": [
+      "register",
+      "login",
+      "checkout"
+    ]
+  }
+}
