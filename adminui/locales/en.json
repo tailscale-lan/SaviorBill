@@ -2521,5 +2521,8 @@
   "Язык": "Language",
   "Задачи и журнал": "Jobs and log",
   "Фоновые задачи плагинов и журнал отдельного запроса.": "Plugin background jobs and the log of a single request.",
-  "Trace ID есть в заголовке ответа X-Trace-Id; журнал хранится 3 дня.": "The trace ID is in the X-Trace-Id response header; logs are kept for 3 days."
+  "Trace ID есть в заголовке ответа X-Trace-Id; журнал хранится 3 дня.": "The trace ID is in the X-Trace-Id response header; logs are kept for 3 days.",
+  "Параметры подключения": "Connection parameters",
+  "Несекретные параметры для скрипта: хранятся открыто и видны при редактировании": "Non-secret parameters for the script: stored in plain text and visible when editing",
+  "Параметры и секреты должны быть корректным JSON": "Parameters and secrets must be valid JSON"
 }
