@@ -15,6 +15,7 @@ import {
 
 import { api } from "@/api/api.ts"
 import { getErrorDetail } from "@/lib/api-error.ts"
+import { translateFields } from "@/lib/data-text"
 import { useAuth } from "@/hooks/use-auth"
 import { useInstanceCurrency } from "@/lib/currency"
 import { toastError, toastSuccess } from "@/lib/toast"
@@ -185,7 +186,7 @@ function ProviderFormDialog({
     const set = (selectedScript.settings || {}) as Record<string, unknown>
     const m = (set.manifest || set) as Record<string, unknown>
     const fields = (m.settings_form || m.client_order_form) as unknown
-    return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
+    return Array.isArray(fields) && fields.length > 0 ? translateFields(fields as FormFieldSchema[]) : undefined
   }, [selectedScript])
 
   const scriptExtraSchema = useMemo(() => {
@@ -193,7 +194,7 @@ function ProviderFormDialog({
     const set = (selectedScript.settings || {}) as Record<string, unknown>
     const m = (set.manifest || set) as Record<string, unknown>
     const fields = m.extra_form as unknown
-    return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
+    return Array.isArray(fields) && fields.length > 0 ? translateFields(fields as FormFieldSchema[]) : undefined
   }, [selectedScript])
 
   const tabs: TabDefinition[] = [

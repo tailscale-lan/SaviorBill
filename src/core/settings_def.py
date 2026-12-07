@@ -662,6 +662,18 @@ SETTINGS: tuple[SettingDef, ...] = (
         group="ui",
         desc="Ссылка на Discord в клиентском UI",
     ),
+    SettingDef(
+        "ui.client.settings.topup_presets",
+        None,
+        group="ui",
+        desc="Суммы быстрого пополнения баланса через запятую, в базовой валюте (пусто — 10, 20, 50, 100, 200, 500)",
+    ),
+    SettingDef(
+        "ui.client.settings.topup_default",
+        None,
+        group="ui",
+        desc="Сумма пополнения, выбранная по умолчанию, в базовой валюте (пусто — 100)",
+    ),
     # Rate limiting: переопределения правил по категории (см.
     # dependencies/ratelimit.py). Значение — JSON {"max_hits": N, "window": N}.
     # Создаётся только через admin/settings/ratelimits.py (не сидится из ENV —

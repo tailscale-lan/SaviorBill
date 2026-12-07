@@ -174,6 +174,8 @@
   "Способ сброса пароля: 'code' (числовой код по email), 'token' (ссылка с временным токеном по email), 'authenticated' (email-сброс выключен, только смена пароля в профиле по старому паролю) или 'disabled' (сброс пароля недоступен вообще)": "Password reset method: 'code' (numeric code by email), 'token' (link with a temporary token by email), 'authenticated' (email reset off, only changing the password in the profile with the old password) or 'disabled' (password reset not available at all)",
   "Спред при конвертации, % — на столько уменьшается зачисляемая сумма (0 — конвертация по курсу без наценки)": "Conversion spread, %: the credited amount is reduced by this much (0 converts at the rate without a markup)",
   "Ссылка на Discord в клиентском UI": "Discord link in the client UI",
+  "Суммы быстрого пополнения баланса через запятую, в базовой валюте (пусто — 10, 20, 50, 100, 200, 500)": "Quick top-up amounts, comma-separated, in the base currency (empty: 10, 20, 50, 100, 200, 500)",
+  "Сумма пополнения, выбранная по умолчанию, в базовой валюте (пусто — 100)": "Top-up amount selected by default, in the base currency (empty: 100)",
   "Ссылка на Telegram-канал в клиентском UI": "Telegram channel link in the client UI",
   "Ссылка на Telegram-чат в клиентском UI": "Telegram chat link in the client UI",
   "Ссылка на поддержку в клиентском UI": "Support link in the client UI",
