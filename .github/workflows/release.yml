@@ -46,6 +46,10 @@ jobs:
             context: .
             file: ./adminui/Dockerfile
             target: runtime
+          - name: gateway
+            context: ./deploy/1panel
+            file: ./deploy/1panel/Dockerfile
+            target: ""
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,7 +69,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Compute app version
-        if: matrix.name != 'luaworker' && matrix.name != 'scheduler'
+        if: matrix.name != 'luaworker' && matrix.name != 'scheduler' && matrix.name != 'gateway'
         run: |
           TAG="${{ github.event.release.tag_name }}"
           CLEAN_VER="${TAG#v}"
@@ -114,4 +118,4 @@ jobs:
     steps:
       - name: All images published
         run: |
-          echo "release ${{ github.event.release.tag_name }}: all images (billing/scheduler/luaworker/mediaworker/adminui) published successfully"
+          echo "release ${{ github.event.release.tag_name }}: all images (billing/scheduler/luaworker/mediaworker/adminui/gateway) published successfully"

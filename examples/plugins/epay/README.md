@@ -14,6 +14,9 @@
 
 ## 安装
 
+官方 billing 镜像已自带本插件、`epay` 脚本和停用状态的 `alipay`、`wxpay` 两个渠道（`examples/bundle.json`），
+启动时自动安装，在渠道里填上网关、商户号和密钥后启用即可。
+
 1. 把本目录复制到 `data/plugins/epay`，重启 billing。
 2. 后台“Lua 脚本”中新建支付脚本：标识 `epay`，类型 payment，动作 `create`、`callback`、`check`、`refund`，
    内容为 `examples/lua/payments/epay_payment.lua`。
