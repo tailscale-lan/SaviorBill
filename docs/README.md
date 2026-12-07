@@ -8,7 +8,8 @@
 - [`payments.md`](payments.md) — платёжный поток, провайдеры и callback API.
 - [`media.md`](media.md) — загрузка и обработка медиафайлов.
 - [`security.md`](security.md) — границы доверия, подписи, SSRF и секреты.
-- [`telemetry.md`](telemetry.md) — логи, метрики и трассировка.
+- [`telemetry.md`](telemetry.md) — логи, метрики, трассировка, тревоги и состояние подсистем.
+- [`i18n.md`](i18n.md) — 多语言：目录、运行时与新增语言。
 - [`lua/`](lua/README.md) — Lua-контракт, LuaWorker и инструкции для ИИ.
 
 ## Источники истины
