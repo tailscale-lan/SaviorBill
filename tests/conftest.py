@@ -54,7 +54,7 @@ os.environ.setdefault("PAY_CALLBACK_SECRET", "test-callback-secret")
 os.environ.setdefault("DB_HOST", "localhost")
 os.environ.setdefault("VALKEY_HOST", "localhost")
 
-# 插件示例（examples/plugins）的单元测试按包名导入：epay、subscription。
+# 插件示例（examples/plugins）的单元测试按包名导入：epay、remnawave。
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "examples" / "plugins"))
 
 
