@@ -6,9 +6,11 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.settings_def import by_key
 from models.system_settings import SystemSettingsModel
 from models.user import UserModel
 from services.account import lock_account
+from utils.datetime_utils import utc_now
 
 _CENT = Decimal("0.01")
 _HUNDRED = Decimal("100")
@@ -28,6 +30,10 @@ class ReferralMngr:
             return Decimal(str(row.value))
         except (ArithmeticError, ValueError):
             return Decimal("0")
+
+    async def _flag(self, key: str) -> bool:
+        row = await self.s.get(SystemSettingsModel, key)
+        return bool(row and row.value and by_key(key).cast(row.value))
 
     @staticmethod
     def _from_settings(settings: dict, amount: Decimal) -> Decimal | None:
@@ -61,6 +67,9 @@ class ReferralMngr:
             return None
         if buyer.referred_by == buyer.id:
             return None
+        # 开启后被邀请人验证邮箱前不返佣：每个小号都得有一个能收信的邮箱。
+        if not buyer.is_verified and await self._flag("referral.require_verified"):
+            return None
 
         settings = (getattr(service, "settings", None) or {}) if service else {}
         bonus = self._from_settings(settings, amount)
@@ -78,6 +87,38 @@ class ReferralMngr:
         referrer.referral_bonus_earned += bonus
         await self.s.flush()
         return bonus
+
+    async def revoke(self, usvc) -> dict | None:
+        """退款时收回这笔订单发出的返利（``private_data.referral_credit``）。
+
+        只扣邀请人现有的抵扣金，不扣成负数；没扣够的部分记为 ``shortfall``，
+        与 ``PayMngr._apply_refund`` 对余额的处理一致。已收回过的不再重复处理。
+
+        :return: 收回情况 ``{referrer_id, amount, revoked, shortfall}``，没有返利时 ``None``。
+        """
+        credit = (usvc.private_data or {}).get("referral_credit") or {}
+        if not credit or credit.get("revoked_at"):
+            return None
+        amount = Decimal(str(credit.get("amount") or "0"))
+        if amount <= 0 or not credit.get("referrer_id"):
+            return None
+        referrer = await lock_account(self.s, int(credit["referrer_id"]))
+        if referrer is None:
+            return None
+        revoked = min(referrer.bonus_balance, amount)
+        referrer.bonus_balance -= revoked
+        referrer.referral_bonus_earned = max(referrer.referral_bonus_earned - amount, Decimal("0"))
+        usvc.private_data = {
+            **(usvc.private_data or {}),
+            "referral_credit": {**credit, "revoked": str(revoked), "revoked_at": utc_now().isoformat()},
+        }
+        await self.s.flush()
+        return {
+            "referrer_id": referrer.id,
+            "amount": str(amount),
+            "revoked": str(revoked),
+            "shortfall": str(amount - revoked),
+        }
 
 
 __all__ = ["ReferralMngr"]

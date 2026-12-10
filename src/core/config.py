@@ -71,6 +71,8 @@ class AppConfig(BaseSettings):
     # 注册时邮箱必填；允许的邮箱后缀（逗号分隔，空为不限制）。
     AUTH_REGISTRATION_EMAIL_REQUIRED: bool | None = Field(default=None)
     AUTH_EMAIL_DOMAINS_ALLOWED: str | None = Field(default=None)
+    # 被邀请人验证邮箱后才返佣。
+    REFERRAL_REQUIRE_VERIFIED: bool | None = Field(default=None)
 
     # Публичные домены проекта
     DOMAIN: str | None = Field(default=None)

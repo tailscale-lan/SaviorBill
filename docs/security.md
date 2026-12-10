@@ -189,6 +189,15 @@ admin). Подгрузка публичных disposable-domain листов с�
 `services/email_policy.py` при регистрации, смене email и в гостевом чекауте.
 OAuth-регистрация список не проверяет: адрес уже подтвердил провайдер.
 
+`referral.require_verified` — реферальный бонус начисляется, только если
+приглашённый подтвердил email. Если письмо не дошло, админ отмечает адрес
+подтверждённым в карточке пользователя (`POST /api/v1/admin/users/{id}/verify-email`).
+
+Начисленный бонус записывается в `user_services.private_data.referral_credit`;
+при возврате платежа за заказ (`PayMngr._apply_refund`) он списывается с
+бонусного баланса пригласившего (`ReferralMngr.revoke`) — не больше остатка,
+недостача пишется в `payments.private_data.refund.referral_reversed`.
+
 ## Настройки: индексированный `prefix`
 
 Таблица `settings` — `key`/`value`/`is_secret` (не менялось), плюс
