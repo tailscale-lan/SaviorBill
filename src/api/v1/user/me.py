@@ -6,7 +6,13 @@ import valkey.asyncio as valkey
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from dependencies.auth import UserMngr, get_acc_mngr, get_current_acc, get_token_svc
+from dependencies.auth import (
+    UserMngr,
+    get_acc_mngr,
+    get_banned_domains_mngr,
+    get_current_acc,
+    get_token_svc,
+)
 from dependencies.db import get_db_session
 from dependencies.media import get_media_mngr
 from dependencies.password import METHOD_DISABLED, resolve_reset_method
@@ -15,6 +21,7 @@ from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from dependencies.valkey import get_valkey_client
 from enums import BaseRole
 from models.account_email_history import AccountEmailHistoryMngr
+from models.banned_email_domains import BannedEmailDomainsMngr
 from models.system_media import SystemMediaMngr
 from models.user import UserModel
 from models.user_oauth import UserOauthMngr
@@ -26,6 +33,8 @@ from sqlalchemy.orm import joinedload
 from security.sec.pwd import hash_pass, verify_pass
 from services.account import account_response, release_old_avatar
 from services.auth import TokenSvc
+from services.email_policy import check_email_domain
+from services.guest_checkout import mask_email
 from utils.datetime_utils import utc_now
 
 router = APIRouter()
@@ -86,6 +95,7 @@ async def my_referrals(
             login=u.login,
             created_at=u.created_at,
             avatar_url=_media_url(u.avatar_media.token if u.avatar_media else None),
+            email_masked=mask_email(u.email) if u.email else None,
         )
         for u in users
     ]
@@ -105,6 +115,8 @@ async def patch_me(
     body: MePatch,
     acc: UserModel = Depends(get_current_acc),
     mngr: UserMngr = Depends(get_acc_mngr),
+    settings: SystemSettingsMngr = Depends(get_settings_mngr),
+    banned_domains: BannedEmailDomainsMngr = Depends(get_banned_domains_mngr),
 ) -> Account:
     data = body.model_dump(exclude_unset=True)
     oauth_mngr = UserOauthMngr(mngr.s)
@@ -117,7 +129,12 @@ async def patch_me(
 
     if "email" in data and data["email"] != acc.email:
         new_email = data["email"]
+        if not new_email and await settings.get_bool(
+            "auth.registration.email_required", default=False
+        ):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "email is required")
         if new_email:
+            await check_email_domain(new_email, settings, banned_domains)
             clash = await mngr.by_email(new_email)
             if clash is not None and clash.id != acc.id:
                 raise HTTPException(status.HTTP_409_CONFLICT, "email already taken")
