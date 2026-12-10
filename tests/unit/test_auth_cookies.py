@@ -153,3 +153,15 @@ def test_set_auth_cookies_ip_uses_host_only():
     set_auth_cookies(resp, cfg, access_token="a", refresh_token="r", request=req)
     assert all(call["domain"] is None for call in resp.set_calls)
 
+
+
+async def test_session_reports_cookie_presence():
+    from types import SimpleNamespace
+
+    from api.v1.auth import session_cookies
+
+    assert await session_cookies(SimpleNamespace(cookies={})) == {"access": False, "refresh": False}
+    req = SimpleNamespace(cookies={REFRESH_COOKIE: "x"})
+    assert await session_cookies(req) == {"access": False, "refresh": True}
+    req = SimpleNamespace(cookies={ACCESS_COOKIE: "x", REFRESH_COOKIE: "y"})
+    assert await session_cookies(req) == {"access": True, "refresh": True}
