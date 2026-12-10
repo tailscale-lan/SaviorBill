@@ -366,7 +366,9 @@ async def user_service_action(
         ServiceAction.UNFREEZE,
         ServiceAction.DELETE,
     }
-    if action_norm not in allowed:
+    # start/unfreeze 在允许对应的 stop/freeze 时可用。
+    required = {ServiceAction.START: ServiceAction.STOP, ServiceAction.UNFREEZE: ServiceAction.FREEZE}
+    if action_norm not in allowed or required.get(action_norm, action_norm) not in (service.actions or []):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             f"action '{action_norm}' is not allowed",
