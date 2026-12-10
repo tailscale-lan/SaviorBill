@@ -22,6 +22,8 @@ htmlcov
 # Рантайм-данные и примеры не нужны в образе billing.
 data
 examples
+# 插件示例只给 tests 阶段跑单元测试用，不进运行镜像。
+!examples/plugins
 
 # Другие сервисы собираются из своих контекстов.
 luaworker
