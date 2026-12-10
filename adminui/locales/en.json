@@ -2510,5 +2510,20 @@
   "Применён промокод": "Code redeemed",
   "Язык интерфейса": "Interface language",
   "Язык интерфейса: {0}": "Interface language: {0}",
-  "Язык": "Language"
+  "Язык": "Language",
+  "Не удалось выполнить задачу": "Failed to run the job",
+  "Фоновые задачи": "Background jobs",
+  "Запускаются по расписанию из настроек плагина": "Run on the schedule set in plugin settings",
+  "выполняется": "running",
+  "успешно": "succeeded",
+  "Последний запуск:": "Last run:",
+  "Длительность:": "Duration:",
+  "Следующий запуск:": "Next run:",
+  "отключено": "disabled",
+  "Журнал": "Log",
+  "Загрузка журнала…": "Loading log…",
+  "Не удалось загрузить журнал": "Failed to load the log",
+  "Журнал не найден или уже удалён (хранится 3 дня)": "Log not found or expired (kept for 3 days)",
+  "Журнал запроса:": "Request log:",
+  "Журнал запроса": "Request log"
 }
