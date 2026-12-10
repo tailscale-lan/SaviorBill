@@ -13,6 +13,7 @@ from core.config import AppConfig
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
 from dependencies.guest_checkout import GuestCheckoutSvc, get_guest_checkout_svc
+from dependencies.login_guard import request_ip
 from dependencies.payment import PayMngr, PaymentProvidersMngr, get_pay_mngr, get_pay_providers_mngr
 from dependencies.promo import PromoCodesMngr, get_promo_mngr
 from dependencies.ratelimit import LimitKind, rate_limit
@@ -214,6 +215,7 @@ async def create_guest_purchase(
         user_svc_id=usvc.id,
         currency=body.currency,
         return_url=effective_return_url,
+        client_ip=request_ip(request),
     )
 
     # 9. Генерируем защищённый разовый токен просмотра заказа

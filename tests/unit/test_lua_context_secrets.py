@@ -65,3 +65,21 @@ async def test_run_includes_resolved_script_version_in_worker_payload():
             "run_script:demo",
         )
     ]
+
+
+
+def test_payment_ctx_has_site_public_url():
+    from types import SimpleNamespace
+
+    from lua.context import build_payment_ctx
+
+    acc = SimpleNamespace(id=1, login="u", email=None, is_active=True, is_verified=False, role=None, role_id=None,
+                          balance=0, bonus_balance=0, created_at=None, last_login=None)
+    pay = SimpleNamespace(id=7, account_id=1, provider="alipay", amount="1.00", currency="CNY", base_amount=None,
+                          base_currency=None, fx_rate=None, status="pending", target="balance", user_svc_id=None,
+                          external_id=None, public_data={}, private_data={}, created_at=None, paid_at=None)
+    prov = SimpleNamespace(slug="alipay", title=None, currency="CNY", currencies=[], enabled=True, extra={})
+    ctx = build_payment_ctx("create", acc, pay, prov, {}, public_url="https://pay.example.com")
+    assert ctx["site"] == {"public_url": "https://pay.example.com"}
+    assert ctx["payment"]["provider_data"]["slug"] == "alipay"
+    assert LuaRunner(object(), public_url="https://pay.example.com/").public_url == "https://pay.example.com"

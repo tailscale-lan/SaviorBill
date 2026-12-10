@@ -51,4 +51,28 @@ case("httpc: входная таблица headers не мутируется и 
   assert(orig_headers["Content-Length"] == "4", "существующий Content-Length должен сохраниться")
 end)
 
+case("httpc: имя хоста сверяется с subjectAltName, затем с CN", function()
+  local function cert(san, cn)
+    return {
+      extensions = function()
+        return san and { ["2.5.29.17"] = san } or {}
+      end,
+      subject = function()
+        return { { name = "commonName", value = cn or "" } }
+      end,
+    }
+  end
+  local c = cert({ dNSName = { "pay.example.com", "*.cdn.example.com" } })
+  assert(httpc.cert_matches(c, "pay.example.com"))
+  assert(httpc.cert_matches(c, "PAY.example.com"))
+  assert(httpc.cert_matches(c, "a.cdn.example.com"))
+  assert(not httpc.cert_matches(c, "a.b.cdn.example.com"), "* покрывает только одну метку")
+  assert(not httpc.cert_matches(c, "evil.com"))
+  assert(not httpc.cert_matches(c, "pay.example.com.evil.com"))
+  assert(httpc.cert_matches(cert({ iPAddress = { "203.0.113.5" } }), "203.0.113.5"))
+  assert(not httpc.cert_matches(cert({ dNSName = { "x.example.com" } }, "pay.example.com"), "pay.example.com"),
+    "при наличии SAN CN не используется")
+  assert(httpc.cert_matches(cert(nil, "pay.example.com"), "pay.example.com"))
+end)
+
 print("ALL LUA HTTPC TESTS PASSED")
