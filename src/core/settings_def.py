@@ -680,7 +680,15 @@ SETTINGS: tuple[SettingDef, ...] = (
         type="bool",
         group="ui",
         default="true",
-        desc="Показывать «Работает на SaviorBill» и версию в подвале личного кабинета",
+        desc="Показывать «Работает на SaviorBill» в подвале личного кабинета",
+    ),
+    SettingDef(
+        "ui.client.settings.show_version",
+        None,
+        type="bool",
+        group="ui",
+        default="true",
+        desc="Показывать номер версии в подвале личного кабинета",
     ),
     SettingDef(
         "ui.client.settings.telegram_channel",

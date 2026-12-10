@@ -49,10 +49,21 @@ const CLIENT_TOPUP = [
   { key: "topup_default", label: "Сумма по умолчанию", placeholder: "100" },
 ] as const
 
-// 个人中心页脚“Работает на SaviorBill”和版本号的显隐，存 "true" / "false"，没设置过时视为显示。
-const POWERED_BY = "powered_by"
+// 个人中心页脚“Работает на SaviorBill”链接和版本号各自的显隐，存 "true" / "false"，没设置过时视为显示。
+const CLIENT_FOOTER = [
+  {
+    key: "powered_by",
+    label: "Подпись «Работает на SaviorBill»",
+    hint: "Ссылка на SaviorBill в подвале личного кабинета.",
+  },
+  {
+    key: "show_version",
+    label: "Номер версии",
+    hint: "Версия биллинга в подвале личного кабинета.",
+  },
+] as const
 
-const CLIENT_FIELDS = [...CLIENT_LINKS, ...CLIENT_TOPUP, { key: POWERED_BY }]
+const CLIENT_FIELDS = [...CLIENT_LINKS, ...CLIENT_TOPUP, ...CLIENT_FOOTER]
 
 function mediaUrl(token: string | undefined | null): string | null {
   return token ? `/api/media/${token}` : null
@@ -366,7 +377,9 @@ function ClientBrandingBlock() {
   for (const l of CLIENT_FIELDS) {
     savedLinks[l.key] = map.get(`ui.client.settings.${l.key}`) ?? ""
   }
-  if (savedLinks[POWERED_BY] !== "false") savedLinks[POWERED_BY] = "true"
+  for (const f of CLIENT_FOOTER) {
+    if (savedLinks[f.key] !== "false") savedLinks[f.key] = "true"
+  }
   const [linksDraft, setLinksDraft] = useState<Record<string, string> | null>(null)
 
   const currentName = name ?? savedName
@@ -472,23 +485,6 @@ function ClientBrandingBlock() {
               Кастомное уведомление в клиентском кабинете при авторизации. Поддерживает многострочный текст.
             </p>
           </div>
-
-          <div className="flex max-w-2xl items-center justify-between gap-4">
-            <div className="space-y-1">
-              <Label htmlFor="client-powered-by" className="text-sm font-medium">
-                Подпись «Работает на SaviorBill»
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                Ссылка на SaviorBill и номер версии в подвале личного кабинета.
-              </p>
-            </div>
-            <Switch
-              id="client-powered-by"
-              checked={currentLinks[POWERED_BY] !== "false"}
-              disabled={!canEdit}
-              onCheckedChange={(on) => setLinksDraft({ ...currentLinks, [POWERED_BY]: on ? "true" : "false" })}
-            />
-          </div>
         </div>
 
         {/* Графические ассеты витрины */}
@@ -571,6 +567,27 @@ function ClientBrandingBlock() {
                     setLinksDraft({ ...currentLinks, [item.key]: e.target.value })
                   }
                   className="h-9 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {CLIENT_FOOTER.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-3 rounded-lg border bg-muted/15 p-3"
+              >
+                <div className="space-y-1">
+                  <Label htmlFor={`client-footer-${item.key}`} className="text-xs font-medium">
+                    {item.label}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">{item.hint}</p>
+                </div>
+                <Switch
+                  id={`client-footer-${item.key}`}
+                  checked={currentLinks[item.key] !== "false"}
+                  disabled={!canEdit}
+                  onCheckedChange={(on) => setLinksDraft({ ...currentLinks, [item.key]: on ? "true" : "false" })}
                 />
               </div>
             ))}
