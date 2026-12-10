@@ -28,6 +28,8 @@ services:
       # 网关地址写进通知 URL，httpx 信任模拟网关的测试 CA。
       PUBLIC_URL: http://billing:8000
       SSL_CERT_FILE: /certs/bundle.crt
+      # 插件和脚本用上面挂进来的工作区版本，不装镜像自带的那份。
+      BUNDLE_FILE: ""
     volumes:
       - ../../tests/data:/app/tests-data:ro
       - ../../examples/lua:/app/tests-data/lua/examples:ro
