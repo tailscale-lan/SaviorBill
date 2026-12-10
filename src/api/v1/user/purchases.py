@@ -13,6 +13,7 @@ from core.config import AppConfig
 from dependencies.auth import get_current_acc
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
+from dependencies.login_guard import request_ip
 from dependencies.payment import (
     PayMngr,
     PaymentProvidersMngr,
@@ -360,6 +361,7 @@ async def create_purchase(
         currency=body.currency,
         amount_in_payment_currency=body.amount_in_payment_currency,
         return_url=effective_return_url,
+        client_ip=request_ip(request),
     )
     if renew_meta is not None:
         payment.private_data = {**(payment.private_data or {}), "renew": renew_meta}

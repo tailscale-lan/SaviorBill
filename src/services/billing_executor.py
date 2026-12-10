@@ -103,6 +103,7 @@ class BillingExecutor:
             box,
             dispatcher,
             FxRates(settings, self.vk, bus=bus, session=session, box=box),
+            public_url=self.cfg.PUBLIC_URL,
         )
 
     async def _usvc_mngr(self, session: AsyncSession) -> UserServicesMngr:
