@@ -200,6 +200,7 @@ async def get_branding(
     ready_tokens = await _existing_ready_tokens(session, candidate_tokens)
     body = _build_body(scope, raw, ready_tokens=ready_tokens)
     body["currency"] = (await mngr.get("billing.currency")) or DEFAULT_CURRENCY
+    body["timezone"] = await mngr.get("display.timezone")
     body["registration_enabled"] = await mngr.get_bool("auth.registration_enabled", default=True)
     etag = f'W/"{hashlib.md5(json.dumps(body, sort_keys=True).encode()).hexdigest()}"'
 
