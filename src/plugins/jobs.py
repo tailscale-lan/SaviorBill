@@ -8,11 +8,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from utils.request_context import current_trace_id_ctx, generate_trace_id
 
@@ -64,6 +65,27 @@ class PluginJobRunner:
         raw = await self.vk.get(_KEY.format(name, "last"))
         return float(raw) if raw is not None else None
 
+    async def status(self, name: str) -> dict[str, Any]:
+        """后台展示用：上次运行时间、结果、耗时、Trace ID 和下次运行时间（停用时为 None）。"""
+        job = self.jobs[name]
+        raw = await self.vk.get(_KEY.format(name, "result"))
+        result = json.loads(raw) if raw else {}
+        last = await self.last_run(name)
+        interval = await job.interval()
+        due = None
+        if interval > 0:
+            due = time.time() if last is None else last + interval
+        return {
+            "name": name,
+            "last_run": last,
+            "ok": result.get("ok"),
+            "error": result.get("error"),
+            "duration": result.get("duration"),
+            "trace_id": result.get("trace_id"),
+            "next_run": due,
+            "running": bool(await self.vk.exists(_KEY.format(name, "lock"))),
+        }
+
     async def run_now(self, name: str) -> bool:
         """立即执行（后台“立即运行”按钮）；返回 False 表示已在执行中。"""
         job = self.jobs.get(name)
@@ -83,12 +105,21 @@ class PluginJobRunner:
         if not await self.vk.set(lock, "1", nx=True, ex=job.lock_ttl):
             return False
         # 每次运行一个新的 Trace ID，任务日志和它触发的告警可以串起来查。
-        token = current_trace_id_ctx.set(generate_trace_id())
+        trace_id = generate_trace_id()
+        token = current_trace_id_ctx.set(trace_id)
+        started = time.time()
+        result: dict[str, Any] = {"ok": True, "error": None, "trace_id": trace_id}
         try:
             await job.run()
+        except Exception as exc:
+            result.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:500])
+            raise
         finally:
             current_trace_id_ctx.reset(token)
-            await self.vk.set(_KEY.format(job.name, "last"), str(time.time()))
+            now = time.time()
+            result["duration"] = round(now - started, 3)
+            await self.vk.set(_KEY.format(job.name, "last"), str(now))
+            await self.vk.set(_KEY.format(job.name, "result"), json.dumps(result))
             await self.vk.delete(lock)
         return True
 
