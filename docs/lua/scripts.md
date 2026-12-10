@@ -111,6 +111,7 @@ ctx = {
     fx_rate,       -- зафиксированный курс конвертации на момент создания счёта
     
     target, user_svc_id, external_id, return_url,
+    client_ip,     -- IP покупателя (только create, если платёж начат HTTP-запросом)
     provider_data = {
       slug,
       currency,
@@ -120,6 +121,7 @@ ctx = {
     },
   },
   request = { method, ip, headers, query, body },   -- только для action="callback"
+  site = { public_url },  -- внешний адрес сайта (`PUBLIC_URL`, без «/» в конце)
 }
 ```
 
@@ -137,6 +139,8 @@ ctx = {
 
 Секреты провайдера приходят в `payment.provider_data.secrets` (шифруются),
 иные параметры в `payment.provider_data.extra`.
+Адрес для уведомлений шлюза собирайте из `site.public_url` и
+`payment.provider_data.slug`, а не требуйте вводить его вручную.
 
 ### `action = "create"` — инициализация платежа
 
