@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom"
 import { ManifestLivePreview } from "@unvislate/sbui-sdk"
+import { translateManifest } from "@/lib/data-text"
 import {
   ArrowLeft,
   Check,
@@ -2515,7 +2516,7 @@ export function ServiceEditorPage() {
                               Скрипт не требует ввода данных от покупателя при оформлении заказа (аккаунт создаётся автоматически).
                             </div>
                           ) : (
-                            <ManifestLivePreview manifest={selectedScriptManifest} previewType={activePreviewType} />
+                            <ManifestLivePreview manifest={translateManifest(selectedScriptManifest)} previewType={activePreviewType} />
                           )}
                         </div>
                       )}
