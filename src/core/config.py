@@ -68,6 +68,9 @@ class AppConfig(BaseSettings):
     # 首次启动时写入设置（之后以后台设置为准）。
     BILLING_CURRENCY: str | None = Field(default=None)
     DISPLAY_TIMEZONE: str | None = Field(default=None)
+    # 注册时邮箱必填；允许的邮箱后缀（逗号分隔，空为不限制）。
+    AUTH_REGISTRATION_EMAIL_REQUIRED: bool | None = Field(default=None)
+    AUTH_EMAIL_DOMAINS_ALLOWED: str | None = Field(default=None)
 
     # Публичные домены проекта
     DOMAIN: str | None = Field(default=None)

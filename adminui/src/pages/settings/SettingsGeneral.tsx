@@ -24,6 +24,25 @@ export function SettingsGeneral() {
             hint: "Разрешить новым пользователям самостоятельно регистрироваться в системе (включено по умолчанию).",
           },
           {
+            key: "auth.registration.email_required",
+            label: "Регистрация по email",
+            kind: "switch",
+            hint: "Email обязателен, логин подбирается по нему автоматически и в личном кабинете не показывается; вход — по email.",
+          },
+          {
+            key: "auth.email_domains.allowed",
+            label: "Разрешённые домены email",
+            kind: "text",
+            placeholder: "qq.com, 163.com, gmail.com",
+            hint: "Через запятую, в порядке списка в форме регистрации. Пусто — любой домен (кроме запрещённых).",
+          },
+          {
+            key: "auth.verify.send_on_register",
+            label: "Код подтверждения сразу после регистрации",
+            kind: "switch",
+            hint: "Пользователь может пропустить подтверждение и сделать это позже в личном кабинете.",
+          },
+          {
             key: "auth.2fa.required_for_admin",
             label: "Обязательная 2FA для админов",
             kind: "switch",

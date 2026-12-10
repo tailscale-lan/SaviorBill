@@ -223,6 +223,11 @@ class TestAccountSchema:
         assert acc.oauth_providers == []
 
 
+
+def _email_settings() -> SimpleNamespace:
+    """邮箱策略用到的设置：不强制邮箱、不限制后缀。"""
+    return SimpleNamespace(get=AsyncMock(return_value=None), get_bool=AsyncMock(return_value=False))
+
 class TestPatchMeEmailRolePreservation:
     @pytest.mark.asyncio
     async def test_owner_email_change_does_not_demote_to_guest(self) -> None:
@@ -254,7 +259,13 @@ class TestPatchMeEmailRolePreservation:
              patch("api.v1.user.me.account_response", new=AsyncMock(return_value=Account.from_account(_account_row(role=acc.role, email="new@example.com")))):
             mock_oauth_cls.return_value.list_for_account = AsyncMock(return_value=[])
             body = MePatch(email="new@example.com")
-            await patch_me(body=body, acc=acc, mngr=mngr)
+            await patch_me(
+                body=body,
+                acc=acc,
+                mngr=mngr,
+                settings=_email_settings(),
+                banned_domains=SimpleNamespace(is_banned=AsyncMock(return_value=False)),
+            )
 
             assert acc.email == "new@example.com"
             # Crucial: set_role_key must NOT be called for owner!
@@ -290,7 +301,13 @@ class TestPatchMeEmailRolePreservation:
              patch("api.v1.user.me.account_response", new=AsyncMock(return_value=Account.from_account(_account_row(role=acc.role, email="new_user@example.com")))):
             mock_oauth_cls.return_value.list_for_account = AsyncMock(return_value=[])
             body = MePatch(email="new_user@example.com")
-            await patch_me(body=body, acc=acc, mngr=mngr)
+            await patch_me(
+                body=body,
+                acc=acc,
+                mngr=mngr,
+                settings=_email_settings(),
+                banned_domains=SimpleNamespace(is_banned=AsyncMock(return_value=False)),
+            )
 
             assert acc.email == "new_user@example.com"
             # For regular user, set_role_key to GUEST is expected if unconfirmed

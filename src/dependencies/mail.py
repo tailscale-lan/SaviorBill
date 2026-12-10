@@ -13,7 +13,7 @@ from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from dependencies.valkey import get_valkey_client
 from lifecycle.notifications import EmailEvent, EmailSender
 from models.email_templates import EmailMngr
-from models.user import UserModel
+from models.user import UserMngr, UserModel
 from core.config import AppConfig
 from i18n.mail import LocalizedMail
 from utils.mail import LuaMailSvc, MailSvc
@@ -212,16 +212,7 @@ class VerifySvc:
         await self.vk.delete(key)
         await self.vk.delete(_VERIFY_FAIL + str(acc.id))
         # Верификация = смена роли guest -> user (производный is_verified=True).
-        from models.account_email_history import AccountEmailHistoryMngr
-        from models.user import UserMngr
-        from enums import BaseRole
-        from utils.datetime_utils import utc_now
-
-        await UserMngr(self.s).set_role_key(acc, BaseRole.USER)
-        now = utc_now()
-        acc.email_verified_at = now
-        await AccountEmailHistoryMngr(self.s).mark_verified(acc.id, acc.email, now)
-        await self.s.flush()
+        await UserMngr(self.s).mark_email_verified(acc)
         return acc
 
 
