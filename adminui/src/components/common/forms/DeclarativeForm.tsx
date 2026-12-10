@@ -32,6 +32,7 @@ export interface FormFieldDef {
   required?: boolean
   options?: { value: string; label: string }[] // для select
   default?: unknown
+  wide?: boolean // 独占一整行（textarea 总是独占）
 }
 
 export interface FormSchema {
@@ -220,7 +221,7 @@ export function DeclarativeForm({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {schema!.fields.map((field) => {
                 const curVal = formData[field.key] ?? field.default ?? ""
-                const isFullWidth = field.type === "textarea"
+                const isFullWidth = field.type === "textarea" || field.wide
 
                 return (
                   <div
