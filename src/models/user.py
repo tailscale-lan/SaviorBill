@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+import re
 import string
 from secrets import choice, token_urlsafe
 from typing import TYPE_CHECKING
@@ -163,6 +164,12 @@ class UserModel(Base):
         return self.role is not None and self.role.key != BaseRole.GUEST
 
 
+# 登录名允许的字符和长度，与 schemas.auth.Reg.login 一致。
+_LOGIN_JUNK = re.compile(r"[^a-zA-Z\u0410-\u044f\u0401\u04510-9_.-]+")
+_LOGIN_MIN = 3
+_LOGIN_MAX = 64
+
+
 class UserMngr:
     """Менеджер аккаунтов (тонкий слой доступа к данным)."""
 
@@ -200,6 +207,37 @@ class UserMngr:
         поиск с приоритетом `login` устраняет двусмысленность.
         """
         return await self.by_login(identifier) or await self.by_email(identifier)
+
+    async def login_from_email(self, email: str) -> str:
+        """按邮箱前缀生成一个未被占用的登录名。
+
+        用户用邮箱登录、看不到登录名，登录名只是后台里的唯一标识。去掉不允许的
+        字符，太短时补 0，重名时依次加数字：``ivan``、``ivan2``、``ivan3``……
+        """
+        base = _LOGIN_JUNK.sub("", email.split("@", 1)[0]).strip("._-") or "user"
+        # 给数字后缀留出余量，避免超过字段长度。
+        base = base.ljust(_LOGIN_MIN, "0")[: _LOGIN_MAX - 6]
+        if await self.by_login(base) is None:
+            return base
+        taken = set(
+            await self.s.scalars(
+                select(UserModel.login).where(UserModel.login.like(f"{base}%"))
+            )
+        )
+        n = 2
+        while f"{base}{n}" in taken:
+            n += 1
+        return f"{base}{n}"
+
+    async def mark_email_verified(self, acc: UserModel) -> None:
+        """把账号邮箱标记为已验证：角色 guest -> user，并写入邮箱历史。"""
+        from models.account_email_history import AccountEmailHistoryMngr
+
+        await self.set_role_key(acc, BaseRole.USER)
+        now = utc_now()
+        acc.email_verified_at = now
+        await AccountEmailHistoryMngr(self.s).mark_verified(acc.id, acc.email, now)
+        await self.s.flush()
 
     async def by_ref_code(self, code: str) -> UserModel | None:
         """Найти аккаунт по его реферальному коду."""
