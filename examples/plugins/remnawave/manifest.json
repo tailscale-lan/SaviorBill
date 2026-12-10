@@ -1,0 +1,70 @@
+{
+  "$schema": "https://saviorbill.com/schemas/plugin.v1.json",
+  "slug": "remnawave",
+  "name": "Remnawave",
+  "version": "1.3.0",
+  "description": "Правила и устройства для подписок remnawave_vpn.lua, проверка панели и оповещения",
+  "icon": "Layers",
+  "author": "tailscale-lan",
+  "permissions": [
+    { "key": "view", "name": "Просмотр состояния Remnawave" },
+    { "key": "manage", "name": "Управление Remnawave" }
+  ],
+  "encrypted_columns": [
+    { "table": "routes", "pk": "usvc_id", "column": "outbound_enc" }
+  ],
+  "settings_schema": {
+    "title": "Параметры Remnawave",
+    "description": "Адрес и токен панели задаются в настройках скрипта remnawave_vpn.lua",
+    "fields": [
+      {
+        "key": "script_slug",
+        "type": "text",
+        "label": "Slug скрипта услуги",
+        "description": "Скрипт из examples/lua/services/remnawave_vpn.lua",
+        "default": "remnawave_vpn"
+      },
+      {
+        "key": "alert_emails",
+        "type": "text",
+        "label": "Адреса для оповещений",
+        "description": "Через запятую; пусто — владельцам"
+      },
+      {
+        "key": "apply_minutes",
+        "type": "number",
+        "label": "Интервал записи правил, мин",
+        "description": "0 — записывать сразу после сохранения. Каждая запись перезапускает Xray на узлах",
+        "default": 0
+      },
+      {
+        "key": "health_minutes",
+        "type": "number",
+        "label": "Интервал проверки панели, мин",
+        "description": "0 — не проверять",
+        "default": 5
+      },
+      {
+        "key": "geosite_url",
+        "type": "text",
+        "label": "Адрес geosite.dat",
+        "description": "Для проверки условий; должен совпадать с файлом на узлах",
+        "default": "https://raw.githubusercontent.com/XTLS/Xray-rules-dat/release/geosite/geosite.dat",
+        "wide": true
+      }
+    ]
+  },
+  "admin_ui": {
+    "entry": "index.js",
+    "order_tab": true,
+    "nav": {
+      "title": "Remnawave",
+      "icon": "Layers",
+      "required_perm": "plugins.remnawave.view"
+    }
+  },
+  "client_embed": {
+    "widget_script": "client.js",
+    "custom_element": "sb-remnawave"
+  }
+}
