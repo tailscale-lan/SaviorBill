@@ -23,6 +23,9 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
   AUD: "A$",
 }
 
+// 符号写在金额前且总带两位小数的货币：¥39.90、$5.00。
+const PREFIX_SYMBOL_CURRENCIES = new Set(["CNY", "USD", "GBP", "JPY", "CAD", "AUD", "INR"])
+
 export function getCurrencySymbol(code?: string | null): string {
   if (!code) return "₽"
   const upper = code.trim().toUpperCase()
@@ -37,6 +40,10 @@ export function formatMoney(
   const num = typeof amount === "number" ? amount : Number(amount)
   if (!Number.isFinite(num)) return String(amount)
   const sym = getCurrencySymbol(currency)
+  if (PREFIX_SYMBOL_CURRENCIES.has((currency || "").toUpperCase())) {
+    const fixed = Math.abs(num).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    return `${num < 0 ? "-" : ""}${sym}${fixed}`
+  }
   const formatted = num.toLocaleString("ru-RU", {
     minimumFractionDigits: Number.isInteger(num) ? 0 : 2,
     maximumFractionDigits: 2,

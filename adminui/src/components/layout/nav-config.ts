@@ -93,7 +93,7 @@ export const navGroups: NavGroup[] = [
     title: "Провайдеры",
     icon: Plug,
     items: [
-      { title: "Платежи", url: "/providers/payment", icon: CreditCard, anyPerm: ["purchases.providers.read", "purchases.providers"] },
+      { title: "Платёжные провайдеры", url: "/providers/payment", icon: CreditCard, anyPerm: ["purchases.providers.read", "purchases.providers"] },
       { title: "OAuth", url: "/providers/oauth", icon: KeyRound, anyPerm: ["oauth.read", "oauth"] },
     ],
   },

@@ -555,7 +555,7 @@ function CatalogCodesPanel({ catalog }: { catalog: Catalog }) {
 
 export function PromoPage() {
   const { can } = useAuth()
-  const { symbol: currencySymbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Catalog | null>(null)
   const [deleting, setDeleting] = useState<Catalog | null>(null)
@@ -611,9 +611,9 @@ export function PromoPage() {
                     </Badge>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {c.kind === "bonus" && `Бонус: ${c.value} ${currencySymbol}`}
+                    {c.kind === "bonus" && `Бонус: ${formatMoney(c.value)}`}
                     {c.kind === "discount" &&
-                      `Скидка: ${c.value} ${c.discount_type === "percent" ? "%" : currencySymbol}`}
+                      `Скидка: ${c.discount_type === "percent" ? `${c.value}%` : formatMoney(c.value)}`}
                     {c.kind === "service" && `Услуга #${c.service_id}`}
                     {c.per_user && ` · не более ${c.per_user} шт/пользователь`}
                   </p>

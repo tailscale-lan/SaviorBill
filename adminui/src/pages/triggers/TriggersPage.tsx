@@ -60,17 +60,30 @@ interface EmailTemplate {
   name: string | null
 }
 
+// 与后端 lifecycle/triggers/events.py 的 ALL_EVENTS 一一对应，缺项会在界面上显示原始键名。
 const EVENT_LABEL: Record<string, string> = {
   "user.registered": "Регистрация пользователя",
   "user.verified": "Подтверждение email",
   "order.created": "Заказ создан",
+  "order.failed": "Ошибка выдачи заказа",
+  "order.cancelled": "Заказ отменён",
   "payment.paid": "Платёж оплачен",
   "payment.refunded": "Платёж возвращён",
   "service.delivered": "Услуга выдана",
+  "service.provisioning.started": "Запущено подключение услуги",
+  "service.provisioning.failed": "Ошибка подключения услуги",
+  "service.custom_action": "Выполнено действие услуги",
+  "service.config.scheduled": "Смена конфигурации запланирована",
+  "service.config.applied": "Конфигурация применена",
+  "service.auto_renew.success": "Автопродление выполнено",
+  "service.auto_renew.failed": "Автопродление не удалось",
   "service.keys.low": "Мало ключей в остатке",
   "service.keys.empty": "Ключи закончились",
+  "key.stock.low": "Мало ключей в пуле",
   "payment.cancelled": "Платёж отменён",
   "payment.failed": "Ошибка платежа",
+  "user.balance.changed": "Изменён баланс пользователя",
+  "promocode.applied": "Применён промокод",
 }
 
 function TriggerFormDialog({
