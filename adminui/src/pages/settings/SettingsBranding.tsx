@@ -49,10 +49,10 @@ const CLIENT_TOPUP = [
   { key: "topup_default", label: "Сумма по умолчанию", placeholder: "100" },
 ] as const
 
-// 个人中心页脚“技术支持”链接的显隐，存 "true" / "false"，没设置过时视为显示。
-const SUPPORT_ENABLED = "support_enabled"
+// 个人中心页脚“Работает на SaviorBill”和版本号的显隐，存 "true" / "false"，没设置过时视为显示。
+const POWERED_BY = "powered_by"
 
-const CLIENT_FIELDS = [...CLIENT_LINKS, ...CLIENT_TOPUP, { key: SUPPORT_ENABLED }]
+const CLIENT_FIELDS = [...CLIENT_LINKS, ...CLIENT_TOPUP, { key: POWERED_BY }]
 
 function mediaUrl(token: string | undefined | null): string | null {
   return token ? `/api/media/${token}` : null
@@ -366,7 +366,7 @@ function ClientBrandingBlock() {
   for (const l of CLIENT_FIELDS) {
     savedLinks[l.key] = map.get(`ui.client.settings.${l.key}`) ?? ""
   }
-  if (savedLinks[SUPPORT_ENABLED] !== "false") savedLinks[SUPPORT_ENABLED] = "true"
+  if (savedLinks[POWERED_BY] !== "false") savedLinks[POWERED_BY] = "true"
   const [linksDraft, setLinksDraft] = useState<Record<string, string> | null>(null)
 
   const currentName = name ?? savedName
@@ -472,6 +472,23 @@ function ClientBrandingBlock() {
               Кастомное уведомление в клиентском кабинете при авторизации. Поддерживает многострочный текст.
             </p>
           </div>
+
+          <div className="flex max-w-2xl items-center justify-between gap-4">
+            <div className="space-y-1">
+              <Label htmlFor="client-powered-by" className="text-sm font-medium">
+                Подпись «Работает на SaviorBill»
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Ссылка на SaviorBill и номер версии в подвале личного кабинета.
+              </p>
+            </div>
+            <Switch
+              id="client-powered-by"
+              checked={currentLinks[POWERED_BY] !== "false"}
+              disabled={!canEdit}
+              onCheckedChange={(on) => setLinksDraft({ ...currentLinks, [POWERED_BY]: on ? "true" : "false" })}
+            />
+          </div>
         </div>
 
         {/* Графические ассеты витрины */}
@@ -542,23 +559,9 @@ function ClientBrandingBlock() {
           <div className="grid gap-3 sm:grid-cols-2">
             {CLIENT_LINKS.map((item) => (
               <div key={item.key} className="space-y-1.5 rounded-lg border bg-muted/15 p-3">
-                <div className="flex h-5 items-center justify-between gap-2">
-                  <Label htmlFor={`client-link-${item.key}`} className="text-xs font-medium">
-                    {item.label}
-                  </Label>
-                  {item.key === "support_link" && (
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                      Показывать в кабинете
-                      <Switch
-                        checked={currentLinks[SUPPORT_ENABLED] !== "false"}
-                        disabled={!canEdit}
-                        onCheckedChange={(on) =>
-                          setLinksDraft({ ...currentLinks, [SUPPORT_ENABLED]: on ? "true" : "false" })
-                        }
-                      />
-                    </label>
-                  )}
-                </div>
+                <Label htmlFor={`client-link-${item.key}`} className="text-xs font-medium">
+                  {item.label}
+                </Label>
                 <Input
                   id={`client-link-${item.key}`}
                   value={currentLinks[item.key] ?? ""}

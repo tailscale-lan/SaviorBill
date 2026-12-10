@@ -2556,7 +2556,6 @@
   "Отсканируйте QR-код в приложении (Hiddify, v2rayNG, Shadowrocket и т. п.) или скопируйте ссылку и добавьте подписку вручную": "Scan the QR code in your app (Hiddify, v2rayNG, Shadowrocket, etc.) or copy the link and add the subscription manually",
   "Суммы быстрого пополнения": "Quick top-up amounts",
   "Сумма по умолчанию": "Default amount",
-  "Показывать в кабинете": "Show in client area",
   "Суммы в базовой валюте через запятую; для других валют пересчитываются по курсу. Пусто — значения по умолчанию.": "Amounts in the base currency, separated by commas; other currencies are converted at the exchange rate. Leave empty for the defaults.",
   "Email обязателен, логин подбирается по нему автоматически и в личном кабинете не показывается; вход — по email.": "Email is required; the login is generated from it and hidden in the client area. Users sign in with their email.",
   "Email отмечен как подтверждённый": "Email marked as verified",
@@ -2573,5 +2572,7 @@
   "Отказ при сбое проверки плагина": "Deny when a plugin check fails",
   "Если антиабуз-плагин упал или не ответил за 5 секунд: включено — регистрация, вход и заказ отклоняются, выключено — пропускаются. Ошибка пишется в журнал в обоих случаях.": "When an anti-abuse plugin fails or does not answer within 5 seconds: on — registration, login and orders are rejected; off — they go through. The error is logged either way.",
   "Каталог без входа": "Store without sign-in",
-  "Выключено — гости видят только страницу входа: каталог, способы оплаты и гостевой заказ закрыты на сервере.": "When off, visitors only see the sign-in page: the catalog, payment methods and guest checkout are refused by the server."
+  "Выключено — гости видят только страницу входа: каталог, способы оплаты и гостевой заказ закрыты на сервере.": "When off, visitors only see the sign-in page: the catalog, payment methods and guest checkout are refused by the server.",
+  "Подпись «Работает на SaviorBill»": "“Powered by SaviorBill” credit",
+  "Ссылка на SaviorBill и номер версии в подвале личного кабинета.": "The SaviorBill link and version number in the client area footer."
 }

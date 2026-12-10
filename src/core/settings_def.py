@@ -675,12 +675,12 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Ссылка на поддержку в клиентском UI",
     ),
     SettingDef(
-        "ui.client.settings.support_enabled",
+        "ui.client.settings.powered_by",
         None,
         type="bool",
         group="ui",
         default="true",
-        desc="Показывать ссылку на поддержку в личном кабинете",
+        desc="Показывать «Работает на SaviorBill» и версию в подвале личного кабинета",
     ),
     SettingDef(
         "ui.client.settings.telegram_channel",
