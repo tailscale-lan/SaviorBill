@@ -2571,5 +2571,7 @@
   "Email не подтверждён": "Email not verified",
   "Отметить подтверждённым": "Mark as verified",
   "Отказ при сбое проверки плагина": "Deny when a plugin check fails",
-  "Если антиабуз-плагин упал или не ответил за 5 секунд: включено — регистрация, вход и заказ отклоняются, выключено — пропускаются. Ошибка пишется в журнал в обоих случаях.": "When an anti-abuse plugin fails or does not answer within 5 seconds: on — registration, login and orders are rejected; off — they go through. The error is logged either way."
+  "Если антиабуз-плагин упал или не ответил за 5 секунд: включено — регистрация, вход и заказ отклоняются, выключено — пропускаются. Ошибка пишется в журнал в обоих случаях.": "When an anti-abuse plugin fails or does not answer within 5 seconds: on — registration, login and orders are rejected; off — they go through. The error is logged either way.",
+  "Каталог без входа": "Store without sign-in",
+  "Выключено — гости видят только страницу входа: каталог, способы оплаты и гостевой заказ закрыты на сервере.": "When off, visitors only see the sign-in page: the catalog, payment methods and guest checkout are refused by the server."
 }
