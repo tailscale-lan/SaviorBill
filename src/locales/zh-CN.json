@@ -534,5 +534,9 @@
   "invalid identifier: {0}": "标识符无效：{0}",
   "job is already running": "任务正在运行",
   "invalid trace id": "Trace ID 格式无效",
+  "Отказывать в регистрации, входе и заказе, если проверка плагина упала или не ответила вовремя": "插件安全检查出错或超时时，拒绝注册、登录和下单",
+  "security check is temporarily unavailable": "安全检查暂时不可用，请稍后再试",
+  "plugin_fields must not exceed {0} bytes": "plugin_fields 不能超过 {0} 字节",
+  "unknown guard point: {0}": "未知的检查点：{0}",
   "Показывать номер версии в подвале личного кабинета": "在个人中心页脚显示版本号"
 }
