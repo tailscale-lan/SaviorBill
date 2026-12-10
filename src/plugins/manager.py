@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import logging
@@ -12,10 +13,13 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel, Field
 
+from i18n.catalog import register_locales_dir, unregister_locales_dir
 from security.rbac import reg_perm
+from security.sec.rotate import register_encrypted_column
 from lifecycle.triggers import register_in_process_subscriber, unregister_in_process_subscribers
 
 from .base import BasePlugin, PluginContext
+from .jobs import PluginJob, PluginJobRunner
 from .migrator import PluginMigrator, SLUG_PATTERN
 
 if TYPE_CHECKING:
@@ -32,6 +36,12 @@ class PluginPermissionSchema(BaseModel):
     description: str | None = None
 
 
+class PluginEncryptedColumn(BaseModel):
+    table: str
+    pk: str
+    column: str
+
+
 class PluginManifestSchema(BaseModel):
     slug: str
     name: str
@@ -44,6 +54,27 @@ class PluginManifestSchema(BaseModel):
     settings_schema: dict[str, Any] | None = None
     admin_ui: dict[str, Any] | None = None
     client_embed: dict[str, Any] | None = None
+    # 插件表中用 SecBox 加密的列（表名不带 schema），启动自检和主密钥轮换会覆盖它们。
+    encrypted_columns: list[PluginEncryptedColumn] = Field(default_factory=list)
+
+
+def ui_revision(version: str, plugin_dir: Path) -> str:
+    """前端文件的版本号：``<manifest 版本>-<内容摘要>``。
+
+    静态文件带 ``?v=`` 时按一年 immutable 缓存，只用 manifest 版本的话，
+    改了文件忘记升版本，浏览器和 CDN 会一直用旧文件。
+    """
+    digest = hashlib.sha256()
+    for part in ("admin", "client"):
+        root = plugin_dir / part
+        if not root.is_dir():
+            continue
+        for path in sorted(p for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+            digest.update(path.relative_to(plugin_dir).as_posix().encode())
+            digest.update(b"\0")
+            digest.update(path.read_bytes())
+            digest.update(b"\0")
+    return f"{version}-{digest.hexdigest()[:12]}"
 
 
 class PluginMngr:
@@ -66,10 +97,13 @@ class PluginMngr:
 
         self.active_plugins: dict[str, BasePlugin] = {}
         self.manifests: dict[str, PluginManifestSchema] = {}
+        # 前端文件（admin/、client/）的版本：manifest 版本加内容摘要，见 ui_revision。
+        self.ui_revs: dict[str, str] = {}
         self.plugin_errors: dict[str, str] = {}
         # Зарегистрированные хэндлеры событий и роуты по каждому плагину (для аккуратной выгрузки)
         self._plugin_subscribers: dict[str, list[Any]] = {}
         self._plugin_app_routes: dict[str, list[Any]] = {}
+        self.jobs = PluginJobRunner(vk)
 
         # Базовый префикс для динамического добавления маршрутов плагинов
         self.root_router = APIRouter(prefix="/api/v1/plugin")
@@ -79,10 +113,11 @@ class PluginMngr:
         self.plugins_dir.mkdir(parents=True, exist_ok=True)
         await self.migrator.init_migration_table()
         await self.load_all()
+        self.jobs.start()
         logger.info("PluginMngr initialized with %d active plugins", len(self.active_plugins))
 
-    async def _sync_ui_to_s3(self, slug: str, version: str, admin_dir: Path) -> None:
-        """Загрузить UI-статику плагина (``admin/``) в S3 при ``STORAGE_BACKEND=s3``."""
+    async def _sync_ui_to_s3(self, slug: str, version: str, admin_dir: Path, part: str = "admin") -> None:
+        """Загрузить UI-статику плагина (``admin/`` или ``client/``) в S3 при ``STORAGE_BACKEND=s3``."""
         backend = (getattr(self.config, "STORAGE_BACKEND", "fs") or "fs").lower()
         if backend != "s3" or not getattr(self.config, "S3_BUCKET", None):
             return
@@ -102,7 +137,7 @@ class PluginMngr:
                     if not p.is_file():
                         continue
                     rel = p.relative_to(admin_dir).as_posix()
-                    key = f"plugins/{slug}/{version}/admin/{rel}"
+                    key = f"plugins/{slug}/{version}/{part}/{rel}"
                     ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
                     await client.put_object(
                         Bucket=self.config.S3_BUCKET,
@@ -113,6 +148,24 @@ class PluginMngr:
             await self.valkey.set(f"plugins:version:{slug}", version)
         except Exception:  # noqa: BLE001
             logger.warning("Failed to sync plugin '%s' UI to S3", slug, exc_info=True)
+
+    def client_embeds(self) -> list[dict[str, str]]:
+        """个人中心要加载的插件小组件（已启用、声明了 ``client_embed`` 的插件）。"""
+        out = []
+        for slug in sorted(self.active_plugins):
+            manifest = self.manifests.get(slug)
+            embed = manifest.client_embed if manifest else None
+            if not embed or not embed.get("widget_script") or not embed.get("custom_element"):
+                continue
+            rev = self.ui_revs.get(slug, manifest.version)
+            out.append(
+                {
+                    "slug": slug,
+                    "script": f"/api/media/plugins/{slug}/client/{embed['widget_script']}?v={rev}",
+                    "element": str(embed["custom_element"]),
+                }
+            )
+        return out
 
     async def load_all(self) -> None:
         """Сканирование директории и загрузка всех плагинов."""
@@ -178,14 +231,21 @@ class PluginMngr:
                 await asyncio.sleep(0.2)
 
         # Синхронизация UI-статики в S3 (если STORAGE_BACKEND=s3)
-        admin_dir = plugin_dir / "admin"
-        if admin_dir.is_dir():
-            await self._sync_ui_to_s3(slug, manifest.version, admin_dir)
+        rev = ui_revision(manifest.version, plugin_dir)
+        self.ui_revs[slug] = rev
+        for part in ("admin", "client"):
+            if (plugin_dir / part).is_dir():
+                await self._sync_ui_to_s3(slug, rev, plugin_dir / part, part)
 
         # 2. Регистрируем права в системном реестре RBAC
         for perm in manifest.permissions:
             perm_path = f"plugins.{slug}.{perm.key}"
             reg_perm(perm_path)
+
+        for col in manifest.encrypted_columns:
+            register_encrypted_column(f"plugin_{slug}.{col.table}", col.pk, col.column)
+        if (plugin_dir / "locales").is_dir():
+            register_locales_dir(f"plugin:{slug}", plugin_dir / "locales")
 
         # 3. Динамический импорт plugin.py (если есть)
         entry_file = plugin_dir / "plugin.py"
@@ -275,6 +335,9 @@ class PluginMngr:
 
             self._plugin_subscribers[slug] = handlers_list
 
+            for name, interval, run in instance._jobs:
+                self.jobs.add(PluginJob(f"{slug}.{name}", interval, run))
+
         logger.info(f"Plugin '{slug}' v{manifest.version} loaded successfully")
 
     async def unload_plugin(self, slug: str) -> None:
@@ -286,6 +349,10 @@ class PluginMngr:
             except Exception as exc:
                 logger.warning(f"Error in on_unload for plugin '{slug}': {exc}", exc_info=True)
             self.active_plugins.pop(slug, None)
+
+        for name in [n for n in self.jobs.jobs if n.startswith(f"{slug}.")]:
+            self.jobs.remove(name)
+        unregister_locales_dir(f"plugin:{slug}")
 
         # Отписываем зарегистрированные хэндлеры событий
         subs = self._plugin_subscribers.pop(slug, [])
@@ -310,6 +377,7 @@ class PluginMngr:
             sys.modules.pop(mod_name, None)
 
         self.manifests.pop(slug, None)
+        self.ui_revs.pop(slug, None)
         logger.info(f"Plugin '{slug}' unloaded")
 
     async def reload_all(self) -> int:
@@ -346,6 +414,7 @@ class PluginMngr:
                             "slug": slug,
                             "name": manifest.name if manifest else slug,
                             "version": manifest.version if manifest else "unknown",
+                            "ui_rev": self.ui_revs.get(slug, manifest.version if manifest else ""),
                             "description": manifest.description if manifest else "",
                             "icon": manifest.icon if manifest else "Plug",
                             "author": manifest.author if manifest else "",
