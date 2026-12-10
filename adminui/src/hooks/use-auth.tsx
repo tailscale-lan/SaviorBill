@@ -38,7 +38,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // запросом (`isAuthenticated = !!me`), а не отдельным локальным флагом.
   const meQuery = useQuery({
     queryKey: ["admin-me"],
-    queryFn: async () => (await api.get<AdminMe>("/v1/admin/me")).data,
+    queryFn: async () => {
+      // 先问服务端有没有登录 cookie；都没有就是未登录，不再请求 /admin/me 和
+      // /auth/refresh 收两个 401。接口不可用（旧版后端）时照原来的方式检查。
+      const session = await api
+        .get<{ access: boolean; refresh: boolean }>("/v1/auth/session")
+        .then((r) => r.data)
+        .catch(() => null)
+      if (session && !session.access && !session.refresh) return null
+      return (await api.get<AdminMe>("/v1/admin/me")).data
+    },
     retry: false,
     staleTime: 60_000,
   })
@@ -80,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      me: meQuery.data,
+      me: meQuery.data ?? undefined,
       isLoading: meQuery.isLoading,
       isAuthenticated: Boolean(meQuery.data),
       isBackendUnavailable,
