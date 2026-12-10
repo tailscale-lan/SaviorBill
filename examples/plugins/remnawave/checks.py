@@ -1,4 +1,4 @@
-"""后台任务：面板健康检查，以及封禁账户的订阅在面板上的禁用和恢复。"""
+"""后台任务：面板健康检查、geo 数据刷新，以及封禁账户的订阅在面板上的禁用和恢复。"""
 
 from __future__ import annotations
 
@@ -18,10 +18,13 @@ from .settings import load_settings, panel_client, script
 from .subs import list_subs
 
 if TYPE_CHECKING:
+    from .panel import RemnawaveClient
     from .plugin import RemnawavePlugin
+    from .settings import Settings
 
 HEALTH_JOB = "health"
 BAN_JOB = "ban"
+GEODATA_JOB = "geodata"
 log = logging.getLogger("saviorbill.plugins.remnawave.checks")
 
 
@@ -63,17 +66,36 @@ async def check_health(plugin: RemnawavePlugin) -> None:
         else:
             await set_status(plugin, "nodes", True, "Узлов в сети: {0}".format(len(nodes)), {"total": len(nodes)})
 
+    await _check_geodata(plugin, cfg, client, refresh=False)
+
+
+async def refresh_geodata(plugin: RemnawavePlugin) -> None:
+    """重新下载 geosite.dat 和外部文件，在插件设置的任务列表里可以立即运行。"""
+    async with plugin.get_db_session() as session:
+        cfg = await load_settings(plugin, session)
+        client = await panel_client(session, cfg)
+    error = await _check_geodata(plugin, cfg, client, refresh=True)
+    if error:
+        raise GeoDataError(error)
+
+
+async def _check_geodata(
+    plugin: RemnawavePlugin, cfg: Settings, client: RemnawaveClient, *, refresh: bool
+) -> str | None:
+    """更新 geodata 组件状态，返回失败原因。"""
     try:
-        cat = await get_catalog(plugin.ctx.valkey, cfg, client)
+        cat = await get_catalog(plugin.ctx.valkey, cfg, client, refresh=refresh)
     except (GeoDataError, PanelError) as exc:
         msg = "Не удалось загрузить geosite: {0}".format(exc)
         await set_status(plugin, "geodata", False, msg)
         await raise_alert(plugin, "geodata", msg, key="all")
-        return
+        return msg
     if cat.errors:
-        await set_status(plugin, "geodata", False, "\n".join(cat.errors))
-    else:
-        await set_status(plugin, "geodata", True, "geosite: {0}".format(len(cat.geosite)))
+        msg = "\n".join(cat.errors)
+        await set_status(plugin, "geodata", False, msg)
+        return msg
+    await set_status(plugin, "geodata", True, "geosite: {0}".format(len(cat.geosite)))
+    return None
 
 
 async def sync_bans(plugin: RemnawavePlugin) -> None:

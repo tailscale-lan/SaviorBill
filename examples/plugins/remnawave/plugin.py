@@ -12,7 +12,15 @@ from __future__ import annotations
 
 from plugins.base import BasePlugin
 
-from .checks import BAN_JOB, HEALTH_JOB, check_health, sync_bans
+from .checks import (
+    BAN_JOB,
+    GEODATA_JOB,
+    HEALTH_JOB,
+    check_health,
+    refresh_geodata,
+    sync_bans,
+)
+from .geodata import CACHE_TTL
 from .routers import build_routers
 from .routes import JOB as ROUTES_JOB
 from .routes import apply_until_clean
@@ -26,6 +34,7 @@ class RemnawavePlugin(BasePlugin):
         self.add_job(ROUTES_JOB, self._routes_interval, lambda: apply_until_clean(self))
         self.add_job(HEALTH_JOB, self._health_interval, lambda: check_health(self))
         self.add_job(BAN_JOB, self._ban_interval, lambda: sync_bans(self))
+        self.add_job(GEODATA_JOB, self._geodata_interval, lambda: refresh_geodata(self))
         public, admin = build_routers(self)
         self.include_router(public)
         self.include_router(admin)
@@ -49,6 +58,9 @@ class RemnawavePlugin(BasePlugin):
 
     async def _ban_interval(self) -> float:
         return BAN_INTERVAL
+
+    async def _geodata_interval(self) -> float:
+        return float(CACHE_TTL)
 
 
 __all__ = ["RemnawavePlugin"]

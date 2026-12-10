@@ -6,8 +6,8 @@
 
 const TEXT = {
   "zh-CN": {
-    problems: "以下组件异常，用户规则可能无法写入", retry: "重试", more: "更多操作",
-    routesTitle: "规则写入", applyNow: "立即写入", refreshGeo: "刷新 geo 数据", geoDone: "geosite {0} 个",
+    problems: "以下组件异常，用户规则可能无法写入", retry: "重试",
+    routesTitle: "规则写入", applyNow: "立即写入",
     lastWrite: "上次写入", nextWrite: "下次写入", immediate: "保存后立即写入",
     never: "尚未写入", ok: "成功", bad: "失败", failedTitle: "未通过校验的订阅（已跳过，其他用户不受影响）",
     order: "订单号", error: "错误", time: "时间",
@@ -29,8 +29,8 @@ const TEXT = {
     loadFail: "加载失败",
   },
   en: {
-    problems: "Some components are failing; user rules may not be written", retry: "Retry", more: "More actions",
-    routesTitle: "Rule writing", applyNow: "Write now", refreshGeo: "Refresh geodata", geoDone: "geosite {0}",
+    problems: "Some components are failing; user rules may not be written", retry: "Retry",
+    routesTitle: "Rule writing", applyNow: "Write now",
     lastWrite: "Last write", nextWrite: "Next write", immediate: "Right after saving",
     never: "Not written yet", ok: "Succeeded", bad: "Failed", failedTitle: "Subscriptions that failed validation (skipped, others are not affected)",
     order: "Order", error: "Error", time: "Time",
@@ -53,8 +53,7 @@ const TEXT = {
   },
   ru: {
     problems: "Есть проблемы с компонентами, правила пользователей могут не записываться", retry: "Повторить",
-    more: "Ещё", routesTitle: "Запись правил", applyNow: "Записать сейчас", refreshGeo: "Обновить geo-данные",
-    geoDone: "geosite {0}", lastWrite: "Последняя запись",
+    routesTitle: "Запись правил", applyNow: "Записать сейчас", lastWrite: "Последняя запись",
     nextWrite: "Следующая запись", immediate: "Сразу после сохранения", never: "Ещё не записывались", ok: "Успешно",
     bad: "Ошибка", failedTitle: "Подписки, не прошедшие проверку (пропущены, остальных не затрагивают)",
     order: "Заказ", error: "Ошибка", time: "Время",
@@ -127,10 +126,6 @@ const CSS = `
 .sb-rw .row.end{justify-content:flex-end;flex-wrap:nowrap}
 .sb-rw .kv.four{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .sb-rw .warn{border:1px solid color-mix(in oklab,var(--destructive) 45%,transparent);background:color-mix(in oklab,var(--destructive) 10%,transparent);border-radius:calc(var(--radius) * 1.4);padding:12px 16px;font-size:13px}
-.sb-rw .menu{position:relative}.sb-rw .menu>button{padding:5px 10px;line-height:1}
-.sb-rw .menu-list{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:160px;background:var(--popover,var(--card));border:1px solid var(--border);border-radius:var(--radius);padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.sb-rw .menu-list.open{display:block}
-.sb-rw .menu-list button{display:block;width:100%;text-align:left;border:0;padding:6px 10px}
 .sb-rw.overlay{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .sb-rw .dialog{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:var(--background);border:1px solid var(--border);border-radius:calc(var(--radius) * 1.6);padding:20px;box-shadow:0 16px 48px rgba(0,0,0,.5)}
 .sb-rw .dialog h2{margin-bottom:16px}
@@ -275,22 +270,6 @@ function jsonButton(title, load) {
   return h("button", { class: "icon", title: t.json, "aria-label": t.json, onclick: () => jsonDialog(title, load) }, "{ }");
 }
 
-// “⋯”菜单：点外面收起。
-function menu(items) {
-  const list = h("div", { class: "menu-list" });
-  const wrap = h("div", { class: "menu" }, h("button", { title: t.more, "aria-label": t.more, onclick: (e) => {
-    e.stopPropagation();
-    list.classList.toggle("open");
-  } }, "⋯"), list);
-  for (const [label, fn] of items) {
-    list.append(h("button", { onclick: () => { list.classList.remove("open"); fn(); } }, label));
-  }
-  const away = (e) => { if (!wrap.contains(e.target)) list.classList.remove("open"); };
-  document.addEventListener("click", away);
-  wrap.dispose = () => document.removeEventListener("click", away);
-  return wrap;
-}
-
 export function mount(container, ctx) {
   setHost(ctx);
   const api = ctx.api;
@@ -301,7 +280,6 @@ export function mount(container, ctx) {
   const alertsCard = h("div", { class: "card" });
   const presetCard = h("div", { class: "card" });
   root.append(warnBox, routesCard, alertsCard, presetCard);
-  let disposeMenu = () => {};
   let alertsOpen = false;
   let alertsAll = false;
 
@@ -337,16 +315,6 @@ export function mount(container, ctx) {
         msg.fail(err);
       }
     }));
-    const more = menu([[t.refreshGeo, async () => {
-      try {
-        const { data: g } = await api.post(`${BASE}/geodata/refresh`);
-        msg.ok([t.geoDone.replace("{0}", g.geosite), ...g.errors].join("; "));
-      } catch (err) {
-        msg.fail(err);
-      }
-    }]]);
-    disposeMenu();
-    disposeMenu = more.dispose;
     const last = r.last_at
       ? h("div", { class: "row" }, fmtDate(r.last_at), h("span", { class: `badge ${r.ok ? "ok" : "bad"}` }, r.ok ? t.ok : t.bad))
       : t.never;
@@ -361,7 +329,7 @@ export function mount(container, ctx) {
             h("td", { class: "muted nowrap" }, fmtDate(f.updated_at))))))
       : null;
     fill(routesCard,
-      h("div", { class: "head" }, h("h2", {}, t.routesTitle), h("div", { class: "row" }, apply, more)),
+      h("div", { class: "head" }, h("h2", {}, t.routesTitle), apply),
       h("div", { class: "kv four" },
         h("div", {}, h("span", {}, t.outboundsTotal), h("div", { class: "row" }, r.outbounds ?? "—",
           jsonButton(t.outboundTitle, async () => (await api.get(`${BASE}/snippets`)).data.outbounds))),
@@ -490,7 +458,6 @@ export function mount(container, ctx) {
   loadPresets();
   const detach = attach(container, root);
   return () => {
-    disposeMenu();
     document.querySelectorAll(".sb-rw.overlay").forEach((el) => el.remove());
     detach();
   };

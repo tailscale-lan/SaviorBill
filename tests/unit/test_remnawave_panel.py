@@ -1,8 +1,10 @@
 import json
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
 
 import httpx
 import pytest
-from remnawave import geodata
+from remnawave import checks, geodata
 from remnawave.geodata import Catalog, GeoDataError, build_catalog, ext_assets, parse_dat
 from remnawave.panel import PanelAuthError, PanelError, RemnawaveClient
 from remnawave.settings import Settings
@@ -116,6 +118,50 @@ async def test_download_size_cap(monkeypatch):
     transport = httpx.MockTransport(lambda r: httpx.Response(200, content=b"x" * 100))
     with pytest.raises(GeoDataError):
         await geodata._download("https://files/big.dat", transport)
+
+
+async def test_refresh_geodata_job(monkeypatch):
+    calls: list[tuple[str, bool, bool]] = []
+
+    @asynccontextmanager
+    async def db_session():
+        yield None
+
+    async def fake_settings(plugin, session):
+        return Settings()
+
+    async def fake_client(session, cfg):
+        return FakeProfiles()
+
+    async def fake_status(plugin, component, ok, message, extra=None):
+        calls.append((component, ok, refreshed[-1]))
+
+    async def fake_alert(*args, **kwargs):
+        pass
+
+    refreshed: list[bool] = []
+    result = Catalog(geosite={"google": []})
+
+    async def fake_catalog(vk, cfg, client, *, refresh=False):
+        refreshed.append(refresh)
+        return result
+
+    monkeypatch.setattr(checks, "load_settings", fake_settings)
+    monkeypatch.setattr(checks, "panel_client", fake_client)
+    monkeypatch.setattr(checks, "set_status", fake_status)
+    monkeypatch.setattr(checks, "raise_alert", fake_alert)
+    monkeypatch.setattr(checks, "get_catalog", fake_catalog)
+    plugin = SimpleNamespace(get_db_session=db_session, ctx=SimpleNamespace(valkey=None))
+
+    # 任务总是绕过缓存重新下载。
+    await checks.refresh_geodata(plugin)
+    assert calls == [("geodata", True, True)]
+
+    # 部分文件失败时任务报错，任务列表里能看到原因。
+    result = Catalog(geosite={"google": []}, errors=["gone.dat: 404"])
+    with pytest.raises(GeoDataError, match="gone.dat"):
+        await checks.refresh_geodata(plugin)
+    assert calls[-1] == ("geodata", False, True)
 
 
 # --- 面板 API ----------------------------------------------------------------

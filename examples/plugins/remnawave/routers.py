@@ -368,19 +368,6 @@ def build_routers(plugin: RemnawavePlugin) -> tuple[APIRouter, APIRouter]:
             raise _panel_failed(exc) from exc
         return await panel_entries(plugin, session, snippets)
 
-    @admin.post("/geodata/refresh", dependencies=[Depends(require_perm(MANAGE))])
-    async def admin_refresh_geodata(session: AsyncSession = Depends(get_db_session)) -> dict[str, Any]:
-        cfg, _ = await ctx(session)
-        try:
-            cat = await get_catalog(plugin.ctx.valkey, cfg, await client(session, cfg), refresh=True)
-        except (GeoDataError, PanelError) as exc:
-            raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
-        return {
-            "geosite": len(cat.geosite),
-            "ext": {k: len(v["codes"]) for k, v in cat.ext.items()},
-            "errors": cat.errors,
-        }
-
     @admin.get("/presets", dependencies=[Depends(require_perm(VIEW))])
     async def admin_presets(session: AsyncSession = Depends(get_db_session)) -> list[dict[str, Any]]:
         rows = await session.execute(text("SELECT * FROM plugin_remnawave.presets ORDER BY sort, id"))
