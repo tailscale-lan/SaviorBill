@@ -9,6 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from enums import PayTarget
+from schemas.types import PluginFields
 
 
 class PaymentCreate(BaseModel):
@@ -54,6 +55,7 @@ class PaymentCreate(BaseModel):
     promocode: str | None = Field(
         default=None, max_length=64, description="Discount promo code (target=service only)"
     )
+    plugin_fields: PluginFields
 
     @model_validator(mode="after")
     def _check_amount(self) -> "PaymentCreate":
