@@ -38,6 +38,7 @@ class BasePlugin:
         self._routers: list[tuple[APIRouter, str, list[str] | None]] = []
         self._subscriptions: list[tuple[str, Callable[..., Coroutine[Any, Any, None]]]] = []
         self._jobs: list[tuple[str, Callable[[], Awaitable[float]], Callable[[], Awaitable[None]]]] = []
+        self._guards: list[tuple[str, Callable[[Any], Awaitable[None]]]] = []
 
     # ==================== Жизненный цикл ====================
 
@@ -83,6 +84,23 @@ class BasePlugin:
         ``{slug}.{name}``，在后台“系统 → 任务与日志”里可以手动运行。
         """
         self._jobs.append((name, interval, run))
+
+    def add_guard(
+        self,
+        point: str,
+        handler: Callable[[Any], Awaitable[None]],
+    ) -> None:
+        """注册前置检查（见 ``dependencies.guards``）。
+
+        ``handler(ctx: GuardContext)`` 放行时返回，拒绝时抛 ``GuardDenied(code)``；
+        检查点：``auth.register``、``auth.oauth_register``、``auth.login``、
+        ``order.create``、``referral.credit``。
+        """
+        from dependencies.guards import GUARD_POINTS
+
+        if point not in GUARD_POINTS:
+            raise ValueError(f"unknown guard point: {point}")
+        self._guards.append((point, handler))
 
     # ==================== Доступ к ресурсам ====================
 

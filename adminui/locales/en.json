@@ -2544,5 +2544,7 @@
   "Только за подтверждённых": "Verified users only",
   "Через запятую, в порядке списка в форме регистрации. Пусто — любой домен (кроме запрещённых).": "Comma-separated, in the order shown in the sign-up form. Empty: any domain (except banned ones).",
   "Email не подтверждён": "Email not verified",
-  "Отметить подтверждённым": "Mark as verified"
+  "Отметить подтверждённым": "Mark as verified",
+  "Отказ при сбое проверки плагина": "Deny when a plugin check fails",
+  "Если антиабуз-плагин упал или не ответил за 5 секунд: включено — регистрация, вход и заказ отклоняются, выключено — пропускаются. Ошибка пишется в журнал в обоих случаях.": "When an anti-abuse plugin fails or does not answer within 5 seconds: on — registration, login and orders are rejected; off — they go through. The error is logged either way."
 }

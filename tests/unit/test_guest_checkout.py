@@ -298,7 +298,7 @@ class TestOAuthAutoUpgradeGuest:
         )
 
         with patch("models.user.UserMngr.role_by_key", AsyncMock(return_value=user_role)):
-            acc, pending = await svc.link_account("google", oauth_user)
+            acc, pending = await svc.link_account("google", oauth_user, MagicMock())
 
         assert pending is None
         assert acc is not None

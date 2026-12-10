@@ -811,6 +811,14 @@ SETTINGS: tuple[SettingDef, ...] = (
     ),
     # Защита от перебора и автоматический бан (Auto-Ban)
     SettingDef(
+        "plugins.guards.fail_closed",
+        None,
+        type="bool",
+        group="security",
+        default="false",
+        desc="Отказывать в регистрации, входе и заказе, если проверка плагина упала или не ответила вовремя",
+    ),
+    SettingDef(
         "security.autoban.enabled",
         None,
         type="bool",
