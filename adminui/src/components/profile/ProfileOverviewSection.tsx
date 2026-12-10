@@ -97,7 +97,7 @@ function BalanceAdjustDialog({
   const [amount, setAmount] = useState("")
   const [reason, setReason] = useState("")
   const qc = useQueryClient()
-  const { symbol } = useInstanceCurrency()
+  const { symbol, formatMoney } = useInstanceCurrency()
 
   const adjust = useMutation({
     mutationFn: async () => {
@@ -113,7 +113,7 @@ function BalanceAdjustDialog({
       const num = Number(amount)
       const actionText = num > 0 ? "Начислено" : "Списано"
       toastSuccess(
-        `${actionText} ${Math.abs(num)} ${symbol} на ${kind === "bonus" ? "бонусный" : "основной"} баланс`,
+        `${actionText} ${formatMoney(Math.abs(num))} на ${kind === "bonus" ? "бонусный" : "основной"} баланс`,
       )
       onOpenChange(false)
       setAmount("")
@@ -188,7 +188,7 @@ export function ProfileOverviewSection({
   const isOwn = mode === "own"
   const qc = useQueryClient()
   const { can } = useAuth()
-  const { symbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
   const ownProfile = useUserProfile()
   const invalidateOwnProfile = useInvalidateUserProfile()
   const viewProfile = useQuery({
@@ -673,7 +673,7 @@ export function ProfileOverviewSection({
             >
               <Wallet className="size-3.5 text-muted-foreground" />
               <span className="text-muted-foreground">Баланс:</span>
-              <span className="font-semibold tabular-nums text-foreground">{profile.balance} {symbol}</span>
+              <span className="font-semibold tabular-nums text-foreground">{formatMoney(profile.balance)}</span>
             </div>
 
             <div
@@ -690,7 +690,7 @@ export function ProfileOverviewSection({
               }`}
             >
               <span className="text-muted-foreground">Бонусный:</span>
-              <span className="font-semibold tabular-nums text-foreground">{profile.bonus_balance} {symbol}</span>
+              <span className="font-semibold tabular-nums text-foreground">{formatMoney(profile.bonus_balance)}</span>
             </div>
           </div>
 

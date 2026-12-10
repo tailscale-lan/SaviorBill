@@ -4,6 +4,7 @@ import fs from "fs"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import sbI18n from "../vendor/sbuiSDK/i18n/vite.mjs"
 
 let gitCommit = process.env.VITE_GIT_COMMIT || process.env.GIT_COMMIT || ""
 let gitDate = process.env.VITE_GIT_COMMIT_DATE || process.env.GIT_COMMIT_DATE || ""
@@ -30,7 +31,7 @@ if (!appVersion) {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [sbI18n({ catalogs: { "zh-CN": "locales/zh-CN.json", en: "locales/en.json" } }), react(), tailwindcss()],
   define: {
     __GIT_COMMIT__: JSON.stringify(gitCommit),
     __GIT_COMMIT_DATE__: JSON.stringify(gitDate),

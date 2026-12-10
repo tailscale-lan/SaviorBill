@@ -31,7 +31,7 @@ export const routeMeta: RouteMeta[] = [
   { path: "/promo", title: "Промокоды" },
 
   { path: "/providers", title: "Провайдеры" },
-  { path: "/providers/payment", title: "Платежи" },
+  { path: "/providers/payment", title: "Платёжные провайдеры" },
   { path: "/providers/oauth", title: "OAuth" },
   { path: "/oauth", title: "OAuth" },
 
