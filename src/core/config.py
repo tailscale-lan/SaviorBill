@@ -181,6 +181,8 @@ class AppConfig(BaseSettings):
     EMAIL_TEMPLATES_DIR: str | None = Field(default=None)
     # Папка плагинов ядра. Если не задана явно - DATA_DIR/plugins.
     PLUGINS_DIR: str | None = Field(default=None)
+    # 镜像自带插件和脚本的清单（见 bootstrap/bundle.py）；不设置则不安装。
+    BUNDLE_FILE: str | None = Field(default=None)
 
     # LuaWorker (шина Redis Streams)
     LUA_TASK_STREAM: str = Field(default="lua:tasks")
