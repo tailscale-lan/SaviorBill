@@ -1,0 +1,14 @@
+{
+  "0 — не проверять": "0 disables the check",
+  "Slug платёжного скрипта": "Payment script slug",
+  "Интервал проверки жалоб, ч": "Complaint check interval, hours",
+  "Параметры 易支付": "易支付 (Epay) settings",
+  "Перейти к оплате": "Go to payment",
+  "Переход к оплате": "Redirecting to payment",
+  "Переход на страницу оплаты…": "Opening the payment page…",
+  "Проверка жалоб работает только для каналов на API V2": "Complaint checks only work for channels on API V2",
+  "Скрипт из examples/lua/payments/epay_payment.lua; жалобы проверяются для каналов с этим скриптом": "Script from examples/lua/payments/epay_payment.lua; complaints are checked for channels using it",
+  "Ссылка на оплату недействительна": "The payment link is invalid",
+  "Ссылка на оплату устарела. Вернитесь и оформите заказ заново.": "The payment link has expired. Go back and place the order again.",
+  "Уведомления и страница перехода к оплате 易支付, проверка жалоб покупателей": "易支付 (Epay) notifications, payment redirect page and buyer complaint checks"
+}
