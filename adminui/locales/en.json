@@ -2528,5 +2528,9 @@
   "Не удалось загрузить журнал": "Failed to load the log",
   "Журнал не найден или уже удалён (хранится 3 дня)": "Log not found or expired (kept for 3 days)",
   "Журнал запроса:": "Request log:",
-  "Журнал запроса": "Request log"
+  "Журнал запроса": "Request log",
+  "Суммы быстрого пополнения": "Quick top-up amounts",
+  "Сумма по умолчанию": "Default amount",
+  "Показывать в кабинете": "Show in client area",
+  "Суммы в базовой валюте через запятую; для других валют пересчитываются по курсу. Пусто — значения по умолчанию.": "Amounts in the base currency, separated by commas; other currencies are converted at the exchange rate. Leave empty for the defaults."
 }
