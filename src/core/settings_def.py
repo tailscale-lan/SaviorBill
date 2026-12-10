@@ -863,6 +863,14 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Разрешить гостевой чекаут без авторизации",
     ),
     SettingDef(
+        "shop.catalog.guest_access",
+        None,
+        type="bool",
+        group="shop",
+        default="true",
+        desc="Каталог без авторизации; выключено — каталог и гостевой заказ доступны только после входа",
+    ),
+    SettingDef(
         "shop.guest_checkout.existing_user_policy",
         "allow_require_auth_to_view",
         type="str",

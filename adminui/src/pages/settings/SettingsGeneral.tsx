@@ -24,6 +24,12 @@ export function SettingsGeneral() {
             hint: "Разрешить новым пользователям самостоятельно регистрироваться в системе (включено по умолчанию).",
           },
           {
+            key: "shop.catalog.guest_access",
+            label: "Каталог без входа",
+            kind: "switch",
+            hint: "Выключено — гости видят только страницу входа: каталог, способы оплаты и гостевой заказ закрыты на сервере.",
+          },
+          {
             key: "auth.registration.email_required",
             label: "Регистрация по email",
             kind: "switch",
