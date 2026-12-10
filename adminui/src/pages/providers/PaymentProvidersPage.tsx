@@ -9,6 +9,7 @@ import {
   KeyRound,
   Percent,
   Plus,
+  Settings2,
   Trash2,
 } from "lucide-react"
 
@@ -78,6 +79,8 @@ function ProviderFormDialog({
   const [iconUrl, setIconUrl] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [secretsText, setSecretsText] = useState("{}")
+  // 渠道参数（extra）：不加密，编辑时能看到原值。归档标记不在表单里显示，保存时原样带回。
+  const [extraText, setExtraText] = useState("{}")
   const qc = useQueryClient()
 
   useEffect(() => {
@@ -96,6 +99,8 @@ function ProviderFormDialog({
         setIconMediaId(provider.icon_media_id ?? null)
         setIconUrl(provider.icon_url ?? null)
         setSecretsText("")
+        const { is_archived: _archived, ...params } = provider.extra ?? {}
+        setExtraText(JSON.stringify(params, null, 2))
       } else {
         const matched = initialScriptId && paymentScripts ? paymentScripts.find((s) => String(s.id) === String(initialScriptId)) : null
         const rawSettings = (matched?.settings || {}) as Record<string, unknown>
@@ -114,6 +119,7 @@ function ProviderFormDialog({
         setIconMediaId(null)
         setIconUrl(null)
         setSecretsText("{}")
+        setExtraText("{}")
       }
     }
   }, [open, provider, instanceCurrency, initialScriptId, paymentScripts])
@@ -129,6 +135,15 @@ function ProviderFormDialog({
           throw new Error("invalid json")
         }
       }
+      let extra: Record<string, unknown>
+      try {
+        extra = JSON.parse(extraText.trim() || "{}") as Record<string, unknown>
+      } catch {
+        throw new Error("invalid json")
+      }
+      if (provider?.extra?.is_archived !== undefined) {
+        extra = { ...extra, is_archived: provider.extra.is_archived }
+      }
       const body: Record<string, unknown> = {
         title: title || null,
         enabled,
@@ -140,6 +155,7 @@ function ProviderFormDialog({
         add_fee_to_amount: addFeeToAmount,
         script_id: scriptId ? Number(scriptId) : null,
         icon_media_id: iconMediaId,
+        extra,
       }
       if (secrets !== undefined || !isEdit) {
         body.secrets = secrets ?? {}
@@ -155,7 +171,7 @@ function ProviderFormDialog({
     onError: (e: unknown) =>
       toastError(
         isEdit ? "Не удалось обновить провайдера" : "Не удалось создать провайдера",
-        (e as Error).message === "invalid json" ? "secrets должен быть корректным JSON" : getErrorDetail(e),
+        (e as Error).message === "invalid json" ? "Параметры и секреты должны быть корректным JSON" : getErrorDetail(e),
       ),
   })
 
@@ -169,6 +185,14 @@ function ProviderFormDialog({
     const set = (selectedScript.settings || {}) as Record<string, unknown>
     const m = (set.manifest || set) as Record<string, unknown>
     const fields = (m.settings_form || m.client_order_form) as unknown
+    return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
+  }, [selectedScript])
+
+  const scriptExtraSchema = useMemo(() => {
+    if (!selectedScript?.settings) return undefined
+    const set = (selectedScript.settings || {}) as Record<string, unknown>
+    const m = (set.manifest || set) as Record<string, unknown>
+    const fields = m.extra_form as unknown
     return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
   }, [selectedScript])
 
@@ -338,6 +362,23 @@ function ProviderFormDialog({
               Скрипт формирует ссылки на оплату и проверяет webhook-нотификации
             </p>
           </div>
+        </div>
+      ),
+    },
+    {
+      id: "extra",
+      label: "Параметры",
+      icon: Settings2,
+      content: (
+        <div className="space-y-3">
+          <KeySecretEditor
+            title="Параметры подключения"
+            description="Несекретные параметры для скрипта: хранятся открыто и видны при редактировании"
+            value={extraText}
+            schema={scriptExtraSchema}
+            variant="flat"
+            onChange={(_, text) => setExtraText(text)}
+          />
         </div>
       ),
     },
