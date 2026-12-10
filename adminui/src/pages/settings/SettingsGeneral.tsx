@@ -150,6 +150,18 @@ export function SettingsGeneral() {
       />
 
       <SettingsSection
+        title="Магазин"
+        fields={[
+          {
+            key: "shop.catalog.guest_access",
+            label: "Каталог без входа",
+            kind: "switch",
+            hint: "Выключено — гости видят только страницу входа: каталог, способы оплаты и гостевой заказ закрыты на сервере.",
+          },
+        ]}
+      />
+
+      <SettingsSection
         title="Заказы"
         description="Что делать, если выдача услуги упала."
         fields={[
