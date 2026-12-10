@@ -1,5 +1,6 @@
 import { ChevronsUpDown, LogOut, User as UserIcon } from "lucide-react"
 
+import { LocaleMenuItems } from "@/components/layout/LocaleMenuItems"
 import { useAuth } from "@/hooks/use-auth"
 import { useProfileDialog } from "@/hooks/use-profile-dialog"
 import { useUserProfile } from "@/hooks/use-user-profile"
@@ -89,6 +90,8 @@ export function NavUser() {
               <UserIcon />
               Профиль
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <LocaleMenuItems />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout}>
               <LogOut />

@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "i18n:check": "node ../vendor/sbuiSDK/i18n/cli.mjs check --catalog locales/zh-CN.json --catalog locales/en.json --src src --src ../vendor/sbuiSDK/src"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
