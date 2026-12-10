@@ -158,6 +158,14 @@ SETTINGS: tuple[SettingDef, ...] = (
         group="referral",
         desc="Глобальный процент отчислений рефереру (бонусный баланс), %",
     ),
+    SettingDef(
+        "referral.require_verified",
+        "REFERRAL_REQUIRE_VERIFIED",
+        type="bool",
+        group="referral",
+        default="false",
+        desc="Начислять бонус рефереру, только если приглашённый подтвердил email",
+    ),
     # Флаги состояния системы (выставляются bootstrap-проверками/инициализацией,
     # не подлежат ручной правке или удалению через admin settings API — см.
     # SettingDef.system).
