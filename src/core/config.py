@@ -61,6 +61,13 @@ class AppConfig(BaseSettings):
     RELEASE_CHANNEL: str = Field(default="latest")
     DEBUG: bool = Field(default=False)
     DOCS_ENABLED: bool = Field(default=True)
+    # 客户端没带 cookie sb_locale / 请求头 X-SB-Locale 时，API 错误和系统邮件使用的语言。
+    DEFAULT_LOCALE: str = Field(default="ru")
+    # 可用语言，逗号分隔；每种语言需要 src/locales/<语言>.json，源语言 ru 总是可用。
+    LOCALES: str = Field(default="zh-CN,en")
+    # 首次启动时写入设置（之后以后台设置为准）。
+    BILLING_CURRENCY: str | None = Field(default=None)
+    DISPLAY_TIMEZONE: str | None = Field(default=None)
 
     # Публичные домены проекта
     DOMAIN: str | None = Field(default=None)
@@ -135,6 +142,9 @@ class AppConfig(BaseSettings):
     # Шифрование секретов (SecBox / Fernet)
     SECRETS_KEY: str | None = Field(default=None)
     SECRETS_KEY_PATH: str | None = Field(default=None)
+    # 主密钥解不开已保存的密文（密钥丢失后重新生成或被替换）时拒绝启动；
+    # 关闭时只写日志。
+    SECRETS_STRICT: bool = Field(default=False)
     AUTH_SESSION_HASH_KEY: str | None = Field(default=None)
     AUTH_SESSION_HASH_KEY_FILE: str | None = Field(default=None)
 

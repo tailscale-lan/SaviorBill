@@ -1,0 +1,9 @@
+{
+  "<p>Здравствуйте, {{ user.login }}!</p>\n<p>Ваш код подтверждения email:</p>\n<p style=\"font-size:24px;font-weight:bold;letter-spacing:3px\">{{ code }}</p>\n<p>Код действует {{ ttl_minutes }} мин. Если вы не запрашивали подтверждение —\nпросто игнорируйте это письмо.</p>": "<p>{{ user.login }}，您好！</p>\n<p>您的邮箱验证码：</p>\n<p style=\"font-size:24px;font-weight:bold;letter-spacing:3px\">{{ code }}</p>\n<p>验证码 {{ ttl_minutes }} 分钟内有效。如果不是您本人操作，请忽略此邮件。</p>",
+  "<p>Здравствуйте, {{ user.login }}!</p>\n<p>Вы запросили сброс пароля.</p>\n{% if token %}\n<p>Перейдите по ссылке для смены пароля (или используйте токен вручную):</p>\n<p style=\"font-size:14px;font-weight:bold;word-break:break-all\">{{ token }}</p>\n{% else %}\n<p>Код для подтверждения:</p>\n<p style=\"font-size:24px;font-weight:bold;letter-spacing:3px\">{{ code }}</p>\n{% endif %}\n<p>Действует {{ ttl_minutes }} мин. Если вы не запрашивали сброс — никаких\nдействий не требуется, пароль останется прежним.</p>": "<p>{{ user.login }}，您好！</p>\n<p>您申请了重置密码。</p>\n{% if token %}\n<p>请使用以下链接修改密码（或手动使用该令牌）：</p>\n<p style=\"font-size:14px;font-weight:bold;word-break:break-all\">{{ token }}</p>\n{% else %}\n<p>验证码：</p>\n<p style=\"font-size:24px;font-weight:bold;letter-spacing:3px\">{{ code }}</p>\n{% endif %}\n<p>{{ ttl_minutes }} 分钟内有效。如果不是您本人操作，无需处理，密码不会改变。</p>",
+  "Код подтверждения email: {{ code }}": "邮箱验证码：{{ code }}",
+  "Письмо с кодом подтверждения email (системное).": "邮箱验证码邮件（系统）。",
+  "Письмо с кодом/токеном сброса пароля (системное). Способ сброса определяется настройкой `password.reset.method` (code|token).": "重置密码验证码/令牌邮件（系统）。重置方式由设置 `password.reset.method`（code|token）决定。",
+  "Подтверждение email": "邮箱验证",
+  "Сброс пароля": "重置密码"
+}
