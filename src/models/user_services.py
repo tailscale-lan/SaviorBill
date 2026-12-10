@@ -352,7 +352,7 @@ class UserServicesMngr:
                 usvc.delivered_at = utc_now()
                 usvc.error = None
                 self._apply_default_expiry(usvc)
-                await self._credit_referral(acc, service, usvc.price)
+                await self._credit_referral(acc, service, usvc)
         except Exception as exc:  # noqa: BLE001 — любая ошибка доставки -> возврат
             usvc.status = UsvcStatus.FAILED
             usvc.error = str(exc)[:512]
@@ -379,19 +379,29 @@ class UserServicesMngr:
         return usvc
 
     async def _credit_referral(
-        self, acc, service: ServiceModel, amount: Decimal
+        self, acc, service: ServiceModel, usvc: UserServicesModel
     ) -> None:
-        """Начислить реферальный бонус пригласившему (best-effort)."""
+        """Начислить реферальный бонус пригласившему (best-effort).
+
+        发出的返利记在订单的 ``private_data.referral_credit`` 里，退款时据此收回
+        （``ReferralMngr.revoke``）。
+        """
         from services.referral import ReferralMngr
 
         try:
-            await ReferralMngr(self.s).credit(acc, service, amount)
+            bonus = await ReferralMngr(self.s).credit(acc, service, usvc.price)
         except Exception:  # noqa: BLE001 — реферальный бонус не влияет на выдачу
             log.exception(
                 "referral credit failed (acc=%s, service=%s) — issuance not blocked",
                 acc.id,
                 service.id,
             )
+            return
+        if bonus:
+            usvc.private_data = {
+                **(usvc.private_data or {}),
+                "referral_credit": {"referrer_id": acc.referred_by, "amount": str(bonus)},
+            }
 
     async def run_action(
         self,

@@ -319,7 +319,7 @@ class BillingExecutor:
             usvc.delivered_at = utc_now()
             usvc.error = None
             mngr._apply_default_expiry(usvc)
-            await mngr._credit_referral(acc, service, usvc.price)
+            await mngr._credit_referral(acc, service, usvc)
             if usvc.expires_at is not None:
                 await schedule_service_expire(session, usvc.id, usvc.expires_at)
             await self._audit_delivery(

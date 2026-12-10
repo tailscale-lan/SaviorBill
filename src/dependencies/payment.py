@@ -31,6 +31,7 @@ from models.user_services import UserServicesModel
 from lua.schemas import LuaRequest
 from services.account import lock_account
 from services.audit import audit
+from services.referral import ReferralMngr
 from services.fx import FxRates
 from services.scheduler_outbox import (
     cancel_service_expire,
@@ -566,6 +567,15 @@ class PayMngr:
                             "refund": {
                                 "delivery_credit_reversed": str(deduct_bonus + deduct_balance),
                                 "shortfall": str(shortfall),
+                            },
+                        }
+                    referral = await ReferralMngr(self.s).revoke(usvc)
+                    if referral is not None:
+                        payment.private_data = {
+                            **(payment.private_data or {}),
+                            "refund": {
+                                **((payment.private_data or {}).get("refund") or {}),
+                                "referral_reversed": referral,
                             },
                         }
                     await UserServicesMngr(self.s, self.bus, self.box, dispatcher=self.dispatcher).revoke(
