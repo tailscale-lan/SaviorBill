@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Activity,
@@ -14,6 +15,16 @@ import {
 import { api } from "@/api/api.ts"
 import { useAuth } from "@/hooks/use-auth"
 import { toastError, toastSuccess } from "@/lib/toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/shadsnui/alert-dialog"
 import { Badge } from "@/components/shadsnui/badge"
 import { Button } from "@/components/shadsnui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/shadsnui/card"
@@ -59,6 +70,7 @@ export function SystemCache() {
   const { can } = useAuth()
   const qc = useQueryClient()
   const canManage = can("system.cache.manage") || can("system.cache.edit") || can("system")
+  const [confirmFlushAll, setConfirmFlushAll] = useState(false)
 
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ["system-cache-stats"],
@@ -136,11 +148,7 @@ export function SystemCache() {
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={() => {
-                  if (confirm("Вы уверены, что хотите полностью очистить весь кэш Valkey?")) {
-                    flush.mutate("all_cache")
-                  }
-                }}
+                onClick={() => setConfirmFlushAll(true)}
                 disabled={flush.isPending}
               >
                 <Trash2 className="size-3.5 mr-1" />
@@ -278,6 +286,26 @@ export function SystemCache() {
           </Table>
         </div>
       </div>
+
+      <AlertDialog open={confirmFlushAll} onOpenChange={setConfirmFlushAll}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Очистить весь кэш?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Вы уверены, что хотите полностью очистить весь кэш Valkey?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => flush.mutate("all_cache")}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Очистить
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
