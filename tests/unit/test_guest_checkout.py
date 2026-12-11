@@ -334,6 +334,41 @@ class TestPublicPurchasesEndpoint:
         assert "disabled" in exc.value.detail.lower()
 
     @pytest.mark.asyncio
+    async def test_guest_checkout_closed_with_private_catalog(self) -> None:
+        from api.v1.public import create_guest_purchase
+        from schemas.guest import GuestPurchaseCreate
+
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local"))))
+        body = GuestPurchaseCreate(email="guest@ya.ru", provider="stripe", service_id=1)
+        settings = _FakeSettings({"shop.guest_checkout.enabled": True, "shop.catalog.guest_access": False})
+
+        with pytest.raises(HTTPException) as exc:
+            await create_guest_purchase(
+                request=req,
+                body=body,
+                session=AsyncMock(),
+                settings=settings,
+                guest_svc=AsyncMock(),
+                pay_mngr=AsyncMock(),
+                svc_mngr=AsyncMock(),
+                usvc_mngr=AsyncMock(),
+                promo_mngr=AsyncMock(),
+                triggers=AsyncMock(),
+            )
+        assert exc.value.status_code == 403
+
+    @pytest.mark.asyncio
+    async def test_catalog_access_for_guests(self) -> None:
+        from dependencies.catalog import require_catalog_access
+
+        # 默认只放行已登录用户；打开后游客也能访问。
+        await require_catalog_access(acc=None, settings=_FakeSettings({"shop.catalog.guest_access": True}))
+        await require_catalog_access(acc=SimpleNamespace(id=1), settings=_FakeSettings())
+        with pytest.raises(HTTPException) as exc:
+            await require_catalog_access(acc=None, settings=_FakeSettings())
+        assert exc.value.status_code == 401
+
+    @pytest.mark.asyncio
     async def test_existing_user_require_login_policy_raises_409(self) -> None:
         from api.v1.public import create_guest_purchase
         from schemas.guest import GuestPurchaseCreate
@@ -342,6 +377,7 @@ class TestPublicPurchasesEndpoint:
         body = GuestPurchaseCreate(email="user@ya.ru", provider="stripe", service_id=1)
         settings = _FakeSettings({
             "shop.guest_checkout.enabled": True,
+            "shop.catalog.guest_access": True,
             "shop.guest_checkout.existing_user_policy": "require_login",
         })
 
@@ -375,6 +411,7 @@ class TestPublicPurchasesEndpoint:
         body = GuestPurchaseCreate(email="user@ya.ru", provider="stripe", service_id=1)
         settings = _FakeSettings({
             "shop.guest_checkout.enabled": True,
+            "shop.catalog.guest_access": True,
             "shop.guest_checkout.existing_user_policy": "allow_require_auth_to_view",
         })
 

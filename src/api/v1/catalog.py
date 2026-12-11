@@ -12,6 +12,7 @@ from dependencies.catalog import (
     get_catalog_mngr,
     get_service_mngr,
     get_servicekeys_mngr,
+    require_catalog_access,
 )
 from dependencies.promo import PromoCodesMngr, get_promo_mngr
 from dependencies.ratelimit import LimitKind, authenticated_ident, enforce_rate_limit, rate_limit
@@ -38,7 +39,8 @@ from services.catalog_cache import (
 from utils.pagination import PageParams, page_params, paginate
 from utils.public_pagination import normalize_public_limit
 
-router = APIRouter(prefix="/api/v1/catalog", tags=["catalog"])
+
+router = APIRouter(prefix="/api/v1/catalog", tags=["catalog"], dependencies=[Depends(require_catalog_access)])
 
 
 async def _with_stock(
