@@ -226,6 +226,28 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Разрешить самостоятельную регистрацию новых пользователей (по умолчанию включено)",
     ),
     SettingDef(
+        "auth.registration.email_required",
+        "AUTH_REGISTRATION_EMAIL_REQUIRED",
+        type="bool",
+        group="auth",
+        default="false",
+        desc="Email обязателен при регистрации; логин подбирается по email и пользователю не показывается",
+    ),
+    SettingDef(
+        "auth.email_domains.allowed",
+        "AUTH_EMAIL_DOMAINS_ALLOWED",
+        group="auth",
+        desc="Разрешённые домены email через запятую, в порядке показа в форме (пусто — любые)",
+    ),
+    SettingDef(
+        "auth.verify.send_on_register",
+        None,
+        type="bool",
+        group="auth",
+        default="true",
+        desc="Отправлять код подтверждения email сразу после регистрации",
+    ),
+    SettingDef(
         "auth.2fa.email_reset_enabled",
         None,
         type="bool",
