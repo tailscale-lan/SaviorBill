@@ -227,6 +227,13 @@ slug плагина, по которому личный кабинет пока�
 `plugins.guards.fail_closed`: `false` (по умолчанию) — пропустить, `true` —
 отказать с `503`.
 
+## Секретные поля настроек плагинов
+
+Поля `settings_schema` с `type: "password"` (например, Secret Key Cloudflare
+Turnstile в плагине антиабуза) сохраняются в `settings` зашифрованными
+(`is_secret`), `GET /api/v1/admin/plugins/{slug}/settings` их не возвращает, а
+пустое значение в `PATCH` оставляет текущее.
+
 ## Настройки: индексированный `prefix`
 
 Таблица `settings` — `key`/`value`/`is_secret` (не менялось), плюс
