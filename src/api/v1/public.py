@@ -13,6 +13,7 @@ from core.config import AppConfig
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
 from dependencies.guest_checkout import GuestCheckoutSvc, get_guest_checkout_svc
+from dependencies.guards import run_guards
 from dependencies.login_guard import request_ip
 from dependencies.payment import PayMngr, PaymentProvidersMngr, get_pay_mngr, get_pay_providers_mngr
 from dependencies.promo import PromoCodesMngr, get_promo_mngr
@@ -46,7 +47,7 @@ router = APIRouter(prefix="/api/v1/public", tags=["public"])
     description="Scripts and custom element names the personal account loads for active plugins.",
     dependencies=[Depends(rate_limit("public.plugins", LimitKind.DEFAULT))],
 )
-async def list_plugin_embeds(request: Request) -> list[dict[str, str]]:
+async def list_plugin_embeds(request: Request) -> list[dict[str, Any]]:
     mngr = getattr(request.app.state, "plugin_mngr", None)
     return mngr.client_embeds() if mngr else []
 
@@ -134,6 +135,20 @@ async def create_guest_purchase(
                 status.HTTP_400_BAD_REQUEST,
                 "return_url must be a relative path or a project origin",
             )
+
+    await run_guards(
+        "order.create",
+        request,
+        settings,
+        email=norm_email,
+        plugin_fields=body.plugin_fields,
+        data={
+            "guest": True,
+            "target": "service",
+            "service_id": body.service_id,
+            "promocode": body.promocode,
+        },
+    )
 
     # 4. Проверка существования аккаунта и политики существующих пользователей
     user_mngr = UserMngr(session)

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from schemas.types import NormEmail, OptNormEmail
+from schemas.types import NormEmail, OptNormEmail, PluginFields
 
 
 def _media_url(token: str | None) -> str | None:
@@ -37,6 +37,7 @@ class Reg(BaseModel):
         max_length=16,
         description="Referrer code (optional)",
     )
+    plugin_fields: PluginFields
 
 
 class Login(BaseModel):
@@ -54,6 +55,7 @@ class Login(BaseModel):
         description="Authenticator code or a recovery code; required if the "
         "account has two-factor enabled",
     )
+    plugin_fields: PluginFields
 
 
 class TwoFAStatus(BaseModel):

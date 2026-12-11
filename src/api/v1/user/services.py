@@ -18,10 +18,12 @@ from dependencies.auth import get_current_acc
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
 from dependencies.email import get_email_sender
+from dependencies.guards import run_guards
 from dependencies.promo import PromoCodesMngr, get_promo_mngr
 from dependencies.rbac import require_perm
 from dependencies.ratelimit import LimitKind, rate_limit
 from dependencies.sec import make_secbox
+from dependencies.settings import SystemSettingsMngr, get_settings_reader
 from dependencies.triggers import get_dispatcher
 from dependencies.usersvc import UserServicesMngr, get_usersvc_mngr
 from dependencies.valkey import get_valkey_client
@@ -141,7 +143,22 @@ async def create_service(
     usvc_mngr: UserServicesMngr = Depends(get_usersvc_mngr),
     promo_mngr: PromoCodesMngr = Depends(get_promo_mngr),
     triggers: TriggerDispatcher = Depends(get_dispatcher),
+    settings: SystemSettingsMngr = Depends(get_settings_reader),
 ) -> Order:
+    await run_guards(
+        "order.create",
+        request,
+        settings,
+        account_id=acc.id,
+        email=acc.email,
+        plugin_fields=body.plugin_fields,
+        data={
+            "guest": False,
+            "target": "service",
+            "service_id": body.service_id,
+            "promocode": body.promocode,
+        },
+    )
     service = await svc_mngr.get_active(body.service_id)
     resolved = resolve_service_order(
         service,
