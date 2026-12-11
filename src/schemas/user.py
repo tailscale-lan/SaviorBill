@@ -86,6 +86,14 @@ class UserPatch(BaseModel):
     )
 
 
+class UserPasswordSet(BaseModel):
+    """Set a new password for a user (admin)."""
+
+    password: str = Field(
+        min_length=8, max_length=128, description="New password (8–128 chars)"
+    )
+
+
 class BalanceAdjust(BaseModel):
     """Manual balance adjustment (admin)."""
 

@@ -27,15 +27,25 @@ def is_staff_account(target: "UserModel") -> bool:
     return any(k in staff_roots for k in perms)
 
 
-def assert_can_reset_twofa(caller: "UserModel", target: "UserModel") -> None:
-    """Сбросить 2FA сотруднику/админу может только owner; админ — только обычным юзерам."""
+def _assert_owner_for_staff(caller: "UserModel", target: "UserModel", detail: str) -> None:
     if is_protected_role(caller.role):
         return
     if is_staff_account(target):
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            "only owner can reset 2FA for admin or staff accounts",
-        )
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail)
+
+
+def assert_can_reset_twofa(caller: "UserModel", target: "UserModel") -> None:
+    """Сбросить 2FA сотруднику/админу может только owner; админ — только обычным юзерам."""
+    _assert_owner_for_staff(
+        caller, target, "only owner can reset 2FA for admin or staff accounts"
+    )
+
+
+def assert_can_set_password(caller: "UserModel", target: "UserModel") -> None:
+    """Задать пароль сотруднику/админу может только owner; остальные — только обычным юзерам."""
+    _assert_owner_for_staff(
+        caller, target, "only owner can set a password for admin or staff accounts"
+    )
 
 
 def _label(role: "Role | None") -> str:
