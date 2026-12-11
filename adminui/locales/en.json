@@ -2577,5 +2577,14 @@
   "Подпись «Работает на SaviorBill»": "“Powered by SaviorBill” credit",
   "Ссылка на SaviorBill в подвале личного кабинета.": "The SaviorBill link in the client area footer.",
   "Номер версии": "Version number",
-  "Версия биллинга в подвале личного кабинета.": "The billing version in the client area footer."
+  "Версия биллинга в подвале личного кабинета.": "The billing version in the client area footer.",
+  "Пароль установлен": "Password set",
+  "Сессии пользователя завершены": "The user's sessions were ended",
+  "Не удалось установить пароль": "Failed to set the password",
+  "Пароль скопирован": "Password copied",
+  "не короче 8 символов": "at least 8 characters",
+  "Сгенерировать": "Generate",
+  "Текущий пароль будет заменён, все сессии пользователя завершатся. Передайте пароль пользователю по надёжному каналу.": "The current password will be replaced and all of the user's sessions will end. Send the password to the user over a secure channel.",
+  "Установить": "Set",
+  "Задать новый пароль": "Set a new password"
 }
