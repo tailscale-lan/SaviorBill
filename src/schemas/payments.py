@@ -121,6 +121,9 @@ class Payment(BaseModel):
     user_svc_id: int | None = None
     public_data: dict
     payment_url: str | None = None
+    payment_qr: str | None = Field(
+        default=None, description="QR code content to scan instead of opening payment_url"
+    )
     created_at: datetime
 
     @classmethod

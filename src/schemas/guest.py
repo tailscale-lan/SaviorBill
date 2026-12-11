@@ -68,6 +68,7 @@ class GuestPurchaseResult(BaseModel):
     amount: Decimal
     currency: str
     pay_url: str | None = None
+    pay_qr: str | None = None
     order_token: str
     status: str
     requires_auth: bool = False

@@ -92,6 +92,11 @@ class UserPaymentsModel(Base):
         pub = self.public_data or {}
         return pub.get("pay_url") or pub.get("payment_url") or pub.get("url")
 
+    @property
+    def payment_qr(self) -> str | None:
+        """Содержимое QR-кода для оплаты (из public_data), если провайдер его вернул."""
+        return (self.public_data or {}).get("qr_code")
+
 
 class UserPaymentsMngr:
     """Базовый data-access для платежей пользователей."""

@@ -419,7 +419,7 @@ class TestPublicPurchasesEndpoint:
         existing_user.role = Role(id=2, key=BaseRole.USER, name="User")
 
         service_mock = SimpleNamespace(id=1, name="VPN", price=Decimal("100.00"), duration=30, price_type="fixed")
-        pay_mock = SimpleNamespace(id=77, amount=Decimal("100.00"), currency="USD", payment_url="https://pay.local", status="pending")
+        pay_mock = SimpleNamespace(id=77, amount=Decimal("100.00"), currency="USD", payment_url="https://pay.local", payment_qr=None, status="pending")
         usvc_mock = SimpleNamespace(id=99, private_data={})
 
         pay_mngr = AsyncMock()

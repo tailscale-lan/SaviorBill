@@ -156,6 +156,25 @@ async def my_purchases(
     )
 
 
+@router.get(
+    "/purchases/{payment_id}",
+    response_model=Payment,
+    summary="My payment",
+    description="One payment of the current user; the payment dialog polls it for the status.",
+    dependencies=[Depends(require_perm("user.purchases.read"))],
+)
+async def my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    session: AsyncSession = Depends(get_db_session),
+) -> Payment:
+    """Один платёж текущего пользователя (чужой — 404)."""
+    payment = await session.get(UserPaymentsModel, payment_id)
+    if payment is None or payment.account_id != acc.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+    return Payment.from_model(payment)
+
+
 @router.post(
     "/purchases/create",
     response_model=Payment,
@@ -279,7 +298,7 @@ async def create_purchase(
             if (
                 cand_usvc.order_config == expected_order_config
                 and (cand_usvc.private_data or {}).get("promocode_id") == promo_id
-                and cand_pay.payment_url
+                and (cand_pay.payment_url or cand_pay.payment_qr)
             ):
                 existing_pending = cand_pay
                 break

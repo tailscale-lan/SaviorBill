@@ -280,6 +280,7 @@ async def create_guest_purchase(
         amount=payment.amount,
         currency=payment.currency,
         pay_url=payment.payment_url,
+        pay_qr=payment.payment_qr,
         order_token=order_token,
         status=payment.status,
         requires_auth=requires_auth,
