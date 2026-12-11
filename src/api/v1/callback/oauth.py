@@ -112,7 +112,7 @@ async def oauth_callback(
         )
         return pair
 
-    acc, pending = await svc.link_account(provider, user)
+    acc, pending = await svc.link_account(provider, user, request)
     await svc.s.commit()
     if pending is not None:
         if return_url:
