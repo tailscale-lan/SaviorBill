@@ -1,0 +1,46 @@
+# 1Panel 的 OpenResty 负责 HTTPS 和域名，这里只做容器间的路由。
+{
+	auto_https off
+	admin off
+	servers {
+		# 来自 OpenResty（宿主机 / docker 网关）的 X-Forwarded-* 可信。
+		trusted_proxies static private_ranges
+	}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+
+	handle /metrics* {
+		respond "not found" 404
+	}
+	handle /api/v1/internal/* {
+		respond "not found" 404
+	}
+	handle /api/media/* {
+		reverse_proxy mediaworker:8001
+	}
+	handle /api/* {
+		reverse_proxy billing:8000
+	}
+	handle /ws/* {
+		reverse_proxy billing:8000
+	}
+}
+
+# 用户前台
+:8080 {
+	import common
+	handle {
+		reverse_proxy clientui:80
+	}
+}
+
+# 管理后台
+:8081 {
+	import common
+	handle {
+		reverse_proxy adminui:80
+	}
+}
