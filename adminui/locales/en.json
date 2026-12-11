@@ -2586,5 +2586,7 @@
   "Сгенерировать": "Generate",
   "Текущий пароль будет заменён, все сессии пользователя завершатся. Передайте пароль пользователю по надёжному каналу.": "The current password will be replaced and all of the user's sessions will end. Send the password to the user over a secure channel.",
   "Установить": "Set",
-  "Задать новый пароль": "Set a new password"
+  "Задать новый пароль": "Set a new password",
+  "Провайдер будет удалён безвозвратно. Если по нему уже были платежи, лучше отправить его в архив.": "The provider will be deleted permanently. If it already has payments, archive it instead.",
+  "Очистить весь кэш?": "Clear the whole cache?"
 }
