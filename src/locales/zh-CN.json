@@ -211,6 +211,7 @@
   "password reset by email is disabled": "已关闭通过邮件重置密码",
   "payment amount must be greater than zero": "支付金额必须大于零",
   "payment not found": "支付记录不存在",
+  "payment is not pending": "这笔支付已经不是待支付状态",
   "payment provider not found": "支付渠道不存在",
   "payment script must support: {0}": "支付脚本必须支持：{0}",
   "payment service temporarily unavailable": "支付服务暂时不可用",

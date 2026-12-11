@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from decimal import Decimal, ROUND_HALF_UP
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -139,6 +139,7 @@ async def list_pay_providers(
 )
 async def my_purchases(
     pp: PageParams = Depends(page_params),
+    hide_cancelled: bool = Query(False, description="Skip payments the user cancelled"),
     acc: UserModel = Depends(get_current_acc),
     session: AsyncSession = Depends(get_db_session),
 ) -> Page[Payment]:
@@ -148,6 +149,8 @@ async def my_purchases(
         .where(UserPaymentsModel.account_id == acc.id)
         .order_by(UserPaymentsModel.id.desc())
     )
+    if hide_cancelled:
+        stmt = stmt.where(UserPaymentsModel.status != PayStatus.CANCELLED)
     items, total, has_more = await paginate(
         session, stmt, Payment.from_model, limit=pp.limit, offset=pp.offset
     )
@@ -172,6 +175,35 @@ async def my_purchase(
     payment = await session.get(UserPaymentsModel, payment_id)
     if payment is None or payment.account_id != acc.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+    return Payment.from_model(payment)
+
+
+@router.post(
+    "/purchases/{payment_id}/cancel",
+    response_model=Payment,
+    summary="Cancel my unpaid payment",
+    description=(
+        "Cancels a pending payment of the current user, e.g. to pick another payment method. "
+        "409 if the payment is no longer pending."
+    ),
+    dependencies=[
+        Depends(require_perm("user.purchases.create")),
+        Depends(rate_limit("purchases.cancel", LimitKind.SENSITIVE, require_auth=True)),
+    ],
+)
+async def cancel_my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    pay_mngr: PayMngr = Depends(get_pay_mngr),
+) -> Payment:
+    """Отменить свой неоплаченный счёт."""
+    payment = await pay_mngr.cancel_pending(payment_id, acc.id)
+    if payment is None:
+        existing = await pay_mngr.s.get(UserPaymentsModel, payment_id)
+        if existing is None or existing.account_id != acc.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+        raise HTTPException(status.HTTP_409_CONFLICT, "payment is not pending")
+    await pay_mngr.s.commit()
     return Payment.from_model(payment)
 
 

@@ -409,6 +409,27 @@ class PayMngr:
         await self.s.flush()
         return payment
 
+    async def cancel_pending(self, payment_id: int, account_id: int) -> UserPaymentsModel | None:
+        """Отменить свой неоплаченный счёт (пользователь передумал или меняет способ оплаты).
+
+        Атомарно только для ``pending``: уже оплаченный или закрытый счёт не трогаем.
+        Если шлюз всё же пришлёт оплату по отменённому счёту, callback проведёт её как обычно.
+        """
+        res = await self.s.execute(
+            update(UserPaymentsModel)
+            .where(
+                UserPaymentsModel.id == payment_id,
+                UserPaymentsModel.account_id == account_id,
+                UserPaymentsModel.status == PayStatus.PENDING,
+            )
+            .values(status=PayStatus.CANCELLED)
+            .returning(UserPaymentsModel)
+        )
+        payment = res.scalar_one_or_none()
+        if payment is not None:
+            await self._fire_payment_trigger(payment, TriggerEvent.PAYMENT_CANCELLED)
+        return payment
+
     async def claim_refund(self, payment_id: int) -> UserPaymentsModel | None:
         """Атомарно занять платёж под возврат: UPDATE ... WHERE status='paid' RETURNING ..."""
         res = await self.s.execute(
