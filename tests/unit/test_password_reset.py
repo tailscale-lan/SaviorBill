@@ -72,16 +72,21 @@ class _FakeSender:
         return self._configured
 
 
-def _acc(id_=1, login="alice", email="alice@example.com", active=True):
-    return SimpleNamespace(id=id_, login=login, email=email, is_active=active)
+def _acc(id_=1, login="alice", email="alice@example.com", active=True, verified=True):
+    return SimpleNamespace(
+        id=id_, login=login, email=email, is_active=active, is_verified=verified
+    )
 
 
-def _svc(vk, settings, sender, mngr_acc=None):
+def _svc(vk, settings, sender, mngr_acc=None, mark_verified=None):
     session = SimpleNamespace(flush=AsyncMock())
     svc = ResetSvc(session=session, vk=vk, settings=settings, sender=sender, default_ttl=900)
     patcher = patch(
         "dependencies.password.UserMngr",
-        return_value=SimpleNamespace(by_email=AsyncMock(return_value=mngr_acc)),
+        return_value=SimpleNamespace(
+            by_email=AsyncMock(return_value=mngr_acc),
+            mark_email_verified=mark_verified or AsyncMock(),
+        ),
     )
     return svc, patcher
 
@@ -164,6 +169,27 @@ class TestConfirm:
             result = await svc.confirm("123456", "NewPass123", email="alice@example.com")
         assert result is acc
         assert "reset:pwd:alice@example.com" not in vk._vals
+
+    @pytest.mark.asyncio
+    async def test_confirm_verifies_guest_email(self) -> None:
+        vk = _FakeValkey()
+        await vk.set("reset:pwd:alice@example.com", "123456")
+        acc = _acc(verified=False)
+        mark = AsyncMock()
+        svc, patcher = _svc(vk, _FakeSettings(), _FakeSender(), acc, mark)
+        with patcher:
+            await svc.confirm("123456", "NewPass123", email="alice@example.com")
+        mark.assert_awaited_once_with(acc)
+
+    @pytest.mark.asyncio
+    async def test_confirm_keeps_verified_account_untouched(self) -> None:
+        vk = _FakeValkey()
+        await vk.set("reset:pwd:alice@example.com", "123456")
+        mark = AsyncMock()
+        svc, patcher = _svc(vk, _FakeSettings(), _FakeSender(), _acc(), mark)
+        with patcher:
+            await svc.confirm("123456", "NewPass123", email="alice@example.com")
+        mark.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_confirm_with_token_no_email(self) -> None:

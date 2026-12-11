@@ -195,6 +195,9 @@ class ResetSvc:
 
         acc.pass_hash = hash_pass(new_pass)
         acc.last_security_change_at = utc_now()
+        # 验证码发到了账号自己的邮箱，等同于游客完成了邮箱验证。
+        if not acc.is_verified and acc.email and self._norm(acc.email) == norm:
+            await UserMngr(self.s).mark_email_verified(acc)
         await self.s.flush()
         return acc
 
