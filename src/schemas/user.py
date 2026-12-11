@@ -41,6 +41,8 @@ class UserReferralItem(BaseModel):
     login: str
     created_at: datetime
     avatar_url: str | None = None
+    # 打码后的邮箱：开启邮箱注册时登录名来自邮箱前缀，个人中心改显示这个。
+    email_masked: str | None = None
 
 
 class UserCreateAdmin(BaseModel):

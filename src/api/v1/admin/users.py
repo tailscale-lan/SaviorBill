@@ -24,7 +24,9 @@ from security.owner_guard import (
     assert_role_assignable,
 )
 from security.rbac import has_perm, reg_perm
+from dependencies.triggers import get_dispatcher
 from dependencies.valkey import get_valkey_client
+from lifecycle.triggers import TriggerDispatcher, TriggerEvent
 from models.account_email_history import AccountEmailHistoryMngr
 from models.promo_codes import PromoCodesModel
 from models.promo_use import PromoUseModel
@@ -440,6 +442,46 @@ async def edit_user(
     if role_changed or (is_active_changed and not acc.is_active):
         # Роль сменена или аккаунт заблокирован — обрываем выданные сессии
         await tokens.revoke_all_sessions(acc.id)
+    return User.from_model(acc)
+
+
+@router.post(
+    "/{user_id}/verify-email",
+    response_model=User,
+    summary="Mark user email as verified",
+    description="Manual confirmation for users who cannot receive the code: "
+    "moves the account from `guest` to `user` and records the email as verified. "
+    "Requires `admin.user.edit`.",
+)
+async def verify_user_email(
+    request: Request,
+    user_id: int,
+    session: AsyncSession = Depends(get_db_session),
+    caller: UserModel = Depends(require_perm("admin.user.edit")),
+    triggers: TriggerDispatcher = Depends(get_dispatcher),
+) -> User:
+    acc = await _get_user(session, user_id)
+    assert_can_modify_account(caller, acc)
+    if not acc.email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "email not set")
+    if acc.is_verified:
+        raise HTTPException(status.HTTP_409_CONFLICT, "email already verified")
+    await UserMngr(session).mark_email_verified(acc)
+    await audit(
+        session,
+        action="admin.user.verify_email",
+        actor_id=caller.id,
+        actor_role=caller.role.name if caller.role else None,
+        target_type="user",
+        target_id=str(acc.id),
+        ip=request.client.host if request.client else None,
+        meta={"email": acc.email},
+    )
+    await session.commit()
+    await triggers.fire(
+        TriggerEvent.USER_VERIFIED,
+        {"user": {"id": acc.id, "login": acc.login, "email": acc.email}},
+    )
     return User.from_model(acc)
 
 
