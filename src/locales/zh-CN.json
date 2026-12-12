@@ -605,5 +605,7 @@
   "security check is temporarily unavailable": "安全检查暂时不可用，请稍后再试",
   "plugin_fields must not exceed {0} bytes": "plugin_fields 不能超过 {0} 字节",
   "unknown guard point: {0}": "未知的检查点：{0}",
-  "use the profile password change for your own account": "修改自己的密码请在个人资料中操作"
+  "use the profile password change for your own account": "修改自己的密码请在个人资料中操作",
+  "authentication required": "需要登录",
+  "Каталог без авторизации; выключено — каталог и гостевой заказ доступны только после входа": "未登录可浏览商店；关闭后商品目录和游客下单只对已登录用户开放"
 }

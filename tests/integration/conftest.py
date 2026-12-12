@@ -137,6 +137,28 @@ async def worker_ready(cfg: AppConfig) -> AsyncIterator[None]:
         await vk.aclose()
 
 
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def guest_catalog_enabled() -> AsyncIterator[None]:
+    """打开「未登录可浏览商店」：默认关闭，而目录和访客下单的测试按未登录调用。"""
+    async with httpx.AsyncClient(base_url=BASE_URL, timeout=30) as client:
+        r = await client.post(
+            "/api/v1/auth/login",
+            json={
+                "login": os.environ.get("OWNER_LOGIN", "owner"),
+                "password": os.environ.get("OWNER_PASS", "ownerpass"),
+            },
+        )
+        assert r.status_code == 200, r.text
+        hdr = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        r = await client.put(
+            "/api/v1/admin/settings/raw/shop.catalog.guest_access",
+            headers=hdr,
+            json={"value": "true"},
+        )
+        assert r.status_code == 200, r.text
+    yield
+
+
 def uniq(prefix: str) -> str:
     """Уникальный суффикс, чтобы тесты не конфликтовали на персистентной БД."""
     return f"{prefix}_{uuid.uuid4().hex[:10]}"
