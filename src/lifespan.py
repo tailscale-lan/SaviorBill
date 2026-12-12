@@ -10,6 +10,7 @@ from services.media_job_events import MediaJobEvents
 from services.stats_broadcaster import StatsBroadcaster
 from core.config import AppConfig
 from bootstrap import bootstrap
+from bootstrap.bundle import install_bundle
 from bootstrap.init import init_system
 from bootstrap.safety import check_dangerous_defaults
 from utils.openapi import document_perms
@@ -121,6 +122,9 @@ async def lifespan(app: FastAPI):
     # отдельного Valkey-запроса на каждого клиента.
     app.state.stats_broadcaster = StatsBroadcaster(app.state.valkey, config)
     await app.state.stats_broadcaster.start()
+
+    # 插件目录和脚本要在插件加载前就位。
+    await install_bundle(config, app.state.db_sessionmaker, app.state.valkey)
 
     # Менеджер плагинов ядра (Core Plugins Engine)
     app.state.plugin_mngr = PluginMngr(

@@ -181,6 +181,8 @@ class AppConfig(BaseSettings):
     # Fail-closed миграции плагинов: TTL lock'а и максимум ожидания чужого lock'а.
     PLUGIN_MIGRATION_LOCK_TTL_SEC: int = Field(default=900, ge=60, le=86400)
     PLUGIN_MIGRATION_WAIT_SEC: int = Field(default=120, ge=30, le=3600)
+    # 镜像自带插件和脚本的清单（见 bootstrap/bundle.py）；不设置则不安装。
+    BUNDLE_FILE: str | None = Field(default=None)
 
     # LuaWorker (шина Redis Streams)
     LUA_TASK_STREAM: str = Field(default="lua:tasks")

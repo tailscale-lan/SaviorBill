@@ -1,0 +1,495 @@
+{
+  "plugins": [
+    "antiabuse",
+    "epay",
+    "remnawave"
+  ],
+  "scripts": [
+    {
+      "slug": "epay",
+      "name": "易支付",
+      "kind": "payment",
+      "file": "lua/payments/epay_payment.lua",
+      "actions": [
+        "create",
+        "callback",
+        "check",
+        "refund"
+      ],
+      "settings": {
+        "manifest": {
+          "settings_form": [
+            {
+              "i18n": {
+                "description": {
+                  "en": "Merchant key from the 易支付 (Epay) dashboard, required for V1 (MD5 signature)",
+                  "ru": "Ключ мерчанта из кабинета 易支付 (Epay), обязателен для V1 (подпись MD5)"
+                },
+                "label": {
+                  "en": "Merchant key (V1)",
+                  "ru": "Ключ мерчанта (V1)"
+                }
+              },
+              "id": "merchant_key",
+              "type": "password",
+              "label": "商户密钥（V1）",
+              "description": "易支付后台的商户密钥，V1（MD5 签名）必填"
+            },
+            {
+              "i18n": {
+                "description": {
+                  "en": "Required for V2 (RSA signature); pasting just the Base64 body is fine",
+                  "ru": "Обязателен для V2 (подпись RSA); можно вставить только содержимое Base64"
+                },
+                "label": {
+                  "en": "Merchant private key (V2)",
+                  "ru": "Закрытый ключ мерчанта (V2)"
+                }
+              },
+              "id": "private_key",
+              "type": "password",
+              "label": "商户私钥（V2）",
+              "description": "V2（RSA 签名）必填，可以只粘贴 Base64 内容"
+            },
+            {
+              "i18n": {
+                "description": {
+                  "en": "Required for V2, issued in the 易支付 (Epay) dashboard",
+                  "ru": "Обязателен для V2, выдаётся в кабинете 易支付 (Epay)"
+                },
+                "label": {
+                  "en": "Platform public key (V2)",
+                  "ru": "Открытый ключ платформы (V2)"
+                }
+              },
+              "id": "platform_public_key",
+              "type": "password",
+              "label": "平台公钥（V2）",
+              "description": "V2 必填，易支付后台提供的平台公钥"
+            }
+          ],
+          "extra_form": [
+            {
+              "i18n": {
+                "description": {
+                  "en": "Root URL of the 易支付 (Epay) gateway, https only",
+                  "ru": "Корневой адрес шлюза 易支付 (Epay), только https"
+                },
+                "label": {
+                  "en": "Gateway URL",
+                  "ru": "Адрес шлюза"
+                }
+              },
+              "id": "gateway",
+              "type": "text",
+              "label": "网关地址",
+              "placeholder": "https://pay.example.com",
+              "description": "易支付网关根地址，必须是 https",
+              "required": true
+            },
+            {
+              "i18n": {
+                "label": {
+                  "en": "API version",
+                  "ru": "Версия API"
+                }
+              },
+              "id": "version",
+              "type": "select",
+              "label": "接口版本",
+              "default": "v1",
+              "options": [
+                {
+                  "i18n": {
+                    "label": {
+                      "en": "V1 (MD5 signature)",
+                      "ru": "V1 (подпись MD5)"
+                    }
+                  },
+                  "value": "v1",
+                  "label": "V1（MD5 签名）"
+                },
+                {
+                  "i18n": {
+                    "label": {
+                      "en": "V2 (RSA signature)",
+                      "ru": "V2 (подпись RSA)"
+                    }
+                  },
+                  "value": "v2",
+                  "label": "V2（RSA 签名）"
+                }
+              ]
+            },
+            {
+              "i18n": {
+                "label": {
+                  "en": "Merchant ID",
+                  "ru": "ID мерчанта"
+                }
+              },
+              "id": "pid",
+              "type": "text",
+              "label": "商户号",
+              "required": true
+            },
+            {
+              "i18n": {
+                "label": {
+                  "en": "Payment method",
+                  "ru": "Способ оплаты"
+                }
+              },
+              "id": "type",
+              "type": "select",
+              "label": "支付方式",
+              "required": true,
+              "options": [
+                {
+                  "i18n": {
+                    "label": {
+                      "en": "Alipay",
+                      "ru": "Alipay"
+                    }
+                  },
+                  "value": "alipay",
+                  "label": "支付宝"
+                },
+                {
+                  "i18n": {
+                    "label": {
+                      "en": "WeChat Pay",
+                      "ru": "WeChat Pay"
+                    }
+                  },
+                  "value": "wxpay",
+                  "label": "微信支付"
+                }
+              ]
+            },
+            {
+              "i18n": {
+                "label": {
+                  "en": "Order mode",
+                  "ru": "Способ создания заказа"
+                }
+              },
+              "id": "mode",
+              "type": "select",
+              "label": "下单方式",
+              "default": "jump",
+              "options": [
+                {
+                  "i18n": {
+                    "label": {
+                      "en": "Redirect to payment page",
+                      "ru": "Переход на страницу оплаты"
+                    }
+                  },
+                  "value": "jump",
+                  "label": "页面跳转"
+                },
+                {
+                  "i18n": {
+                    "label": {
+                      "en": "Create order via API",
+                      "ru": "Создание заказа через API"
+                    }
+                  },
+                  "value": "api",
+                  "label": "统一下单"
+                }
+              ]
+            },
+            {
+              "i18n": {
+                "description": {
+                  "en": "Leave empty to use <site URL>/api/v1/callback/payment/<provider slug>",
+                  "ru": "Оставьте пустым, чтобы использовать <адрес сайта>/api/v1/callback/payment/<slug провайдера>"
+                },
+                "label": {
+                  "en": "Notification URL",
+                  "ru": "Адрес уведомлений"
+                }
+              },
+              "id": "notify_url",
+              "type": "text",
+              "label": "异步通知地址",
+              "description": "留空时将使用 <站点地址>/api/v1/callback/payment/<渠道标识>",
+              "required": false
+            },
+            {
+              "i18n": {
+                "description": {
+                  "en": "Name sent to the gateway; do not use the real product name",
+                  "ru": "Название, которое передаётся шлюзу; не указывайте настоящее название товара"
+                },
+                "label": {
+                  "en": "Product name",
+                  "ru": "Название товара"
+                },
+                "placeholder": {
+                  "en": "Online service",
+                  "ru": "Онлайн-сервис"
+                }
+              },
+              "id": "subject",
+              "type": "text",
+              "label": "商品名",
+              "placeholder": "在线服务",
+              "description": "提交给网关的商品名，不要写真实商品名"
+            },
+            {
+              "i18n": {
+                "description": {
+                  "en": "After a notification, query the gateway and verify the amount and status",
+                  "ru": "После уведомления запросить заказ у шлюза и сверить сумму и статус"
+                },
+                "label": {
+                  "en": "Re-check the order after payment",
+                  "ru": "Перепроверять заказ после оплаты"
+                }
+              },
+              "id": "confirm_by_query",
+              "type": "toggle",
+              "label": "到账后回查订单",
+              "default": true,
+              "description": "收到通知后再向网关查单核对金额和状态"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slug": "remnawave_vpn",
+      "name": "Remnawave",
+      "kind": "service",
+      "file": "lua/services/remnawave_vpn.lua",
+      "actions": [
+        "create",
+        "renew",
+        "upgrade",
+        "reconfigure",
+        "stop",
+        "start",
+        "freeze",
+        "unfreeze",
+        "delete"
+      ],
+      "settings": {
+        "panel_url": "${REMNAWAVE_PANEL_URL}",
+        "panel_token": "${REMNAWAVE_PANEL_TOKEN}",
+        "manifest": {
+          "custom_actions": [
+            {
+              "i18n": {
+                "label": {
+                  "en": "Reset subscription",
+                  "ru": "Сбросить подписку"
+                },
+                "confirm_text": {
+                  "en": "The old subscription link will stop working immediately. Import the new link on each device.",
+                  "ru": "Старая ссылка на подписку сразу перестанет работать. Импортируйте новую ссылку на каждом устройстве."
+                }
+              },
+              "key": "custom.reset_subscription",
+              "label": "重置订阅",
+              "variant": "danger",
+              "allowed_statuses": [
+                "active"
+              ],
+              "confirm_text": "旧订阅链接将立即失效，需要在每台设备上重新导入新链接。",
+              "verify": "none"
+            }
+          ],
+          "view_trigger_label": "订阅",
+          "i18n": {
+            "view_trigger_label": {
+              "en": "Subscription",
+              "ru": "Подписка"
+            }
+          },
+          "view_layout": {
+            "type": "card",
+            "variant": "elevated",
+            "header": "订阅",
+            "i18n": {
+              "header": {
+                "en": "Subscription",
+                "ru": "Подписка"
+              }
+            },
+            "children": [
+              {
+                "type": "column",
+                "gap": 16,
+                "align": "center",
+                "children": [
+                  {
+                    "type": "qr",
+                    "value": "{{public.subscription_url}}",
+                    "size": 180,
+                    "plateRadius": 18,
+                    "qrStyle": "liquid",
+                    "logo": "UNVIDark"
+                  },
+                  {
+                    "type": "copy_field",
+                    "label": "订阅链接",
+                    "i18n": {
+                      "label": {
+                        "en": "Subscription URL",
+                        "ru": "Ссылка на подписку"
+                      }
+                    },
+                    "value": "{{public.subscription_url}}"
+                  }
+                ]
+              }
+            ]
+          },
+          "required_settings": [
+            "panel_url",
+            "panel_token"
+          ]
+        }
+      }
+    }
+  ],
+  "providers": [
+    {
+      "slug": "alipay",
+      "title": "支付宝",
+      "script": "epay",
+      "currency": "CNY",
+      "currencies": [
+        "CNY"
+      ],
+      "extra": {
+        "gateway": "",
+        "version": "v1",
+        "pid": "",
+        "type": "alipay",
+        "mode": "jump"
+      }
+    },
+    {
+      "slug": "wxpay",
+      "title": "微信支付",
+      "script": "epay",
+      "currency": "CNY",
+      "currencies": [
+        "CNY"
+      ],
+      "extra": {
+        "gateway": "",
+        "version": "v1",
+        "pid": "",
+        "type": "wxpay",
+        "mode": "jump"
+      }
+    },
+    {
+      "slug": "bank",
+      "title": "银行卡",
+      "script": "epay",
+      "currency": "CNY",
+      "currencies": [
+        "CNY"
+      ],
+      "extra": {
+        "gateway": "",
+        "version": "v1",
+        "pid": "",
+        "type": "bank",
+        "mode": "jump"
+      }
+    }
+  ],
+  "services": [
+    {
+      "slug": "personal",
+      "name": "个人版",
+      "translations": {
+        "en": {
+          "name": "Personal"
+        },
+        "ru": {
+          "name": "Персональный"
+        }
+      },
+      "script": "remnawave_vpn",
+      "currency": "CNY",
+      "price_type": "tiered",
+      "pricing_config": {
+        "tiers": [
+          {
+            "code": "month",
+            "title": "月付",
+            "price": "19.90",
+            "duration_seconds": 2592000,
+            "i18n": {
+              "title": {
+                "en": "Monthly",
+                "ru": "Ежемесячно"
+              }
+            }
+          }
+        ]
+      },
+      "settings": {
+        "traffic_gb": 100,
+        "reset_strategy": "MONTH_ROLLING",
+        "device_limit": 2,
+        "internal_squads": [],
+        "external_squad": "",
+        "out_snippet": "Out Users",
+        "routing_snippet": "Routing Users",
+        "allow_auto_renew": true,
+        "allow_early_renew": true
+      }
+    },
+    {
+      "slug": "family",
+      "name": "家庭版",
+      "translations": {
+        "en": {
+          "name": "Family"
+        },
+        "ru": {
+          "name": "Семейный"
+        }
+      },
+      "script": "remnawave_vpn",
+      "currency": "CNY",
+      "price_type": "tiered",
+      "pricing_config": {
+        "tiers": [
+          {
+            "code": "month",
+            "title": "月付",
+            "price": "39.90",
+            "duration_seconds": 2592000,
+            "i18n": {
+              "title": {
+                "en": "Monthly",
+                "ru": "Ежемесячно"
+              }
+            }
+          }
+        ]
+      },
+      "settings": {
+        "traffic_gb": 200,
+        "reset_strategy": "MONTH_ROLLING",
+        "device_limit": 6,
+        "internal_squads": [],
+        "external_squad": "",
+        "out_snippet": "Out Users",
+        "routing_snippet": "Routing Users",
+        "allow_auto_renew": true,
+        "allow_early_renew": true
+      }
+    }
+  ]
+}
