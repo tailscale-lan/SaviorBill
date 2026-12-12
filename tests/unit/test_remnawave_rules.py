@@ -168,6 +168,8 @@ def test_conditions(raw, expected):
         "10.0.0.0/8",
         "192.168.1.1",
         "1.0.0.0/4",
+        # 单个 0.0.0.0 不是“全部”，要写 0.0.0.0/0
+        "0.0.0.0",
         "regexp:.*",
         "a b",
     ],
@@ -175,6 +177,11 @@ def test_conditions(raw, expected):
 def test_bad_conditions(raw):
     with pytest.raises(RouteError):
         parse_condition(raw, CATALOG)
+
+
+def test_all_addresses():
+    assert parse_condition("0.0.0.0/0", CATALOG) == ("ip", "0.0.0.0/0")
+    assert parse_condition("::/0", CATALOG) == ("ip", "::/0")
 
 
 def test_conditions_validation():

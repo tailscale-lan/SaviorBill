@@ -386,6 +386,9 @@ def _public_net(raw: str) -> str:
         net = ipaddress.ip_network(raw, strict=False)
     except ValueError as exc:
         raise RouteError("invalid IP or CIDR: {0}".format(raw[:60])) from exc
+    # 0.0.0.0/0、::/0 表示全部 IPv4 / IPv6（与 Xray 的写法一致），不受下面公网和宽度的限制。
+    if net.prefixlen == 0:
+        return str(net)
     if not net.is_global:
         raise RouteError("non-public network is not allowed: {0}".format(raw[:60]))
     if net.prefixlen < (8 if net.version == 4 else 16):
