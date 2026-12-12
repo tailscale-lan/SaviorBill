@@ -23,7 +23,13 @@ _IP_THRESHOLD_FACTOR = 4
 
 def client_ip(request: Request) -> str:
     """IP клиента (без доверия заголовкам прокси — см. §11 плана)."""
-    return request.client.host if request.client else "unknown"
+    return request_ip(request) or "unknown"
+
+
+def request_ip(request: Request) -> str | None:
+    """客户端 IP；传输层没有提供时为 ``None``。"""
+    client = getattr(request, "client", None)
+    return client.host if client else None
 
 
 class LoginGuard:

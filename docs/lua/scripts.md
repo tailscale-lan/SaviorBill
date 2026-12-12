@@ -38,6 +38,11 @@ return M
 `LUA_HTTP_TLS_VERIFY=0` — только явный dev/test opt-out процесса; скрипт не может
 отключить проверку или подменить CA.
 
+Ключи `lua.settings`, без которых скрипт не работает (адрес панели, токен),
+перечисляются в `settings.manifest.required_settings`. Пока хотя бы один из них
+пуст, скрипт считается ненастроенным (`missing_settings` в ответе API), и
+услуги с этим скриптом нельзя включить.
+
 Готовые примеры лежат в `examples/lua/` (услуги, платежи, триггеры). Это
 справочные шаблоны — они **не** загружаются автоматически. Чтобы задействовать
 скрипт, загрузите его через `POST /api/v1/admin/lua/*` (право `lua.*`); файл
@@ -116,6 +121,8 @@ ctx = {
     fx_rate,       -- зафиксированный курс конвертации на момент создания счёта
     
     target, user_svc_id, external_id, return_url,
+    client_ip,     -- IP покупателя (только create, если платёж начат HTTP-запросом)
+    device,        -- устройство покупателя "pc" | "mobile" (только create, если клиент его сообщил)
     provider_data = {
       slug,
       currency,
@@ -125,6 +132,7 @@ ctx = {
     },
   },
   request = { method, ip, headers, query, body },   -- только для action="callback"
+  site = { public_url },  -- внешний адрес сайта (`PUBLIC_URL`, без «/» в конце)
 }
 ```
 
@@ -142,6 +150,8 @@ ctx = {
 
 Секреты провайдера приходят в `payment.provider_data.secrets` (шифруются),
 иные параметры в `payment.provider_data.extra`.
+Адрес для уведомлений шлюза собирайте из `site.public_url` и
+`payment.provider_data.slug`, а не требуйте вводить его вручную.
 
 ### `action = "create"` — инициализация платежа
 

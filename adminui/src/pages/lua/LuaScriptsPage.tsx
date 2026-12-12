@@ -47,6 +47,7 @@ interface LuaScript {
   artifact_status: "ready" | "missing" | "corrupt" | "unknown"
   actions: string[]
   settings: Record<string, unknown>
+  missing_settings: string[]
   is_active: boolean
   current_version: number
   lock_version: number
@@ -178,6 +179,11 @@ export function LuaScriptsPage() {
                   {!s.is_active && (
                     <Badge variant="outline" className="text-[10px] px-1 py-0">{tr("common:off2")}</Badge>
                   )}
+                  {s.missing_settings.length > 0 && (
+                    <Badge variant="secondary" className="text-[10px] px-1 py-0" title={s.missing_settings.join(", ")}>
+                      {tr("lua:setupRequired")}
+                    </Badge>
+                  )}
                   {s.artifact_status === "missing" && (
                     <Badge variant="destructive" className="text-[10px] px-1 py-0">{tr("lua:noFile")}</Badge>
                   )}
@@ -305,6 +311,7 @@ export function LuaScriptsPage() {
           scriptName={scriptName(detail)}
           initialCode={detail.code}
           initialSettings={detail.settings}
+          missingSettings={detail.missing_settings}
           currentVersion={detail.current_version}
           lockVersion={detail.lock_version}
           canEdit={canEdit}
