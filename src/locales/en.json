@@ -233,5 +233,6 @@
   "Запуск остановлен: мастер-ключ шифрования не подходит к данным в базе. Ключ потерян (и был создан новый) или подменён. Восстановите прежний файл ключа (по умолчанию data-private/secret.key) из резервной копии и запустите сервис снова. Данные в базе не изменены; не удаляйте их и не создавайте ключ заново.": "Startup stopped: the master encryption key does not match the data in the database. The key was lost (and a new one was created) or replaced. Restore the previous key file (data-private/secret.key by default) from a backup and start the service again. The data in the database has not been changed; do not delete it or create the key again.",
   "Отказывать в регистрации, входе и заказе, если проверка плагина упала или не ответила вовремя": "Deny registration, login and orders when a plugin check fails or times out",
   "Каталог без авторизации; выключено — каталог и гостевой заказ доступны только после входа": "Catalog without sign-in; when off, the catalog and guest checkout are available only after signing in",
-  "Показывать номер версии в подвале личного кабинета": "Show the version number in the client area footer"
+  "Показывать номер версии в подвале личного кабинета": "Show the version number in the client area footer",
+  "Через сколько минут отменять неоплаченный счёт (0 — не отменять автоматически). Оплата, пришедшая после отмены, всё равно зачисляется": "Minutes after which an unpaid invoice is cancelled (0 disables it). Payments arriving after cancellation are still credited"
 }

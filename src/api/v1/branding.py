@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.settings_def import DEFAULT_THEMES, by_key
+from core.settings_def import DEFAULT_THEMES, PAY_TIMEOUT_MIN, by_key
 from dependencies.db import get_db_session
 from dependencies.rbac import require_perm
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
@@ -206,6 +206,10 @@ async def get_branding(
     body["email_required"] = await mngr.get_bool("auth.registration.email_required", default=False)
     body["email_domains"] = await allowed_domains(mngr)
     body["guest_catalog"] = await mngr.get_bool("shop.catalog.guest_access", default=False)
+    # 支付窗口按它显示倒计时，和自动取消未付款账单用同一个时限。
+    body["payment_timeout_min"] = max(
+        await mngr.get_int("orders.payment.timeout_min", PAY_TIMEOUT_MIN) or 0, 0
+    )
     etag = f'W/"{hashlib.md5(json.dumps(body, sort_keys=True).encode()).hexdigest()}"'
 
     if request.headers.get("if-none-match") == etag:

@@ -163,8 +163,15 @@ export function SettingsGeneral() {
 
       <SettingsSection
         title="Заказы"
-        description="Что делать, если выдача услуги упала."
+        description="Срок оплаты счёта и что делать, если выдача услуги упала."
         fields={[
+          {
+            key: "orders.payment.timeout_min",
+            label: "Срок оплаты счёта",
+            kind: "number",
+            suffix: "мин",
+            hint: "Неоплаченный счёт отменяется по истечении срока; 0 — не отменять. Оплата, пришедшая позже, всё равно зачисляется.",
+          },
           {
             key: "orders.delivery.max_attempts",
             label: "Попыток выдачи",

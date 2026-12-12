@@ -2304,7 +2304,6 @@
   "Цифровые ключи": "Digital keys",
   "Часовой пояс": "Time zone",
   "Чт": "Thu",
-  "Что делать, если выдача услуги упала.": "What to do if service delivery fails.",
   "Чувствительные операции": "Sensitive operations",
   "Шаблон Email": "Email template",
   "Шаблон создан": "Template created",
@@ -2588,5 +2587,9 @@
   "Установить": "Set",
   "Задать новый пароль": "Set a new password",
   "Провайдер будет удалён безвозвратно. Если по нему уже были платежи, лучше отправить его в архив.": "The provider will be deleted permanently. If it already has payments, archive it instead.",
-  "Очистить весь кэш?": "Clear the whole cache?"
+  "Очистить весь кэш?": "Clear the whole cache?",
+  "Срок оплаты счёта и что делать, если выдача услуги упала.": "Invoice payment deadline and what to do if service delivery fails.",
+  "Срок оплаты счёта": "Payment deadline",
+  "мин": "min",
+  "Неоплаченный счёт отменяется по истечении срока; 0 — не отменять. Оплата, пришедшая позже, всё равно зачисляется.": "Unpaid invoices are cancelled after this time; 0 disables it. Payments that arrive later are still credited."
 }

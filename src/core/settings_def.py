@@ -43,6 +43,10 @@ class SettingDef:
         return _CASTERS[self.type](raw)
 
 
+# Неоплаченный счёт отменяется через столько минут (0 — не отменять, а после
+# исчерпания перепроверок переводить в wait).
+PAY_TIMEOUT_MIN = 30
+
 DEFAULT_ADMIN_THEME: dict[str, str] = {
     "primary": "#009080",
     "primaryDark": "#0C5E53",
@@ -501,6 +505,15 @@ SETTINGS: tuple[SettingDef, ...] = (
         type="bool",
         group="billing",
         desc="Использовать последние сохранённые курсы из БД при сбое внешнего источника (Fail-Open)",
+    ),
+    SettingDef(
+        "orders.payment.timeout_min",
+        None,
+        type="int",
+        group="orders",
+        default=str(PAY_TIMEOUT_MIN),
+        desc="Через сколько минут отменять неоплаченный счёт (0 — не отменять "
+        "автоматически). Оплата, пришедшая после отмены, всё равно зачисляется",
     ),
     # Заказы: повтор выдачи и компенсация при окончательном провале
     SettingDef(

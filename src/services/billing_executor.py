@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import AppConfig
+from core.settings_def import PAY_TIMEOUT_MIN
 from dependencies.mail import build_mail_svc
 from dependencies.payment import PayMngr
 from dependencies.sec import make_secbox
@@ -174,6 +175,20 @@ class BillingExecutor:
                     await schedule_delivery_retry(session, usvc.id, utc_now())
             return
 
+        timeout = await self._pay_timeout(session)
+        if timeout:
+            # 超时仍未付款就取消：网关查不到订单（跳转模式下用户没打开支付页）
+            # 也一样处理。迟到的付款回调仍会给已取消的账单入账。
+            deadline = payment.created_at + timedelta(minutes=timeout)
+            now = utc_now()
+            if now >= deadline:
+                await mngr.cancel_pending(payment.id, payment.account_id)
+                await self.vk.hdel(self.cfg.BILLING_ATTEMPTS_KEY, str(pay_id))
+            else:
+                nxt = min(now + timedelta(seconds=self.cfg.BILLING_PAY_RECHECK_INTERVAL), deadline)
+                await schedule_payment_recheck(session, pay_id, nxt)
+            return
+
         attempts_n = await self.vk.hincrby(
             self.cfg.BILLING_ATTEMPTS_KEY, str(pay_id), 1
         )
@@ -183,6 +198,13 @@ class BillingExecutor:
         else:
             nxt = utc_now() + timedelta(seconds=self.cfg.BILLING_PAY_RECHECK_INTERVAL)
             await schedule_payment_recheck(session, pay_id, nxt)
+
+    async def _pay_timeout(self, session: AsyncSession) -> int:
+        settings = SystemSettingsMngr(
+            session, self.vk, make_secbox(self.cfg), self.cfg.SETTINGS_CACHE_TTL
+        )
+        minutes = await settings.get_int("orders.payment.timeout_min", PAY_TIMEOUT_MIN)
+        return max(minutes or 0, 0)
 
     # --- повтор проваленной выдачи услуги ----------------------------------
     async def _delivery_limits(self, session: AsyncSession) -> tuple[int, int]:
