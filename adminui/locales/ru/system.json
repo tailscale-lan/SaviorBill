@@ -37,6 +37,7 @@
   "cancellationConfirmation": "Подтверждение отмены",
   "catalogInvalidations": "Инвалидаций каталога:",
   "clearAllCache": "Очистить весь кэш",
+  "clearTheWholeCache": "Очистить весь кэш?",
   "clickToCopyTraceID": "Нажмите для копирования Trace ID: %{arg0}",
   "clientIP": "Клиент (IP)",
   "clientIP2": "IP клиента:",
