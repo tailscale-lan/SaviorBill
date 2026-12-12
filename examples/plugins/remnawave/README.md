@@ -15,9 +15,10 @@
 
 ## 安装
 
-官方 billing 镜像已自带本插件、脚本和一个“100G 6 设备”月付套餐（`examples/bundle.json`），
-启动时自动安装，只需在后台“Lua 脚本 → remnawave_vpn”的脚本设置里填 `panel_url`、`panel_token`，
-再做第 3 步。自己部署代码时按下面全部步骤操作。
+官方 billing 镜像已自带本插件、脚本和个人版、家庭版两个月付套餐（`examples/bundle.json`），
+启动时自动安装，只需在后台“Lua 脚本 → remnawave_vpn”的脚本设置里填 `panel_url`、`panel_token`
+（或在部署的 `.env` 里填 `REMNAWAVE_PANEL_URL`、`REMNAWAVE_PANEL_TOKEN`），启用预置套餐，再做第 3 步。
+脚本清单的 `required_settings` 声明了这两项：没填时脚本显示“待配置”，绑定它的服务不能启用，插件的定时任务跳过。自己部署代码时按下面全部步骤操作。
 
 1. 后台“Lua 脚本”中新建服务脚本：标识 `remnawave_vpn`，类型 service，
    动作 `create`、`renew`、`upgrade`、`reconfigure`、`stop`、`start`、`freeze`、`unfreeze`、`delete`，
@@ -73,8 +74,8 @@
 | `routing_snippet` | （可选）路由配置写入的规则片段名，默认 `Routing Users` |
 | `allow_auto_renew`、`allow_early_renew` | 核心的续费选项 |
 
-例如镜像预置的“100G 6 设备”：月付 39.90 CNY（30 天），
-`{"traffic_gb": 100, "reset_strategy": "MONTH_ROLLING", "device_limit": 6, "internal_squads": [], "external_squad": "", "out_snippet": "Out Users", "routing_snippet": "Routing Users"}`。
+例如镜像预置的家庭版：月付 39.90 CNY（30 天），
+`{"traffic_gb": 200, "reset_strategy": "MONTH_ROLLING", "device_limit": 6, "internal_squads": [], "external_squad": "", "out_snippet": "Out Users", "routing_snippet": "Routing Users"}`。
 
 分组也可以写 UUID，写 UUID 时直接使用、不查面板。写名称时，开通、续费和变更套餐都会按名称到面板上查分组，
 找不到就报错，不会开到别的分组；面板上改了分组名称，这里要跟着改，否则续费会失败。
