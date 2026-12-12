@@ -3,7 +3,7 @@
 // 约定见 SBPersonalAccountClient 的 src/plugins/widgets.ts。
 //
 // * 卡片里显示用量（打开页面时向面板查询，服务端缓存 30 秒）；
-// * “管理服务”菜单里的“规则”：我的节点和匹配条件各一个多行输入框，预置条件一键加入，带联想；
+// * “管理服务”菜单里的“规则”：左边匹配条件（预置条件一键加入，带联想），右边我的节点（按协议分 tab）；
 // * “设备”：登记过的设备和在线 IP。
 
 const BASE = "/plugin/remnawave/me";
@@ -13,13 +13,12 @@ const TEXT = {
   "zh-CN": {
     rules: "规则", devices: "设备", used: "已用 {0}", of: "{0} / {1}", unlimited: "不限流量", online: "最近在线 {0}",
     never: "尚未连接", resetAt: "{0} 重置流量",
-    myNode: "我的节点", myNodeHint: "支持 SOCKS5（HOST:PORT:USER:PASS 等）、ss:// 链接和 WireGuard 配置，只能是公网地址",
-    nodePlaceholder: "粘贴 SOCKS5、ss:// 或 WireGuard 配置", nodeSaved: "已保存：{0}", noNode: "还没有设置节点",
-    cond: "匹配条件", condHint: "一行一个，命中的流量走我的节点，其余流量照常",
+    myNode: "我的节点", nodeProto: "节点协议", badNode: "无法识别节点格式",
+    nodeSaved: "已保存：{0}",
+    cond: "匹配条件", ruleHint: "命中匹配条件的流量走我的节点，其余照常",
     condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24", condCount: "{0} / {1} 条",
-    badLine: "第 {0} 行：{1} 无效", moreBad: "还有 {0} 条无效", quickAdd: "快速添加",
-    needNode: "先填写我的节点，匹配条件才会生效", save: "保存", saving: "保存中…", saved: "已保存", cancel: "取消", confirm: "确定",
-    clearAll: "全部清除", confirmClear: "清除我的节点和全部匹配条件？", cleared: "已清除",
+    badLine: "第 {0} 行：{1} 无效", moreBad: "还有 {0} 条无效", tooMany: "最多 {0} 条",
+    needNode: "填写节点后匹配条件才会生效", save: "保存", saving: "保存中…", saved: "已保存", cancel: "取消", confirm: "确定",
     discard: "有未保存的修改，确定放弃？", discardOk: "放弃修改", close: "关闭", more: "更多",
     status: { none: "未设置", pending: "等待生效", applied: "已生效", error: "有错误" },
     nextApply: "预计 {0} 生效", justNow: "刚刚",
@@ -34,13 +33,13 @@ const TEXT = {
   en: {
     rules: "Rules", devices: "Devices", used: "Used {0}", of: "{0} / {1}", unlimited: "Unlimited traffic", online: "Last online {0}",
     never: "Never connected", resetAt: "Traffic resets {0}",
-    myNode: "My node", myNodeHint: "SOCKS5 (HOST:PORT:USER:PASS etc.), ss:// links and WireGuard configs; public addresses only",
-    nodePlaceholder: "Paste a SOCKS5, ss:// or WireGuard config", nodeSaved: "Saved: {0}", noNode: "No node yet",
-    cond: "Conditions", condHint: "One per line; matching traffic goes through my node, everything else is unchanged",
+    myNode: "My node", nodeProto: "Node protocol", badNode: "Unrecognized node format",
+    nodeSaved: "Saved: {0}",
+    cond: "Conditions", ruleHint: "Traffic matching the conditions goes through my node; the rest is unchanged",
     condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24", condCount: "{0} / {1}",
-    badLine: "Line {0}: {1} is invalid", moreBad: "{0} more invalid", quickAdd: "Quick add",
-    needNode: "Set my node first, otherwise the conditions have no effect", save: "Save", saving: "Saving…", saved: "Saved",
-    cancel: "Cancel", confirm: "OK", clearAll: "Clear all", confirmClear: "Clear my node and all conditions?", cleared: "Cleared",
+    badLine: "Line {0}: {1} is invalid", moreBad: "{0} more invalid", tooMany: "At most {0}",
+    needNode: "Conditions only work once a node is set", save: "Save", saving: "Saving…", saved: "Saved",
+    cancel: "Cancel", confirm: "OK",
     discard: "Discard unsaved changes?", discardOk: "Discard", close: "Close", more: "More",
     status: { none: "Not set", pending: "Pending", applied: "Active", error: "Error" },
     nextApply: "Takes effect around {0}", justNow: "just now",
@@ -56,13 +55,13 @@ const TEXT = {
   ru: {
     rules: "Правила", devices: "Устройства", used: "Использовано {0}", of: "{0} / {1}", unlimited: "Безлимитный трафик",
     online: "Был в сети {0}", never: "Ещё не подключался", resetAt: "Сброс трафика {0}",
-    myNode: "Мой узел", myNodeHint: "SOCKS5 (HOST:PORT:USER:PASS и др.), ссылки ss:// и конфиги WireGuard; только публичные адреса",
-    nodePlaceholder: "Вставьте SOCKS5, ss:// или конфиг WireGuard", nodeSaved: "Сохранено: {0}", noNode: "Узел не задан",
-    cond: "Условия", condHint: "По одному в строке; подходящий трафик идёт через мой узел, остальной — как обычно",
+    myNode: "Мой узел", nodeProto: "Протокол узла", badNode: "Не удалось распознать формат узла",
+    nodeSaved: "Сохранено: {0}",
+    cond: "Условия", ruleHint: "Трафик, подходящий под условия, идёт через мой узел, остальной — как обычно",
     condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24", condCount: "{0} / {1}",
-    badLine: "Строка {0}: {1} — неверно", moreBad: "Ещё неверных: {0}", quickAdd: "Быстро добавить",
-    needNode: "Сначала задайте мой узел, иначе условия не действуют", save: "Сохранить", saving: "Сохранение…", saved: "Сохранено",
-    cancel: "Отмена", confirm: "OK", clearAll: "Очистить всё", confirmClear: "Удалить мой узел и все условия?", cleared: "Очищено",
+    badLine: "Строка {0}: {1} — неверно", moreBad: "Ещё неверных: {0}", tooMany: "Не больше {0}",
+    needNode: "Условия действуют, только когда задан узел", save: "Сохранить", saving: "Сохранение…", saved: "Сохранено",
+    cancel: "Отмена", confirm: "OK",
     discard: "Отменить несохранённые изменения?", discardOk: "Отменить", close: "Закрыть", more: "Ещё",
     status: { none: "Не задано", pending: "Ожидает", applied: "Действует", error: "Ошибка" },
     nextApply: "Вступит в силу около {0}", justNow: "только что",
@@ -76,9 +75,40 @@ const TEXT = {
     refresh: "Обновить", updatedAgo: "Обновлено {0}", loading: "Загрузка…", failed: "Ошибка запроса", added: "Добавлено {0}",
   },
 };
+// 协议 tab 只决定输入框里的示例；服务端按内容识别协议（rules.parse_outbound）。
+const NODE_KINDS = [
+  { kind: "socks", label: "SOCKS5", placeholder: "1.2.3.4:1080\n1.2.3.4:1080:user:pass\n1.2.3.4:1080@user:pass\nuser:pass:1.2.3.4:1080\nuser:pass@1.2.3.4:1080\nsocks5://user:pass@1.2.3.4:1080" },
+  { kind: "shadowsocks", label: "Shadowsocks", placeholder: "ss://YWVzLTI1Ni1nY206cGFzc3dvcmQ@1.2.3.4:8388#my-node" },
+  {
+    kind: "wireguard", label: "WireGuard",
+    placeholder: "[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = …\nEndpoint = 1.2.3.4:51820\nAllowedIPs = 0.0.0.0/0\n\nwireguard://…@1.2.3.4:51820?publickey=…",
+  },
+];
+
+// 与 rules.parse_outbound 的分支一致；认不出时返回 null，保持当前 tab。
+function nodeKind(text) {
+  const low = text.trim().toLowerCase();
+  if (!low) return null;
+  if (low.startsWith("ss://")) return "shadowsocks";
+  if (low.startsWith("wireguard://") || low.startsWith("wg://") || low.includes("[interface]")) return "wireguard";
+  if (/^socks5?h?:\/\//.test(low) || /^[^\s:]+:\d+/.test(low) || /^[^\s@]+@[^\s:]+:\d+/.test(low)) return "socks";
+  return null;
+}
+
 const CSS = `
 .sbrw-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
 .sbrw-dialog{width:100%;max-width:640px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#141417;border:1px solid #27272a;border-radius:16px;color:#e4e4e7;font-size:14px;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.sbrw-dialog.wide{max-width:960px}
+.sbrw-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.sbrw-cols>.sbrw-sec{display:flex;flex-direction:column;min-width:0}
+.sbrw-cols .sbrw-editor>.sbrw-text,.sbrw-cols .sbrw-node{height:240px;min-height:140px}
+.sbrw-cols .sbrw-chips-row,.sbrw-tabs{box-sizing:border-box;min-height:38px}
+.sbrw-tabs{display:flex;gap:2px;padding:3px;margin-bottom:8px;background:#09090b;border:1px solid #27272a;border-radius:10px}
+.sbrw-tab{flex:1;background:transparent;border:0;border-radius:7px;color:#a1a1aa;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px;line-height:1.2;white-space:nowrap}
+.sbrw-tab:hover{color:#e4e4e7}
+.sbrw-tab[aria-selected="true"]{background:#1e1e24;color:#00c7b0;box-shadow:inset 0 0 0 1px #0C5E53}
+.sbrw-tab:focus-visible{outline:2px solid #00c7b0;outline-offset:1px}
+.sbrw-input::placeholder,.sbrw-text::placeholder{color:#52525b;opacity:1}
 .sbrw-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #27272a}
 .sbrw-head h2{margin:0;font-size:17px;font-weight:600}
 .sbrw-body{padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
@@ -138,12 +168,15 @@ sb-remnawave{display:block}
 .sbrw-chip{background:#1e1e24;color:#a1a1aa;border:1px solid #3f3f46;border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px;line-height:1.2}
 .sbrw-chip:hover{border-color:#52525b;color:#e4e4e7}
 .sbrw-chip.on{background:rgba(0,144,128,.16);border-color:#009080;color:#00c7b0}
-.sbrw-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.12);color:#fbbf24;font-size:12.5px}
+.sbrw-text.invalid{border-color:#b91c1c}
+.sbrw-foot .sbrw-state{margin-right:auto}
+.sbrw-lead{margin:0}
+.sbrw-cols .sbrw-between{margin-bottom:8px}
 .sbrw-warn-text{color:#fbbf24;font-size:12px}
-.sbrw-note{margin-top:6px}
 .sbrw-meter{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .sbrw-meter:empty{display:none}
 .sbrw-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);flex-shrink:0}
+@media (max-width:760px){.sbrw-cols{grid-template-columns:minmax(0,1fr)}.sbrw-cols .sbrw-editor>.sbrw-text,.sbrw-cols .sbrw-node{height:160px}}
 @media (max-width:640px){.sbrw-overlay{align-items:flex-end;padding:0}.sbrw-dialog{max-width:none;max-height:92vh;border-radius:16px 16px 0 0;border-bottom:0}.sbrw-overlay.sbrw-top{align-items:center;padding:16px}.sbrw-foot .sbrw-btn{flex:1}}
 `;
 
@@ -285,7 +318,7 @@ function confirmAsk(text, okLabel, danger = true) {
 }
 
 // menu：标题栏“⋯”里的操作 [{ label, danger, onclick }]；canClose：关闭前的检查，返回 false 留在对话框。
-function openDialog(title, { menu = [], canClose } = {}) {
+function openDialog(title, { menu = [], canClose, wide = false } = {}) {
   ensureStyle();
   const body = h("div", { class: "sbrw-body" });
   const foot = h("div", { class: "sbrw-foot" });
@@ -320,7 +353,7 @@ function openDialog(title, { menu = [], canClose } = {}) {
     menuEl = h("div", { class: "sbrw-menu" }, toggle, menuList);
   }
   const closeBtn = h("button", { class: "sbrw-x", type: "button", "aria-label": t.close, onclick: tryClose }, "×");
-  const dialog = h("div", { class: "sbrw-dialog", role: "dialog", "aria-modal": "true", "aria-label": title },
+  const dialog = h("div", { class: wide ? "sbrw-dialog wide" : "sbrw-dialog", role: "dialog", "aria-modal": "true", "aria-label": title },
     h("div", { class: "sbrw-head" }, h("h2", {}, title), h("div", { class: "sbrw-row" }, menuEl, closeBtn)), body, foot);
   const overlay = h("div", { class: "sbrw-overlay" }, dialog);
   overlay.addEventListener("mousedown", (e) => {
@@ -422,6 +455,8 @@ function conditionEditor(initial, opts) {
   const presets = opts.presets || [];
   const listeners = [];
   let serverBad = new Set();
+  // 错误只在点保存后显示，之后随输入实时更新，避免边输入边报错。
+  let shown = false;
   let items = [];
   let active = -1;
 
@@ -442,10 +477,12 @@ function conditionEditor(initial, opts) {
   const setValues = (vals) => {
     area.value = vals.join("\n");
     serverBad = new Set();
+    shown = false;
     render();
   };
   const render = () => {
-    const wrong = bad();
+    const wrong = shown ? bad() : [];
+    area.classList.toggle("invalid", wrong.length > 0);
     fill(issues, wrong.slice(0, 5).map((x) => h("div", {}, fmt(t.badLine, x.line, x.value))),
       wrong.length > 5 ? h("div", {}, fmt(t.moreBad, wrong.length - 5)) : null);
     const n = values().length;
@@ -518,9 +555,15 @@ function conditionEditor(initial, opts) {
     values,
     bad,
     setValues,
+    reveal: () => {
+      shown = true;
+      render();
+    },
     markServerBad: (message) => {
       serverBad = new Set(values().filter((v) => message.includes(v)));
+      shown = true;
       render();
+      return serverBad.size > 0;
     },
     onChange: (fn) => listeners.push(fn),
   };
@@ -543,8 +586,8 @@ function loadOptions() {
 async function openRules(service) {
   let dirty = () => false;
   const dlg = openDialog(t.rules, {
+    wide: true,
     canClose: async () => !dirty() || confirmAsk(t.discard, t.discardOk),
-    menu: [{ label: t.clearAll, danger: true, onclick: () => clearAll() }],
   });
   dlg.body.append(h("div", { class: "sbrw-muted" }, t.loading));
   const path = `${BASE}/subscriptions/${service.id}/rules`;
@@ -559,13 +602,39 @@ async function openRules(service) {
 
   let savedNode = state.outbound_raw || "";
   let savedConds = state.conditions;
-  const node = h("textarea", { class: "sbrw-text", placeholder: t.nodePlaceholder, spellcheck: "false", autocomplete: "off", "aria-label": t.myNode });
+  const node = h("textarea", { class: "sbrw-text sbrw-node", id: "sbrw-node", role: "tabpanel", spellcheck: "false", autocomplete: "off", "aria-label": t.myNode });
   node.value = savedNode;
-  const nodeNote = h("div", { class: "sbrw-muted sbrw-note" });
+  const tabs = NODE_KINDS.map((k) => h("button", {
+    class: "sbrw-tab", type: "button", role: "tab", id: `sbrw-tab-${k.kind}`, "aria-controls": "sbrw-node",
+    onclick: () => { selectKind(k.kind); node.focus(); },
+  }, k.label));
+  const tabList = h("div", { class: "sbrw-tabs", role: "tablist", "aria-label": t.nodeProto }, tabs);
+  const selectKind = (kind) => {
+    NODE_KINDS.forEach((k, i) => {
+      const on = k.kind === kind;
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[i].tabIndex = on ? 0 : -1;
+      if (on) node.placeholder = k.placeholder;
+    });
+  };
+  tabList.addEventListener("keydown", (e) => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : step ? (i + step + tabs.length) % tabs.length : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    selectKind(NODE_KINDS[to].kind);
+    tabs[to].focus();
+  });
+  selectKind(state.outbound?.kind || nodeKind(savedNode) || "socks");
+  const nodeNote = h("span", { class: "sbrw-muted" });
+  const nodeErr = h("div", { class: "sbrw-issues", id: "sbrw-node-err" });
+  node.setAttribute("aria-describedby", nodeErr.id);
+  let checkNode = false;
   const cond = conditionEditor(savedConds, opts);
-  const needNode = h("div", { class: "sbrw-warn", hidden: true }, t.needNode);
   const msg = h("div", { class: "sbrw-err" });
-  const statusLine = h("div", { class: "sbrw-row" });
+  const statusLine = h("div", { class: "sbrw-row sbrw-state" });
   const save = h("button", { class: "sbrw-btn primary", type: "button" }, t.save);
 
   const renderState = () => {
@@ -575,17 +644,39 @@ async function openRules(service) {
       state.status === "error" && state.error ? h("span", { class: "sbrw-err" }, state.error) : null,
     );
     const ob = state.outbound;
-    nodeNote.textContent = ob ? fmt(t.nodeSaved, `${ob.kind} ${ob.host}:${ob.port}`) : t.noNode;
+    nodeNote.textContent = ob ? fmt(t.nodeSaved, `${ob.kind} ${ob.host}:${ob.port}`) : "";
   };
   const changed = () => node.value.trim() !== savedNode.trim() || cond.values().join("\n") !== savedConds.join("\n");
+  const nodeProblem = () => {
+    const text = node.value.trim();
+    if (!text) return cond.values().length ? t.needNode : "";
+    return nodeKind(text) ? "" : t.badNode;
+  };
   const sync = () => {
-    const conds = cond.values();
-    const missingNode = conds.length > 0 && !node.value.trim();
-    needNode.hidden = !missingNode;
-    save.disabled = !changed() || missingNode || cond.bad().length > 0 || conds.length > opts.max_conditions;
+    const problem = checkNode ? nodeProblem() : "";
+    nodeErr.textContent = problem;
+    node.classList.toggle("invalid", Boolean(problem));
+    save.disabled = !changed();
+  };
+  // 保存前在本地先查一遍，有问题就标出来并把焦点放到第一个出错的输入框，不发请求。
+  const validate = () => {
+    checkNode = true;
+    cond.reveal();
+    sync();
+    const n = cond.values().length;
+    msg.textContent = n > opts.max_conditions ? fmt(t.tooMany, opts.max_conditions) : "";
+    if (cond.bad().length || n > opts.max_conditions) cond.area.focus();
+    else if (nodeProblem()) node.focus();
+    else return true;
+    return false;
   };
   dirty = changed;
-  node.addEventListener("input", () => { msg.textContent = ""; sync(); });
+  node.addEventListener("input", () => {
+    const kind = nodeKind(node.value);
+    if (kind) selectKind(kind);
+    msg.textContent = "";
+    sync();
+  });
   cond.onChange(() => { msg.textContent = ""; sync(); });
   renderState();
   sync();
@@ -610,12 +701,14 @@ async function openRules(service) {
     savedNode = state.outbound_raw || "";
     savedConds = state.conditions;
     node.value = savedNode;
+    selectKind(state.outbound?.kind || nodeKind(savedNode) || "socks");
+    checkNode = false;
     cond.setValues(savedConds);
     renderState();
     sync();
   };
 
-  save.addEventListener("click", () => busy(save, async () => {
+  save.addEventListener("click", () => validate() && busy(save, async () => {
     msg.textContent = "";
     const conds = cond.values();
     const text = node.value.trim();
@@ -628,33 +721,22 @@ async function openRules(service) {
       notify(t.saved);
       if (state.status === "pending" && state.immediate) poll();
     } catch (err) {
-      msg.textContent = errText(err);
-      cond.markServerBad(msg.textContent);
+      const text = errText(err);
+      if (!cond.markServerBad(text)) msg.textContent = text;
     }
   }, t.saving).then(sync));
 
-  async function clearAll() {
-    if (!(await confirmAsk(t.confirmClear, t.clearAll))) return;
-    msg.textContent = "";
-    try {
-      applySaved(await ctx.api.delete(path));
-      notify(t.cleared);
-    } catch (err) {
-      msg.textContent = errText(err);
-    }
-  }
-
   fill(dlg.body,
-    statusLine,
-    h("div", { class: "sbrw-sec" }, h("h3", {}, t.myNode), h("p", { class: "sbrw-hint" }, t.myNodeHint), node, nodeNote),
-    h("div", { class: "sbrw-sec" },
-      h("div", { class: "sbrw-between" }, h("h3", {}, t.cond), cond.counter),
-      h("p", { class: "sbrw-hint" }, t.condHint),
-      cond.chips ? h("div", { class: "sbrw-quick" }, h("span", { class: "sbrw-muted" }, t.quickAdd), cond.chips) : null,
-      cond.editor, cond.issues, needNode),
+    h("p", { class: "sbrw-muted sbrw-lead" }, t.ruleHint),
+    h("div", { class: "sbrw-cols" },
+      h("div", { class: "sbrw-sec" },
+        h("div", { class: "sbrw-between" }, h("h3", {}, t.cond), cond.counter),
+        h("div", { class: "sbrw-quick sbrw-chips-row" }, cond.chips),
+        cond.editor, cond.issues),
+      h("div", { class: "sbrw-sec" }, h("div", { class: "sbrw-between" }, h("h3", {}, t.myNode), nodeNote), tabList, node, nodeErr)),
     msg,
   );
-  dlg.foot.append(h("button", { class: "sbrw-btn", type: "button", onclick: dlg.tryClose }, t.cancel), save);
+  dlg.foot.append(statusLine, h("button", { class: "sbrw-btn", type: "button", onclick: dlg.tryClose }, t.cancel), save);
 }
 
 // --- “设备”对话框 ------------------------------------------------------------
