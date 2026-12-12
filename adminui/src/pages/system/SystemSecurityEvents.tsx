@@ -9,6 +9,7 @@ import {
   Copy,
   Lock,
   RefreshCw,
+  ScrollText,
   Search,
   ShieldAlert,
   Unlock,
@@ -17,6 +18,7 @@ import {
 import { api } from "@/api/api.ts"
 import { useAuth } from "@/hooks/use-auth"
 import { toastError, toastSuccess } from "@/lib/toast"
+import { TraceLog } from "@/components/system/TraceLog"
 import { Badge } from "@/components/shadsnui/badge"
 import { Button } from "@/components/shadsnui/button"
 import { Input } from "@/components/shadsnui/input"
@@ -152,6 +154,8 @@ export function SystemSecurityEvents() {
     },
     onError: () => toastError(tr("system:failedToUnblockTheIP")),
   })
+
+  const [traceId, setTraceId] = useState<string | null>(null)
 
   const copyTraceId = (traceId: string) => {
     navigator.clipboard.writeText(traceId)
@@ -343,6 +347,16 @@ export function SystemSecurityEvents() {
                         )}
                       </TableCell>
                       <TableCell className="text-right">
+                        {tid && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-xs"
+                            title={tr("system:requestLog2")}
+                            onClick={() => setTraceId(tid)}
+                          >
+                            <ScrollText className="size-3 mr-1" />{tr("common:log")}</Button>
+                        )}
                         {canManage && ev.action !== "ip_banned" && (
                           <Button
                             size="sm"
@@ -437,6 +451,16 @@ export function SystemSecurityEvents() {
       </Tabs>
 
       {/* Модалка ручной блокировки IP */}
+      <Dialog open={Boolean(traceId)} onOpenChange={(open) => !open && setTraceId(null)}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{tr("system:requestLog2")}</DialogTitle>
+            <DialogDescription className="font-mono text-xs">{traceId}</DialogDescription>
+          </DialogHeader>
+          {traceId && <TraceLog traceId={traceId} />}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isBanDialogOpen} onOpenChange={setIsBanDialogOpen}>
         <DialogContent>
           <DialogHeader>

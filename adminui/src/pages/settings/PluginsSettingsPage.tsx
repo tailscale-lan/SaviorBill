@@ -30,7 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/shadsnui/dialog"
-import { DeclarativeForm } from "@/components/common/forms/DeclarativeForm"
+import { DeclarativeForm, FormModeToggle, type FormMode } from "@/components/common/forms/DeclarativeForm"
+import { PluginJobsCard } from "@/components/plugins/PluginJobsCard"
 import { api } from "@/api/api"
 import { getErrorDetail } from "@/lib/api-error"
 import { toast } from "sonner"
@@ -247,7 +248,10 @@ export function PluginsSettingsPage() {
           {/* Панель настроек плагина справа */}
           <div className="lg:col-span-7">
             {activePlugin && activePlugin.has_settings ? (
-              <PluginSettingsFormCard key={activePlugin.slug} slug={activePlugin.slug} name={activePlugin.name} />
+              <div className="space-y-4">
+                <PluginSettingsFormCard key={activePlugin.slug} slug={activePlugin.slug} name={activePlugin.name} />
+                {activePlugin.status === "active" && <PluginJobsCard key={`jobs-${activePlugin.slug}`} slug={activePlugin.slug} />}
+              </div>
             ) : (
               <Card className="border-border/60 bg-card/30 border-dashed">
                 <CardContent className="py-16 text-center text-xs text-muted-foreground space-y-2">
@@ -303,6 +307,7 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
 
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const [isDirty, setIsDirty] = useState(false)
+  const [formMode, setFormMode] = useState<FormMode>("visual")
 
   const saveMutation = useMutation({
     mutationFn: async (updated: Record<string, unknown>) => {
@@ -335,11 +340,14 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
   return (
     <Card className="border-border/60 bg-card/60">
       <CardHeader className="pb-4">
-        <CardTitle className="text-base flex items-center justify-between">
-          <span>{schema?.title || <>{tr("settings:settings")} {name}</>}</span>
-          <Badge variant="outline" className="font-mono text-xs">
-            {slug}
-          </Badge>
+        <CardTitle className="text-base flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            {schema?.title || <>{tr("settings:settings")} {name}</>}
+            <Badge variant="outline" className="font-mono text-xs">
+              {slug}
+            </Badge>
+          </span>
+          <FormModeToggle mode={formMode} onChange={setFormMode} />
         </CardTitle>
         {schema?.description && (
           <CardDescription className="text-xs">{schema.description}</CardDescription>
@@ -347,6 +355,9 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
       </CardHeader>
       <CardContent className="space-y-6">
         <DeclarativeForm
+          bare
+          mode={formMode}
+          onModeChange={setFormMode}
           schema={schema}
           value={currentValues}
           onChange={(newVal) => {
