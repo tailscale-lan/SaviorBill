@@ -59,6 +59,10 @@ ENV HOME=/home/app
 
 EXPOSE 8000
 
+# 镜像自带的插件和 Lua 脚本，启动时安装到 data/（见 bootstrap/bundle.py）。
+COPY examples/ /app/examples/
+ENV BUNDLE_FILE=/app/examples/bundle.json
+
 COPY src/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 ENTRYPOINT ["/app/entrypoint.sh"]

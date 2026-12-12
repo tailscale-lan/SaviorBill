@@ -68,8 +68,9 @@ class AppConfig(BaseSettings):
     # 首次启动时写入设置（之后以后台设置为准）。
     BILLING_CURRENCY: str | None = Field(default=None)
     DISPLAY_TIMEZONE: str | None = Field(default=None)
-    # 注册时邮箱必填；允许的邮箱后缀（逗号分隔，空为不限制）。
+    # 注册时邮箱必填（首次启动写入设置）。
     AUTH_REGISTRATION_EMAIL_REQUIRED: bool | None = Field(default=None)
+    # 允许的邮箱后缀（逗号分隔，空为不限制），只在环境变量里配置，后台不可改。
     AUTH_EMAIL_DOMAINS_ALLOWED: str | None = Field(default=None)
     # 被邀请人验证邮箱后才返佣。
     REFERRAL_REQUIRE_VERIFIED: bool | None = Field(default=None)
@@ -189,6 +190,8 @@ class AppConfig(BaseSettings):
     # Fail-closed миграции плагинов: TTL lock'а и максимум ожидания чужого lock'а.
     PLUGIN_MIGRATION_LOCK_TTL_SEC: int = Field(default=900, ge=60, le=86400)
     PLUGIN_MIGRATION_WAIT_SEC: int = Field(default=120, ge=30, le=3600)
+    # 镜像自带插件和脚本的清单（见 bootstrap/bundle.py）；不设置则不安装。
+    BUNDLE_FILE: str | None = Field(default=None)
 
     # LuaWorker (шина Redis Streams)
     LUA_TASK_STREAM: str = Field(default="lua:tasks")
