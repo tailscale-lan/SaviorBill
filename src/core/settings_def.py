@@ -254,12 +254,6 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Email обязателен при регистрации; логин подбирается по email и пользователю не показывается",
     ),
     SettingDef(
-        "auth.email_domains.allowed",
-        "AUTH_EMAIL_DOMAINS_ALLOWED",
-        group="auth",
-        desc="Разрешённые домены email через запятую, в порядке показа в форме (пусто — любые)",
-    ),
-    SettingDef(
         "auth.verify.send_on_register",
         None,
         type="bool",
@@ -433,7 +427,7 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Как часто billing сам прогоняет очистку осиротевших медиа "
         "(тот же orphans(), что и ручной POST /admin/media/cleanup)",
     ),
-    # 日期显示时区；为空时使用前端配置的默认时区。
+    # 日期显示时区；为空时前端使用浏览器所在时区。
     SettingDef(
         "display.timezone",
         "DISPLAY_TIMEZONE",

@@ -51,6 +51,7 @@
   "failedToDeleteTheMedia": "媒体删除失败",
   "failedToRenameTheFile": "文件重命名失败",
   "file": "文件",
+  "file2": "个文件",
   "fileAddedToTheService": "文件“%{arg0}”已添加到商品",
   "fileIsReady": "文件“%{arg0}”已就绪",
   "fileName": "文件名",

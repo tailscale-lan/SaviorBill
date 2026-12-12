@@ -1,3 +1,4 @@
+import { useAccountLocale } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -7,6 +8,7 @@ import { hasPerm, type PermNode } from "@/api/rbac.ts"
 import { getErrorCode, getErrorDetail, getErrorStatus } from "@/lib/api-error.ts"
 
 export interface AdminMe {
+  locale?: string | null
   id: number
   login: string
   email: string | null
@@ -28,6 +30,10 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+async function saveLocale(locale: string) {
+  await api.patch("/v1/user/me", { locale })
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t: tr } = useTranslation()
@@ -53,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
     staleTime: 60_000,
   })
+
+  useAccountLocale(meQuery.data?.id, meQuery.data?.locale, saveLocale)
 
   useEffect(() => {
     const onUnavailable = (e: Event) => {

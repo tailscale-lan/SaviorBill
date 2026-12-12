@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from schemas.localization import NodeTranslations
+from schemas.localization import LocalizedContent, NodeTranslations
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from enums import PriceType
@@ -26,6 +26,7 @@ _CLIENT_MANIFEST_KEYS = (
     "client_view_form",
     "service_view",
     "view_trigger_label",
+    "i18n",
     "hide_key",
     "custom_actions",
 )
@@ -84,6 +85,11 @@ class TierPlan(BaseModel):
 
     code: str = Field(min_length=1, max_length=64, description="Unique plan code")
     title: str = Field(min_length=1, max_length=128, description="Plan title")
+    i18n: NodeTranslations | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Translations of the plan title",
+    )
     price: Decimal = Field(ge=0, description="Price for this plan")
     duration_seconds: int | None = Field(default=None, ge=1, description="Duration in seconds (null = no expiry / service duration)")
     group: str | None = Field(default=None, max_length=64, description="Optional category or group name")
@@ -163,7 +169,7 @@ def _check_delivery(v: str) -> str:
     return v
 
 
-class Service(BaseModel):
+class Service(LocalizedContent):
     """Service in public catalog."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -214,6 +220,7 @@ class Service(BaseModel):
             id=m.id,
             slug=m.slug,
             name=m.name,
+            translations=getattr(m, "translations", None) or {},
             description=m.description,
             catalog_id=m.catalog_id,
             price=m.price,
@@ -263,6 +270,7 @@ class ServiceAdmin(Service):
             id=m.id,
             slug=m.slug,
             name=m.name,
+            translations=getattr(m, "translations", None) or {},
             description=m.description,
             catalog_id=m.catalog_id,
             price=m.price,
@@ -309,7 +317,7 @@ def _validate_service_settings(settings: dict) -> dict:
     return out
 
 
-class ServiceCreate(BaseModel):
+class ServiceCreate(LocalizedContent):
     """Create service."""
 
     slug: str = Field(min_length=2, max_length=64, description="Unique storefront slug")
@@ -356,7 +364,7 @@ class ServiceCreate(BaseModel):
         return self
 
 
-class ServicePatch(BaseModel):
+class ServicePatch(LocalizedContent):
     """Update service."""
 
     slug: str | None = Field(

@@ -51,6 +51,7 @@
   "failedToDeleteTheMedia": "Failed to delete the media",
   "failedToRenameTheFile": "Failed to rename the file",
   "file": "File",
+  "file2": "file",
   "fileAddedToTheService": "File \"%{arg0}\" added to the service",
   "fileIsReady": "File \"%{arg0}\" is ready",
   "fileName": "File name",

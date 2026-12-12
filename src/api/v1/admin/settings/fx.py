@@ -16,6 +16,7 @@ from dependencies.db import get_db_session
 from dependencies.rbac import require_perm
 from dependencies.sec import get_secbox
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
+from i18n.catalog import default_locale, request_language, translate
 from lua.bus import LuaBus
 from lua.deps import get_lua_bus_configured
 from models.fx_sources import FxSourcesModel
@@ -25,6 +26,11 @@ from services.fx import DEFAULT_CURRENCY, FxRates
 from services.fx_providers import PROVIDERS, by_key
 
 router = APIRouter()
+
+
+def _tr(text: str) -> str:
+    """成功响应不经过错误翻译中间件，展示给后台的文字在这里按请求语言翻译。"""
+    return translate(text, request_language.get() or default_locale())
 
 #: Сколько курсов показывать в ответе проверки — выборка для UI.
 _PREVIEW_LIMIT = 24
@@ -180,7 +186,7 @@ async def get_currency_status(
         return CurrencyStatusOut(
             currency=curr,
             can_change=False,
-            reason=(
+            reason=_tr(
                 f"У пользователей на балансе есть средства ({count} акк., "
                 f"баланс: {sum_bal}, бонусы: {sum_bon}). "
                 "Смена валюты заблокирована, пока все балансы не будут обнулены."
@@ -209,11 +215,11 @@ async def list_fx_providers() -> list[FxProviderOut]:
     return [
         FxProviderOut(
             key=p.key,
-            title=p.title,
+            title=_tr(p.title),
             needs_key=p.needs_key,
             signup_url=p.signup_url,
             fixed_base=p.fixed_base,
-            note=p.note,
+            note=_tr(p.note) if p.note else p.note,
         )
         for p in PROVIDERS
     ]

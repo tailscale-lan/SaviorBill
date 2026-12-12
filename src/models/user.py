@@ -63,6 +63,7 @@ class UserModel(Base):
         nullable=False,
     )
 
+    locale: Mapped[str | None] = mapped_column(String(35), nullable=True)
     login: Mapped[str] = mapped_column(
         String(64), unique=True, index=True, nullable=False
     )
