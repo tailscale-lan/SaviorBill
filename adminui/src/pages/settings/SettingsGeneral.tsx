@@ -45,6 +45,12 @@ export function SettingsGeneral() {
             hint: tr("settings:usersCanSkipItAndVerifyLaterIn"),
           },
           {
+            key: "plugins.guards.fail_closed",
+            label: tr("settings:denyWhenAPluginCheckFails"),
+            kind: "switch",
+            hint: tr("settings:whenAnAntiAbusePluginFailsOrDoes"),
+          },
+          {
             key: "auth.2fa.required_for_admin",
             label: tr("settings:mandatory2FAForAdmins"),
             kind: "switch",

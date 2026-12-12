@@ -36,5 +36,10 @@
   "failedToRetryDelivery": "重新开通失败",
   "retryDelivery": "重新开通",
   "checkCreation": "检查开通结果",
-  "orderCreatedDeliveryQueued": "订单已创建，正在开通"
+  "orderCreatedDeliveryQueued": "订单已创建，正在开通",
+  "actionDone": "操作已完成",
+  "actionFailed": "操作失败",
+  "retryScheduled": "已安排重新开通",
+  "retryFailed": "重新开通失败",
+  "checkProvisioning": "检查开通状态"
 }

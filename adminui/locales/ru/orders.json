@@ -36,5 +36,10 @@
   "failedToRetryDelivery": "Не удалось повторить выдачу",
   "retryDelivery": "Повторить выдачу",
   "checkCreation": "Проверить создание",
-  "orderCreatedDeliveryQueued": "Заказ создан, выдача поставлена в очередь"
+  "orderCreatedDeliveryQueued": "Заказ создан, выдача поставлена в очередь",
+  "actionDone": "Действие выполнено",
+  "actionFailed": "Не удалось выполнить действие",
+  "retryScheduled": "Повтор выдачи запланирован",
+  "retryFailed": "Не удалось повторить выдачу",
+  "checkProvisioning": "Проверить создание"
 }

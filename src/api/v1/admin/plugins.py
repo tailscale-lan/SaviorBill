@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from dependencies.rbac import require_any_perm, require_perm
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
+from i18n.plugin import localize_plugin
 from plugins.migrator import SLUG_PATTERN
 
 logger = logging.getLogger("saviorbill.admin.plugins")
@@ -19,6 +20,14 @@ router = APIRouter()
 
 class PluginSettingsPatchRequest(BaseModel):
     settings: dict[str, Any]
+
+
+def _secret_keys(request: Request, slug: str) -> set[str]:
+    """``settings_schema`` 里 ``type: password`` 的字段：加密保存，接口不返回明文。"""
+    mngr = getattr(request.app.state, "plugin_mngr", None)
+    manifest = mngr.manifests.get(slug) if mngr else None
+    fields = ((manifest.settings_schema if manifest else None) or {}).get("fields") or []
+    return {f["key"] for f in fields if isinstance(f, dict) and f.get("type") == "password" and f.get("key")}
 
 
 @router.get(
@@ -31,7 +40,7 @@ async def list_plugins(request: Request) -> list[dict[str, Any]]:
     mngr = getattr(request.app.state, "plugin_mngr", None)
     if not mngr:
         return []
-    return await mngr.list_plugins()
+    return [localize_plugin(plugin) for plugin in await mngr.list_plugins()]
 
 
 @router.get(
@@ -54,21 +63,24 @@ async def get_plugin_settings(
     # Читаем все существующие настройки с префиксом plugin.{slug}.*
     prefix = f"plugin.{slug}."
     group_settings = await sm.get_group("plugin")
+    secret = _secret_keys(request, slug)
     values: dict[str, Any] = {}
     for k, v in group_settings.items():
         if k.startswith(prefix):
             sub_key = k[len(prefix):]
+            if sub_key in secret:
+                continue
             try:
                 values[sub_key] = json.loads(v)
             except Exception:
                 values[sub_key] = v
 
-    return {
+    return localize_plugin({
         "slug": slug,
         "name": manifest.name if manifest else slug,
         "settings_schema": manifest.settings_schema if manifest else None,
         "values": values,
-    }
+    })
 
 
 @router.patch(
@@ -79,16 +91,21 @@ async def get_plugin_settings(
 async def update_plugin_settings(
     slug: str,
     payload: PluginSettingsPatchRequest,
+    request: Request,
     sm: SystemSettingsMngr = Depends(get_settings_mngr),
 ) -> dict[str, Any]:
     """Сохранить значения параметров плагина в системные настройки."""
     if not SLUG_PATTERN.match(slug):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Invalid plugin slug")
 
+    secret = _secret_keys(request, slug)
     for k, v in payload.settings.items():
+        # 密码字段留空表示不修改：表单里拿不到当前值。
+        if k in secret and v in (None, ""):
+            continue
         full_key = f"plugin.{slug}.{k}"
         str_val = json.dumps(v) if not isinstance(v, str) else v
-        await sm.set(full_key, str_val)
+        await sm.set(full_key, str_val, is_secret=True if k in secret else None)
 
     await sm.s.commit()
     logger.info("Updated %d settings for plugin '%s'", len(payload.settings), slug)
