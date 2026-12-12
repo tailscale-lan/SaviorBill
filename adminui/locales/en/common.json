@@ -184,6 +184,7 @@
   "loadingCatalogs": "Loading catalogs…",
   "loadingProviders": "Loading providers…",
   "loadingScripts": "Loading scripts…",
+  "log": "Log",
   "login": "Login",
   "lua": "Lua",
   "luaScript": "Lua script",

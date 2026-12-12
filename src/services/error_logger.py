@@ -36,6 +36,17 @@ _SENSITIVE_QUERY_MARKERS = frozenset(
 )
 
 
+def is_sensitive_param(raw_key: str) -> bool:
+    """Whether a parameter name looks like a credential (token, signature, key...)."""
+    key = unquote_plus(raw_key).strip().lower()
+    compact = re.sub(r"[^a-z0-9]+", "", key)
+    return (
+        compact in _SENSITIVE_QUERY_KEYS
+        or any(marker in compact for marker in _SENSITIVE_QUERY_MARKERS)
+        or any(compact.endswith(marker) for marker in _SENSITIVE_QUERY_KEYS)
+    )
+
+
 def redact_query_params(query_params: str) -> str:
     """Mask credentials in a raw query string without re-encoding safe values."""
     if not query_params:
@@ -44,15 +55,7 @@ def redact_query_params(query_params: str) -> str:
     redacted: list[str] = []
     for segment in query_params.split("&"):
         raw_key, separator, _ = segment.partition("=")
-        key = unquote_plus(raw_key).strip().lower()
-        normalized = re.sub(r"[^a-z0-9]+", "_", key).strip("_")
-        compact = normalized.replace("_", "")
-        sensitive = (
-            compact in _SENSITIVE_QUERY_KEYS
-            or any(marker in compact for marker in _SENSITIVE_QUERY_MARKERS)
-            or any(compact.endswith(marker) for marker in _SENSITIVE_QUERY_KEYS)
-        )
-        if sensitive and separator:
+        if separator and is_sensitive_param(raw_key):
             segment = f"{raw_key}=***"
         redacted.append(segment)
     return "&".join(redacted)

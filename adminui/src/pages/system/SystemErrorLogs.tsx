@@ -20,6 +20,7 @@ import {
 
 import { api } from "@/api/api.ts"
 import { toastSuccess } from "@/lib/toast"
+import { TraceLog } from "@/components/system/TraceLog"
 import { Badge } from "@/components/shadsnui/badge"
 import { Button } from "@/components/shadsnui/button"
 import { Input } from "@/components/shadsnui/input"
@@ -489,6 +490,13 @@ export function SystemErrorLogs() {
                   {modalEntry.error_detail}
                 </pre>
               </div>
+
+              {(modalEntry.trace_id || modalEntry.ray_id) && (
+                <div className="space-y-1.5">
+                  <span className="text-muted-foreground font-medium">{tr("system:requestLog")}</span>
+                  <TraceLog traceId={modalEntry.trace_id || modalEntry.ray_id || ""} />
+                </div>
+              )}
             </div>
           </DialogContent>
         )}
