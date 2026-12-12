@@ -16,12 +16,12 @@ const TEXT = {
     myNode: "我的节点", nodeProto: "节点协议", badNode: "无法识别节点格式",
     nodeSaved: "已保存：{0}",
     cond: "匹配条件", ruleHint: "命中匹配条件的流量走我的节点，其余照常",
-    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24",
+    condPlaceholder: "google.com\ngeosite:netflix\n8.8.8.8\n1.2.3.0/24\n0.0.0.0/0",
     badLine: "第 {0} 行：{1} 无效", moreBad: "还有 {0} 条无效", tooMany: "最多 {0} 条",
     needNode: "填写节点后匹配条件才会生效", save: "保存", saving: "保存中…", saved: "已保存", cancel: "取消", confirm: "确定",
     discard: "有未保存的修改，确定放弃？", discardOk: "放弃修改", close: "关闭", more: "更多",
     status: { none: "未设置", pending: "等待生效", applied: "已生效", error: "有错误" },
-    nextApply: "预计 {0} 生效", justNow: "刚刚",
+    applyIn: "{0} 后生效", applySoon: "即将生效", minutes: "{0} 分钟", hours: "{0} 小时", hoursMinutes: "{0} 小时 {1} 分钟", justNow: "刚刚",
     unlink: "移除", regDevices: "登记的设备", regHint: "导入过订阅的客户端。移除只释放名额、不会断开它，它下次更新订阅时会重新登记；要让设备彻底不能用，请用「重置订阅」",
     devUsed: "已登记 {0} / {1} 台", devCount: "已登记 {0} 台", devFull: "已满，新设备拉取订阅会被拒绝，先移除不用的设备",
     noDevices: "还没有设备导入订阅", removeAll: "移除全部设备",
@@ -36,13 +36,13 @@ const TEXT = {
     myNode: "My node", nodeProto: "Node protocol", badNode: "Unrecognized node format",
     nodeSaved: "Saved: {0}",
     cond: "Conditions", ruleHint: "Traffic matching the conditions goes through my node; the rest is unchanged",
-    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24",
+    condPlaceholder: "google.com\ngeosite:netflix\n8.8.8.8\n1.2.3.0/24\n0.0.0.0/0",
     badLine: "Line {0}: {1} is invalid", moreBad: "{0} more invalid", tooMany: "At most {0}",
     needNode: "Conditions only work once a node is set", save: "Save", saving: "Saving…", saved: "Saved",
     cancel: "Cancel", confirm: "OK",
     discard: "Discard unsaved changes?", discardOk: "Discard", close: "Close", more: "More",
     status: { none: "Not set", pending: "Pending", applied: "Active", error: "Error" },
-    nextApply: "Takes effect around {0}", justNow: "just now",
+    applyIn: "Takes effect in {0}", applySoon: "Taking effect…", minutes: "{0} min", hours: "{0} h", hoursMinutes: "{0} h {1} min", justNow: "just now",
     unlink: "Remove", regDevices: "Registered devices", regHint: "Clients that imported the subscription. Removing only frees the slot and does not disconnect it; it registers again on its next subscription update. Use “Reset subscription” to cut a device off",
     devUsed: "{0} of {1} devices registered", devCount: "{0} devices registered", devFull: "Full: new devices are refused the subscription; remove an unused one first",
     noDevices: "No device has imported the subscription yet", removeAll: "Remove all devices",
@@ -58,13 +58,13 @@ const TEXT = {
     myNode: "Мой узел", nodeProto: "Протокол узла", badNode: "Не удалось распознать формат узла",
     nodeSaved: "Сохранено: {0}",
     cond: "Условия", ruleHint: "Трафик, подходящий под условия, идёт через мой узел, остальной — как обычно",
-    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24",
+    condPlaceholder: "google.com\ngeosite:netflix\n8.8.8.8\n1.2.3.0/24\n0.0.0.0/0",
     badLine: "Строка {0}: {1} — неверно", moreBad: "Ещё неверных: {0}", tooMany: "Не больше {0}",
     needNode: "Условия действуют, только когда задан узел", save: "Сохранить", saving: "Сохранение…", saved: "Сохранено",
     cancel: "Отмена", confirm: "OK",
     discard: "Отменить несохранённые изменения?", discardOk: "Отменить", close: "Закрыть", more: "Ещё",
     status: { none: "Не задано", pending: "Ожидает", applied: "Действует", error: "Ошибка" },
-    nextApply: "Вступит в силу около {0}", justNow: "только что",
+    applyIn: "Вступит в силу через {0}", applySoon: "Вступает в силу…", minutes: "{0} мин", hours: "{0} ч", hoursMinutes: "{0} ч {1} мин", justNow: "только что",
     unlink: "Удалить", regDevices: "Зарегистрированные устройства", regHint: "Клиенты, импортировавшие подписку. Удаление только освобождает место и не отключает устройство: оно зарегистрируется снова при следующем обновлении подписки. Чтобы отключить устройство, используйте «Сбросить подписку»",
     devUsed: "Зарегистрировано {0} из {1}", devCount: "Зарегистрировано: {0}", devFull: "Лимит исчерпан: новым устройствам подписка не выдаётся, удалите ненужное",
     noDevices: "Подписку ещё не импортировали", removeAll: "Удалить все устройства",
@@ -170,6 +170,7 @@ sb-remnawave{display:block}
 .sbrw-text.invalid{border-color:#b91c1c}
 .sbrw-foot .sbrw-state{margin-right:auto}
 .sbrw-lead{margin:0}
+.sbrw-tnum{font-variant-numeric:tabular-nums}
 .sbrw-cols .sbrw-between{margin-bottom:8px}
 .sbrw-warn-text{color:#fbbf24;font-size:12px}
 .sbrw-meter{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -197,6 +198,15 @@ function ensureStyle() {
   style.id = "sbrw-style";
   style.textContent = CSS;
   document.head.append(style);
+}
+
+// 剩余毫秒 -> “N 分钟”（向上取整），一小时以上 “N 小时 M 分钟”。
+function fmtLeft(ms) {
+  const total = Math.ceil(ms / 60000);
+  const hh = Math.floor(total / 60);
+  const mm = total % 60;
+  if (!hh) return fmt(t.minutes, mm);
+  return mm ? fmt(t.hoursMinutes, hh, mm) : fmt(t.hours, hh);
 }
 
 function h(tag, attrs = {}, ...children) {
@@ -631,10 +641,32 @@ async function openRules(service) {
   const statusLine = h("div", { class: "sbrw-row sbrw-state" });
   const save = h("button", { class: "sbrw-btn primary", type: "button" }, t.save);
 
+  // 等待生效时按 next_apply_at 每秒倒数；到点后轮询一次状态。
+  const countdown = h("span", { class: "sbrw-muted sbrw-tnum" });
+  let ticker = null;
+  let polling = false;
+  const tick = () => {
+    const left = state.status === "pending" && state.next_apply_at ? Date.parse(state.next_apply_at) - Date.now() : NaN;
+    if (!dlg.isOpen() || Number.isNaN(left)) {
+      clearInterval(ticker);
+      ticker = null;
+      return;
+    }
+    if (left > 0) {
+      countdown.textContent = fmt(t.applyIn, fmtLeft(left));
+      return;
+    }
+    countdown.textContent = t.applySoon;
+    clearInterval(ticker);
+    ticker = null;
+    poll();
+  };
   const renderState = () => {
+    if (!ticker) ticker = setInterval(tick, 1000);
+    tick();
     fill(statusLine,
       h("span", { class: `sbrw-badge ${state.status}` }, t.status[state.status] || state.status),
-      state.status === "pending" && state.next_apply_at ? h("span", { class: "sbrw-muted" }, fmt(t.nextApply, fmtDate(state.next_apply_at))) : null,
+      state.status === "pending" && state.next_apply_at ? countdown : null,
       state.status === "error" && state.error ? h("span", { class: "sbrw-err" }, state.error) : null,
     );
     const ob = state.outbound;
@@ -676,20 +708,25 @@ async function openRules(service) {
   sync();
 
   // 立即生效时写入只要几秒：保存后轮询状态，最多 30 秒。
-  const poll = async () => {
+  async function poll() {
+    if (polling) return;
+    polling = true;
     const deadline = Date.now() + 30000;
-    while (dlg.isOpen() && state.status === "pending" && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 3000));
-      try {
+    try {
+      while (dlg.isOpen() && state.status === "pending" && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 3000));
         const fresh = await ctx.api.get(path);
         if (fresh.updated_at !== state.updated_at) return;
         state = fresh;
         renderState();
-      } catch {
-        return;
       }
+    } catch {
+      // 轮询只是提前刷新状态，失败时保持当前显示。
+    } finally {
+      polling = false;
     }
-  };
+  }
+
   const applySaved = (next) => {
     state = next;
     savedNode = state.outbound_raw || "";
