@@ -22,6 +22,8 @@ htmlcov
 # Рантайм-данные и примеры не нужны в образе billing.
 data
 examples
+# 镜像自带的插件和脚本（examples/bundle.json），插件单元测试也要用。
+!examples/bundle.json
 !examples/plugins/antiabuse
 !examples/plugins/epay
 !examples/plugins/remnawave
