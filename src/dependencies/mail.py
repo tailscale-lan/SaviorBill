@@ -77,7 +77,7 @@ async def build_mail_svc(
                     script_version=script_version,
                     sender=sender,
                     from_name=from_name,
-                )
+                ), session=sess,
             )
 
     grp = await settings.get_group("smtp.")
@@ -123,7 +123,7 @@ async def build_mail_svc(
             from_name=from_name,
             encryption=encryption,
             timeout=timeout,
-        )
+        ), session=session,
     )
 
 

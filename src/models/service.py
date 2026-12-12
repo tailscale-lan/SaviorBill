@@ -47,6 +47,9 @@ class ServiceModel(Base):
     """Услуга-объект каталога (эталон)."""
 
     __tablename__ = "services"
+    translations: Mapped[dict] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False
+    )
     __table_args__ = (
         Index("ix_trgm_services_name", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}),
     )

@@ -6,7 +6,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from schemas.localization import NodeTranslations
+from schemas.localization import ManifestTranslations, NodeTranslations
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 
@@ -148,6 +148,8 @@ class CustomActionVerify(StrEnum):
 class CustomActionDef(BaseModel):
     """Декларативное описание кастомного действия управления услугой."""
 
+    i18n: NodeTranslations | None = Field(default=None, exclude_if=lambda value: value is None)
+
     key: str = Field(
         min_length=8,
         max_length=38,
@@ -212,6 +214,11 @@ class ScriptManifest(BaseModel):
         default=None,
         max_length=128,
         description="Текст кнопки открытия формы просмотра услуги в профиле",
+    )
+    i18n: ManifestTranslations | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Translations of top-level manifest fields (view_trigger_label)",
     )
     hide_key: bool | None = Field(
         default=None,
