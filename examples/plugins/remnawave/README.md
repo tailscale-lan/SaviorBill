@@ -7,7 +7,7 @@
 | 服务脚本 | `examples/lua/services/remnawave_vpn.lua` | 开通、续费、升级、停止 / 冻结 / 恢复、删除，以及“重置订阅”（换掉凭据，同时清空登记设备、断开在线连接） |
 | 插件 | `examples/plugins/remnawave/` | 用户的“规则”和“设备”、面板检查与告警、封禁账户的订阅禁用 |
 
-每个订单对应面板上的一个用户，用户名为 `sb_<订单号>`。订阅链接由面板生成，写在订单的
+每个订单对应面板上的一个用户，用户名为 `S<订单号>`（前缀可在脚本设置 `username_prefix` 里改，只影响之后新开通的用户）。订阅链接由面板生成，写在订单的
 `public_data.subscription_url`。脚本清单参照官方 Marzban 脚本：`view_layout` 是一张交付卡片（带 UNVI 标志的
 二维码和可复制的订阅链接），个人中心点卡片上的「订阅」按钮（`view_trigger_label`）打开，后台商品页可以预览；
 有交付卡片时卡片上不再单独显示订阅链接。新建服务时清单随脚本一起复制到服务的 `settings.manifest`，已有的预置服务
@@ -15,9 +15,10 @@
 
 ## 安装
 
-官方 billing 镜像已自带本插件、脚本和一个“100G 6 设备”月付套餐（`examples/bundle.json`），
-启动时自动安装，只需在后台“Lua 脚本 → remnawave_vpn”的脚本设置里填 `panel_url`、`panel_token`，
-再做第 3 步。自己部署代码时按下面全部步骤操作。
+官方 billing 镜像已自带本插件、脚本和个人版、家庭版两个月付套餐（`examples/bundle.json`），
+启动时自动安装，只需在后台“Lua 脚本 → remnawave_vpn”的脚本设置里填 `panel_url`、`panel_token`
+（或在部署的 `.env` 里填 `REMNAWAVE_PANEL_URL`、`REMNAWAVE_PANEL_TOKEN`），启用预置套餐，再做第 3 步。
+脚本清单的 `required_settings` 声明了这两项：没填时脚本显示“待配置”，绑定它的服务不能启用，插件的定时任务跳过。自己部署代码时按下面全部步骤操作。
 
 1. 后台“Lua 脚本”中新建服务脚本：标识 `remnawave_vpn`，类型 service，
    动作 `create`、`renew`、`upgrade`、`reconfigure`、`stop`、`start`、`freeze`、`unfreeze`、`delete`，
@@ -73,8 +74,8 @@
 | `routing_snippet` | （可选）路由配置写入的规则片段名，默认 `Routing Users` |
 | `allow_auto_renew`、`allow_early_renew` | 核心的续费选项 |
 
-例如镜像预置的“100G 6 设备”：月付 39.90 CNY（30 天），
-`{"traffic_gb": 100, "reset_strategy": "MONTH_ROLLING", "device_limit": 6, "internal_squads": [], "external_squad": "", "out_snippet": "Out Users", "routing_snippet": "Routing Users"}`。
+例如镜像预置的家庭版：月付 39.90 CNY（30 天），
+`{"traffic_gb": 200, "reset_strategy": "MONTH_ROLLING", "device_limit": 6, "internal_squads": [], "external_squad": "", "out_snippet": "Out Users", "routing_snippet": "Routing Users"}`。
 
 分组也可以写 UUID，写 UUID 时直接使用、不查面板。写名称时，开通、续费和变更套餐都会按名称到面板上查分组，
 找不到就报错，不会开到别的分组；面板上改了分组名称，这里要跟着改，否则续费会失败。
@@ -89,9 +90,10 @@
 
 * “管理服务”菜单里和“重置订阅”并列的两项：
   * **规则**：左右两栏，左边“匹配条件”（多行输入框，一行一个，命中的流量走我的代理），右边“我的代理”
-    （SOCKS5 / Shadowsocks / WireGuard 三个 tab，输入框里是所选协议的格式示例，只能是公网地址；
-    协议由服务端按内容识别，粘贴其它协议的配置会自动切到对应 tab）。窄屏改为上下排列。打开时回填已保存的代理原文（只返回给订单主人），
-    预置规则显示为一键加入的按钮；点保存时先在本地校验，无效的条件和代理在框下标出、不发请求；有未保存的修改时关闭会先确认。
+    （SOCKS5 / Shadowsocks / WireGuard 三个 tab，每个 tab 各存一份代理，空着时显示所选协议的格式示例，只能是公网地址；
+    保存时选中的 tab 生效（标绿点），其它 tab 的代理只保存、不写入面板，之后切过去再保存就改用它；
+    协议由服务端按内容识别，粘贴其它协议的配置会自动挪到对应 tab）。窄屏改为上下排列。打开时回填已保存的代理原文（只返回给订单主人），
+    预置规则在“匹配条件”旁的下拉菜单里多选加入或移除，联想列表显示在光标所在行旁；点保存时先在本地校验，无效的条件和代理在框下标出、不发请求；有未保存的修改时关闭会先确认。
     每个订阅最多 100 个条件；
   * **设备**：登记过的设备（已登记 / 上限，可以逐个或全部移除）和
     在线 IP（节点、最近活动，对话框开着时每 15 秒刷新，可以断开全部连接）。面板不提供设备和 IP 的对应关系，
@@ -115,11 +117,11 @@
 
 保存时在服务端校验：geosite 代码和属性从 `.dat` 文件里解析（插件设置里的 geosite
 地址，默认与 Xray 发行包同源，即节点上用的文件；外部文件取自面板配置模板的 `geodata.assets`），缓存 24 小时；不存在的代码、内网地址、过宽的网段
-都不能保存。输入框按同一份数据联想当前行。管理员可以在后台维护“预置规则”，用户一键加入或移除；首次部署时预置 10 条常用规则（AI Services、ChatGPT、Claude、Gemini、Netflix、Disney+、Spotify、TikTok、Amazon、PayPal），之后增删改都不会被还原。
+都不能保存。输入框按同一份数据联想当前行。管理员可以在后台维护“预置规则”，用户在下拉菜单里加入或移除；首次部署时预置 10 条常用规则（AI Services、ChatGPT、Claude、Gemini、Netflix、Disney+、Spotify、TikTok、Amazon、PayPal），之后增删改都不会被还原。
 
 ### 写入面板
 
-* 出站标签为 `sb_<订单号>`（与面板用户名相同），规则用 `ruleTag` `sb_<订单号>_d` / `_i`，
+* 出站标签为 `sb_<订单号>`（只在节点配置里，客户看不到），规则用 `ruleTag` `sb_<订单号>_d` / `_i`，
   按面板用户 id（节点上客户端的 email）匹配；格式按 Xray 最新版（扁平的 socks / shadowsocks 设置、
   WireGuard 用 `noKernelTun`；配置里的 `DNS` 转成 `remoteDNS`（只取 IP），`PersistentKeepalive`
   转成 `keepAlive`）。
