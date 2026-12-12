@@ -17,6 +17,7 @@ from utils.openapi import document_perms
 from security.sec.secrets.resolve import resolve_secrets
 from security.sec.pwd import configure_argon2_from_config
 from telemetry.task_log import TaskLog
+from telemetry import trace_log
 from telemetry.otel import instrument_sqlalchemy, instrument_valkey
 from telemetry.instance_metrics import LuaMetricsCollector, SelfMetricsPusher
 
@@ -71,6 +72,8 @@ async def lifespan(app: FastAPI):
         archive_mode=config.TASKLOG_ARCHIVE_MODE,
         archive_stream=config.TASKLOG_ARCHIVE_STREAM,
     )
+
+    app.state.trace_log = trace_log.install(app.state.valkey)
 
     # Автоинструментация запросов к БД (no-op, если трейсинг выключен).
     instrument_sqlalchemy(app.state.db_engine, config)
@@ -163,5 +166,6 @@ async def lifespan(app: FastAPI):
         await app.state.media_results.stop()
         await app.state.task_log_archiver.stop()
         await app.state.billing_consumer.stop()
+        await trace_log.uninstall(app.state.trace_log)
         await app.state.valkey.aclose()
         await app.state.db_engine.dispose()
