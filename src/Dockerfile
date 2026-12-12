@@ -35,6 +35,8 @@ COPY deploy/test/pytest.ini /app/pytest.ini
 COPY tests/ /app/tests/
 COPY deploy/docker-compose.yml deploy/setup.sh deploy/.env.example /app/deploy/
 COPY .dockerignore /app/.dockerignore
+# 插件示例和自带清单的单元测试（tests/conftest.py 把 examples/plugins 加进 sys.path）。
+COPY examples/ /app/examples/
 
 ENV DB_PASS=build
 
