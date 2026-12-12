@@ -9,6 +9,7 @@ from lifespan import lifespan
 from core.config import AppConfig, APP_NAME, APP_VERSION
 from api.docs import router as docs_router
 from api.health import router as health_router
+from dependencies.guards import GUARD_HEADER
 from i18n.catalog import set_default_locale, set_locales
 from i18n.middleware import LocalizeMiddleware
 from middleware.request_tracker import RequestTrackerMiddleware
@@ -111,6 +112,8 @@ if settings.cors_origins_list:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # 个人中心和接口分域部署时，前端要读到是哪个插件拒绝了请求。
+        expose_headers=[GUARD_HEADER],
     )
 
 # 优先使用请求头 X-SB-Locale，其次为 sb_locale cookie 和站点默认值。

@@ -29,11 +29,11 @@ def _safe_rel_path(base: Path, filepath: str) -> Path:
 
 
 async def _fetch_s3_plugin_asset(
-    cfg: Config, vk, slug: str, version: str, filepath: str
+    cfg: Config, vk, slug: str, version: str, filepath: str, part: str = "admin"
 ) -> Path | None:
     if not _SAFE_VER_RE.match(version) or not cfg.s3_bucket:
         return None
-    cache_root = Path(tempfile.gettempdir()) / "plugin_ui_cache" / slug / version
+    cache_root = Path(tempfile.gettempdir()) / "plugin_ui_cache" / slug / version / part
     cache_root.mkdir(parents=True, exist_ok=True)
     cached = _safe_rel_path(cache_root, filepath)
     if cached.is_file():
@@ -42,7 +42,7 @@ async def _fetch_s3_plugin_asset(
     import aioboto3
     from botocore.exceptions import ClientError
 
-    s3_key = f"plugins/{slug}/{version}/admin/{filepath.lstrip('/')}"
+    s3_key = f"plugins/{slug}/{version}/{part}/{filepath.lstrip('/')}"
     session = aioboto3.Session()
     try:
         async with session.client(
@@ -67,12 +67,22 @@ async def _fetch_s3_plugin_asset(
 @router.get("/plugins/{slug}/ui/{filepath:path}", summary="Статика микро-бандлов плагинов")
 async def serve_plugin_static(slug: str, filepath: str, request: Request) -> Response:
     """Раздача скомпилированных JS/CSS-бандлов плагинов ядра для Admin UI."""
+    return await _serve(slug, filepath, request, "admin")
+
+
+@router.get("/plugins/{slug}/client/{filepath:path}", summary="Виджеты плагинов для личного кабинета")
+async def serve_plugin_client(slug: str, filepath: str, request: Request) -> Response:
+    """插件给个人中心的小组件（插件目录下的 ``client/``）。"""
+    return await _serve(slug, filepath, request, "client")
+
+
+async def _serve(slug: str, filepath: str, request: Request, part: str) -> Response:
     if not SLUG_PATTERN.match(slug):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Invalid plugin slug")
 
     cfg: Config = getattr(getattr(request.app, "state", None), "cfg", _cfg)
     plugins_dir = Path(cfg.DATA_DIR) / "plugins"
-    admin_dir = (plugins_dir / slug / "admin").resolve()
+    admin_dir = (plugins_dir / slug / part).resolve()
 
     target_file = _safe_rel_path(admin_dir, filepath)
 
@@ -84,7 +94,7 @@ async def serve_plugin_static(slug: str, filepath: str, request: Request) -> Res
             if raw_ver:
                 ver = raw_ver.decode("utf-8") if isinstance(raw_ver, bytes) else str(raw_ver)
         if ver:
-            s3_cached = await _fetch_s3_plugin_asset(cfg, vk, slug, ver, filepath)
+            s3_cached = await _fetch_s3_plugin_asset(cfg, vk, slug, ver, filepath, part)
             if s3_cached is not None:
                 target_file = s3_cached
 

@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next"
-import { useState, useEffect } from "react"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { getLocale } from "@/i18n"
+import { usePlugins } from "@/lib/plugin-ui"
+import { useState } from "react"
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   Plug,
   RefreshCw,
@@ -33,39 +35,6 @@ import { api } from "@/api/api"
 import { getErrorDetail } from "@/lib/api-error"
 import { toast } from "sonner"
 
-interface PluginInfo {
-  slug: str
-  name: string
-  version: string
-  description: string
-  icon: string
-  author: string
-  status: "active" | "disabled" | "error" | "orphaned"
-  error: string | null
-  permissions: Array<{ key: string; name: string; description?: string }>
-  has_settings: boolean
-  admin_ui?: {
-    entry: string
-    nav?: {
-      title: string
-      icon: string
-      category: string
-      order: number
-      required_perm?: string
-    }
-  }
-  client_embed?: {
-    widget_script: string
-    custom_element: string
-  }
-  db_size: {
-    bytes: number
-    pretty: string
-  }
-}
-
-type str = string
-
 const ICON_MAP: Record<string, React.ElementType> = {
   Plug,
   MessageSquare,
@@ -83,13 +52,7 @@ export function PluginsSettingsPage() {
   const [dropTargetSlug, setDropTargetSlug] = useState<string | null>(null)
 
   // 1. Загрузка списка плагинов
-  const { data: plugins = [], isLoading } = useQuery<PluginInfo[]>({
-    queryKey: ["admin", "plugins"],
-    queryFn: async () => {
-      const res = await api.get("/v1/admin/plugins")
-      return res.data
-    },
-  })
+  const { data: plugins = [], isLoading } = usePlugins()
 
   // 2. Горячая перезагрузка плагинов
   const reindexMutation = useMutation({
@@ -193,7 +156,7 @@ export function PluginsSettingsPage() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-foreground">
-                            {plugin.name}
+                            {plugin.status === "orphaned" ? plugin.slug : plugin.name}
                           </span>
                           {plugin.version && (
                             <Badge variant="outline" className="text-[10px] py-0 px-1.5 h-4">
@@ -202,7 +165,7 @@ export function PluginsSettingsPage() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground line-clamp-2">
-                          {plugin.description || tr("settings:noDescription")}
+                          {plugin.status === "orphaned" ? tr("settings:pluginFilesRemoved") : plugin.description || tr("settings:noDescription")}
                         </p>
                       </div>
                     </div>
@@ -330,7 +293,8 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
   const queryClient = useQueryClient()
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "plugin-settings", slug],
+    queryKey: ["admin", "plugin-settings", slug, getLocale()],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const res = await api.get(`/v1/admin/plugins/${slug}/settings`)
       return res.data
@@ -339,14 +303,6 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
 
   const [formValues, setFormValues] = useState<Record<string, unknown>>({})
   const [isDirty, setIsDirty] = useState(false)
-
-  // Синхронизация при загрузке значений
-  useEffect(() => {
-    if (data?.values) {
-      setFormValues(data.values)
-      setIsDirty(false)
-    }
-  }, [data?.values])
 
   const saveMutation = useMutation({
     mutationFn: async (updated: Record<string, unknown>) => {
@@ -380,7 +336,7 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
     <Card className="border-border/60 bg-card/60">
       <CardHeader className="pb-4">
         <CardTitle className="text-base flex items-center justify-between">
-          <span>{tr("settings:settings")} {name}</span>
+          <span>{schema?.title || <>{tr("settings:settings")} {name}</>}</span>
           <Badge variant="outline" className="font-mono text-xs">
             {slug}
           </Badge>

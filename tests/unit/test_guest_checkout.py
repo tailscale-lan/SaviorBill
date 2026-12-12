@@ -295,7 +295,7 @@ class TestOAuthAutoUpgradeGuest:
             raw={},
         )
 
-        acc, pending = await svc.link_account("google", oauth_user)
+        acc, pending = await svc.link_account("google", oauth_user, MagicMock())
 
         assert acc is None
         assert pending is not None

@@ -33,6 +33,7 @@ export interface FormFieldDef {
   required?: boolean
   options?: { value: string; label: string }[] // для select
   default?: unknown
+  wide?: boolean // 独占一整行（textarea 总是独占）
 }
 
 export interface FormSchema {
@@ -41,12 +42,50 @@ export interface FormSchema {
   fields: FormFieldDef[]
 }
 
+export type FormMode = "visual" | "json"
+
 interface DeclarativeFormProps {
   schema?: FormSchema | null
   value: Record<string, unknown> | string
   onChange: (value: Record<string, unknown>, jsonText: string) => void
   readOnly?: boolean
   className?: string
+  /** 嵌在已有卡片里时去掉自身边框和标题，切换按钮由外层用 FormModeToggle 放置 */
+  bare?: boolean
+  mode?: FormMode
+  onModeChange?: (mode: FormMode) => void
+}
+
+export function FormModeToggle({ mode, onChange }: { mode: FormMode; onChange: (mode: FormMode) => void }) {
+  const { t: tr } = useTranslation()
+  return (
+    <div className="flex items-center rounded-lg border border-border/80 bg-muted/40 p-0.5">
+      <button
+        type="button"
+        onClick={() => onChange("visual")}
+        className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all cursor-pointer ${
+          mode === "visual"
+            ? "bg-background text-foreground shadow-2xs"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        <SlidersHorizontal className="size-3" />
+        <span>{tr("common:form")}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("json")}
+        className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all cursor-pointer ${
+          mode === "json"
+            ? "bg-background text-foreground shadow-2xs"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        <Code2 className="size-3" />
+        <span>{tr("common:json")}</span>
+      </button>
+    </div>
+  )
 }
 
 export function DeclarativeForm({
@@ -55,9 +94,14 @@ export function DeclarativeForm({
   onChange,
   readOnly = false,
   className = "",
+  bare = false,
+  mode: controlledMode,
+  onModeChange,
 }: DeclarativeFormProps) {
   const { t: tr } = useTranslation()
-  const [mode, setMode] = useState<"visual" | "json">("visual")
+  const [ownMode, setOwnMode] = useState<FormMode>("visual")
+  const mode = controlledMode ?? ownMode
+  const setMode = onModeChange ?? setOwnMode
   const [jsonText, setJsonText] = useState("{}")
   const [jsonError, setJsonError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Record<string, unknown>>({})
@@ -175,45 +219,20 @@ export function DeclarativeForm({
   const hasSchema = Boolean(schema && schema.fields && schema.fields.length > 0)
 
   return (
-    <div className={`space-y-3 rounded-xl border border-border/70 bg-card/60 p-4 shadow-2xs ${className}`}>
-      {/* Шапка */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-        <div>
-          <h4 className="text-sm font-semibold tracking-tight">
-            {schema?.title || tr("common:parameterConfiguration")}
-          </h4>
-          {schema?.description && (
-            <p className="text-xs text-muted-foreground">{schema.description}</p>
-          )}
+    <div className={`space-y-3 ${bare ? "" : "rounded-xl border border-border/70 bg-card/60 p-4 shadow-2xs"} ${className}`.trim()}>
+      {!bare && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+          <div>
+            <h4 className="text-sm font-semibold tracking-tight">
+              {schema?.title || tr("common:parameterConfiguration")}
+            </h4>
+            {schema?.description && (
+              <p className="text-xs text-muted-foreground">{schema.description}</p>
+            )}
+          </div>
+          <FormModeToggle mode={mode} onChange={setMode} />
         </div>
-
-        <div className="flex items-center rounded-lg border border-border/80 bg-muted/40 p-0.5">
-          <button
-            type="button"
-            onClick={() => setMode("visual")}
-            className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all cursor-pointer ${
-              mode === "visual"
-                ? "bg-background text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <SlidersHorizontal className="size-3" />
-            <span>{tr("common:form")}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("json")}
-            className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all cursor-pointer ${
-              mode === "json"
-                ? "bg-background text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Code2 className="size-3" />
-            <span>{tr("common:json")}</span>
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Режим 1: Визуальный */}
       {mode === "visual" && (
@@ -222,7 +241,7 @@ export function DeclarativeForm({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {schema!.fields.map((field) => {
                 const curVal = formData[field.key] ?? field.default ?? ""
-                const isFullWidth = field.type === "textarea"
+                const isFullWidth = field.type === "textarea" || field.wide
 
                 return (
                   <div
@@ -282,6 +301,7 @@ export function DeclarativeForm({
                     {/* Поле: select */}
                     {field.type === "select" && (
                       <Select
+                        items={field.options}
                         value={String(curVal)}
                         disabled={readOnly}
                         onValueChange={(val) => handleFieldChange(field.key, val)}

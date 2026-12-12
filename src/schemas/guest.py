@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from schemas.types import NormEmail, OptNormEmail
+from schemas.types import NormEmail, OptNormEmail, PluginFields
 
 
 class GuestClaimRequest(BaseModel):
@@ -57,6 +57,7 @@ class GuestPurchaseCreate(BaseModel):
     promocode: str | None = Field(
         default=None, max_length=64, description="Промокод на скидку"
     )
+    plugin_fields: PluginFields
 
 
 class GuestPurchaseResult(BaseModel):

@@ -39,3 +39,16 @@ export function securityText(text: string | undefined, tr: TFunction, actions?: 
   if (text === "Suspicious activity") return tr("system:suspiciousActivity")
   return text
 }
+
+export function guardReason(reason: string, tr: TFunction): string {
+  switch (reason) {
+    case "captcha required": return tr("system:captchaRequired")
+    case "captcha failed, please try again": return tr("system:captchaFailed")
+    case "security check is temporarily unavailable": return tr("system:guardUnavailable")
+    case "too many registrations from this network, try again later": return tr("system:networkRegistrationsLimit")
+    case "this email is already registered": return tr("system:registeredEmail")
+    case "this promo code was already used on this device": return tr("system:promoAlreadyUsed")
+    case "referrer and buyer look like the same person": return tr("system:selfReferral")
+    default: return reason
+  }
+}
