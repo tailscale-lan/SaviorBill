@@ -152,6 +152,18 @@ export function SettingsGeneral() {
       />
 
       <SettingsSection
+        title={tr("settings:store")}
+        fields={[
+          {
+            key: "shop.catalog.guest_access",
+            label: tr("settings:storeWithoutSignIn"),
+            kind: "switch",
+            hint: tr("settings:whenOffVisitorsOnlySeeTheSignIn"),
+          },
+        ]}
+      />
+
+      <SettingsSection
         title={tr("common:orders")}
         description={tr("settings:whatToDoIfServiceDeliveryFails")}
         fields={[

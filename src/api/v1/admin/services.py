@@ -115,21 +115,13 @@ async def create_service(
     settings = dict(data.get("settings") or {})
     if data.get("delivery") == "lua" and data.get("lua_script_id") and "custom_actions" not in settings:
         from models.system_scripts import SystemScriptsModel
-        from schemas.manifest import CustomActionDef
+        from schemas.manifest import script_custom_actions
 
         script = await mngr.s.get(SystemScriptsModel, data["lua_script_id"])
-        if script and isinstance(script.settings, dict):
-            manifest_raw = script.settings.get("manifest")
-            if isinstance(manifest_raw, dict) and isinstance(manifest_raw.get("custom_actions"), list):
-                parsed = []
-                for item in manifest_raw["custom_actions"]:
-                    try:
-                        parsed.append(CustomActionDef.model_validate(item).model_dump(mode="json"))
-                    except Exception:
-                        continue
-                if parsed:
-                    settings["custom_actions"] = parsed
-                    data["settings"] = settings
+        parsed = script_custom_actions(script.settings) if script else []
+        if parsed:
+            settings["custom_actions"] = parsed
+            data["settings"] = settings
     svc = await mngr.create(data)
     await mngr.s.commit()
     await invalidate_catalog_indexes(vk)
