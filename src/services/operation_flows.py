@@ -314,8 +314,11 @@ def _build_payment_payload(
     filename: str,
     version: int,
     sha256: str | None,
+    public_url: str,
     request=None,
     return_url: str | None = None,
+    client_ip: str | None = None,
+    device: str | None = None,
 ) -> tuple[dict[str, Any], str | None]:
     ctx = LuaRunner._build_ctx_safely(
         ScriptKind.PAYMENT,
@@ -328,6 +331,9 @@ def _build_payment_payload(
         request,
         return_url,
         script,
+        client_ip=client_ip,
+        public_url=public_url,
+        device=device,
     )
     payload: dict[str, Any] = {
         "script": filename,
@@ -389,7 +395,10 @@ async def _handle_payment_create(
             filename=filename,
             version=version,
             sha256=sha256,
+            public_url=mngr.runner.public_url,
             return_url=return_url,
+            client_ip=op.request_payload.get("client_ip"),
+            device=op.request_payload.get("device"),
         )
         bus = await ex._bus(session)
 
@@ -512,6 +521,7 @@ async def _prepare_recheck(
         filename=filename,
         version=version,
         sha256=sha256,
+        public_url=mngr.runner.public_url,
     )
     bus = await ex._bus(session)
     return payment, payload, metric, (bus, version)
@@ -681,6 +691,7 @@ async def _prepare_refund(
         filename=filename,
         version=version,
         sha256=sha256,
+        public_url=mngr.runner.public_url,
     )
     bus = await ex._bus(session)
     return payload, metric, version, (bus, payment.status)

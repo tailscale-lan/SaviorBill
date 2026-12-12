@@ -13,6 +13,7 @@ from core.config import AppConfig
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
 from dependencies.guest_checkout import GuestCheckoutSvc, get_guest_checkout_svc
+from dependencies.login_guard import request_ip
 from dependencies.payment import PayMngr, PaymentProvidersMngr, get_pay_mngr, get_pay_providers_mngr
 from dependencies.promo import PromoCodesMngr, get_promo_mngr
 from dependencies.ratelimit import LimitKind, rate_limit
@@ -239,7 +240,7 @@ async def create_guest_purchase(
         kind=OperationKind.PAYMENT_CREATE,
         target_type="payment",
         target_id=payment.id,
-        request_payload={"return_url": effective_return_url},
+        request_payload={"return_url": effective_return_url, "client_ip": request_ip(request)},
     )
     if created:
         await enqueue_operation_task(

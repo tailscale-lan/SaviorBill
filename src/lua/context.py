@@ -106,6 +106,9 @@ def build_payment_ctx(
     request: LuaRequest | None = None,
     return_url: str | None = None,
     script=None,  # noqa: ANN001 — SystemScriptsModel | None
+    client_ip: str | None = None,
+    public_url: str = "",
+    device: str | None = None,
 ) -> dict:
     """Контекст платёжного скрипта.
 
@@ -119,6 +122,9 @@ def build_payment_ctx(
     :arg script: модель шаблона — метаданные и настройки в ``lua.*`` (опционально).
         Секреты провайдера остаются в ``payment.provider_data`` и не конфликтуют
         с ``lua.settings``.
+    :arg client_ip: 买家 IP（用于 create）。
+    :arg public_url: 站点对外地址（``PUBLIC_URL``），放在 ``site.public_url``。
+    :arg device: 买家设备 pc / mobile（用于 create）。
     :return: словарь контекста для Lua.
     """
     prov = LuaProvider.from_model(provider, secrets)
@@ -128,8 +134,9 @@ def build_payment_ctx(
         "lua": _lua_meta(script),
         "user": LuaUser.from_model(acc).model_dump(mode="json"),
         "payment": LuaPayment.from_model(
-            payment, provider=prov, return_url=return_url
+            payment, provider=prov, return_url=return_url, client_ip=client_ip, device=device
         ).model_dump(mode="json"),
+        "site": {"public_url": public_url},
     }
     if request is not None:
         ctx["request"] = request.model_dump(mode="json")
@@ -228,8 +235,10 @@ def build_trigger_ctx(
 class LuaRunner:
     """Исполнитель Lua-скриптов: строит контекст и вызывает LuaWorker под тегом."""
 
-    def __init__(self, bus: LuaBus) -> None:
+    def __init__(self, bus: LuaBus, public_url: str = "") -> None:
         self.bus = bus
+        # 站点对外地址（``PUBLIC_URL``），支付脚本用它拼回调地址。
+        self.public_url = public_url.rstrip("/")
 
     @staticmethod
     def _build_ctx_safely(kind: str, builder, *args, **kwargs) -> dict:
@@ -334,6 +343,8 @@ class LuaRunner:
         version=None,
         requested_version=None,
         script_sha256=None,
+        client_ip=None,
+        device=None,
     ) -> dict:
         """Собрать контекст платежа и исполнить скрипт."""
         ctx = self._build_ctx_safely(
@@ -347,6 +358,9 @@ class LuaRunner:
             request,
             return_url,
             script,
+            client_ip=client_ip,
+            public_url=self.public_url,
+            device=device,
         )
         return await self.run(
             filename or script.filename,

@@ -142,6 +142,7 @@ interface LuaScript {
   name: string
   slug?: string
   settings?: Record<string, unknown>
+  missing_settings?: string[]
   artifact_status?: "ready" | "missing" | "corrupt" | "unknown"
 }
 
@@ -2368,6 +2369,13 @@ export function ServiceEditorPage() {
                     <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive flex items-center gap-2 mt-3">
                       <AlertTriangle className="size-4 shrink-0" />
                       <span>{tr("catalog:theAutomationScriptFileIsUnavailableOnThe")}{selectedLuaScript.artifact_status === "missing" ? tr("common:fileMissing") : tr("common:fileCorrupted")}{tr("catalog:theServiceWillNotBeAbleToDeliver")}</span>
+                    </div>
+                  )}
+
+                  {selectedLuaScript?.missing_settings && selectedLuaScript.missing_settings.length > 0 && (
+                    <div className="rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground flex items-center gap-2 mt-3">
+                      <AlertTriangle className="size-4 shrink-0" />
+                      <span>{tr("catalog:scriptSetupRequired", { keys: selectedLuaScript.missing_settings.join(", ") })}</span>
                     </div>
                   )}
 

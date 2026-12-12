@@ -289,6 +289,8 @@
   "service delivery failed: {0}": "商品开通失败：{0}",
   "service does not participate in promotions": "该商品不参与优惠活动",
   "service fulfillment script is not available": "商品开通脚本不可用",
+  "service fulfillment script is not configured": "商品的开通脚本还没有配置好，暂时无法购买",
+  "service script is not configured, fill in its settings first: {0}": "服务绑定的脚本还没有配置，请先在脚本设置里填写：{0}",
   "service has already expired": "服务已到期",
   "service has no billing duration to renew": "该商品没有可续费的计费周期",
   "service is currently provisioning": "服务正在开通中",

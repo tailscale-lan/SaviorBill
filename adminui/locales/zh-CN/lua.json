@@ -192,5 +192,8 @@
   "actionRefund": "退款",
   "actionSend": "发送",
   "actionTest": "测试",
-  "epayName": "易支付"
+  "epayName": "易支付",
+  "setupRequired": "待配置",
+  "setupRequiredHint": "还没有填写必填的脚本设置：%{keys}。填好之前，绑定这个脚本的服务不能启用。",
+  "fillInSettings": "填写设置"
 }

@@ -16,6 +16,7 @@ from core.config import AppConfig
 from dependencies.auth import get_current_acc
 from dependencies.catalog import ServiceMngr, get_service_mngr
 from dependencies.db import get_db_session
+from dependencies.login_guard import request_ip
 from dependencies.payment import (
     PayMngr,
     PaymentProvidersMngr,
@@ -569,7 +570,7 @@ async def create_purchase(
         kind=OperationKind.PAYMENT_CREATE,
         target_type="payment",
         target_id=payment.id,
-        request_payload={"return_url": effective_return_url},
+        request_payload={"return_url": effective_return_url, "client_ip": request_ip(request)},
         idempotency_key=idem_key,
         request_hash=request_hash,
     )
