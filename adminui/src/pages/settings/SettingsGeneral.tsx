@@ -26,6 +26,25 @@ export function SettingsGeneral() {
             hint: tr("settings:allowNewUsersToSignUpByThemselves"),
           },
           {
+            key: "auth.registration.email_required",
+            label: tr("settings:signUpByEmail"),
+            kind: "switch",
+            hint: tr("settings:emailIsRequiredTheLoginIsGeneratedFrom"),
+          },
+          {
+            key: "auth.email_domains.allowed",
+            label: tr("settings:allowedEmailDomains"),
+            kind: "text",
+            placeholder: "qq.com, 163.com, gmail.com",
+            hint: tr("settings:commaSeparatedInTheOrderShownInThe"),
+          },
+          {
+            key: "auth.verify.send_on_register",
+            label: tr("settings:sendACodeRightAfterSignUp"),
+            kind: "switch",
+            hint: tr("settings:usersCanSkipItAndVerifyLaterIn"),
+          },
+          {
             key: "auth.2fa.required_for_admin",
             label: tr("settings:mandatory2FAForAdmins"),
             kind: "switch",

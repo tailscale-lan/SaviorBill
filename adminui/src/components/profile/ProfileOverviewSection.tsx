@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Camera,
   Copy,
+  Dices,
   KeyRound,
   Loader2,
   Trash2,
@@ -173,6 +174,118 @@ function BalanceAdjustDialog({
   )
 }
 
+const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+
+// 生成 16 位随机密码；去掉了 0/O、1/l/I 这类容易抄错的字符。
+function generatePassword(length = 16): string {
+  const limit = 256 - (256 % PASSWORD_ALPHABET.length)
+  let out = ""
+  while (out.length < length) {
+    const bytes = crypto.getRandomValues(new Uint8Array(length * 2))
+    for (const b of bytes) {
+      if (b < limit && out.length < length) out += PASSWORD_ALPHABET[b % PASSWORD_ALPHABET.length]
+    }
+  }
+  return out
+}
+
+/** Задать пользователю новый пароль — POST /admin/users/{id}/password.
+ * Все сессии пользователя после этого завершаются. */
+function SetPasswordDialog({
+  userId,
+  open,
+  onOpenChange,
+}: {
+  userId: number
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t: tr } = useTranslation()
+  const [password, setPassword] = useState("")
+  const qc = useQueryClient()
+
+  const save = useMutation({
+    mutationFn: async () => {
+      await api.post(`/v1/admin/users/${userId}/password`, { password })
+    },
+    onSuccess: () => {
+      toastSuccess(tr("profile:passwordSet"), tr("profile:theUserSSessionsWereEnded"))
+      qc.invalidateQueries({ queryKey: ["admin-user-sessions", userId] })
+      onOpenChange(false)
+      setPassword("")
+    },
+    onError: (e: unknown) => toastError(tr("profile:failedToSetThePassword"), getErrorDetail(e)),
+  })
+
+  async function copy() {
+    await navigator.clipboard.writeText(password)
+    toastSuccess(tr("profile:passwordCopied"))
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        onOpenChange(v)
+        if (!v) setPassword("")
+      }}
+    >
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{tr("profile:newPassword")}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <Field>
+            <FieldLabel htmlFor="admin-set-password">{tr("common:password")}</FieldLabel>
+            <div className="flex gap-2">
+              <Input
+                id="admin-set-password"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={tr("profile:atLeast8Characters3")}
+                autoFocus
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                title={tr("profile:generate")}
+                aria-label={tr("profile:generate")}
+                onClick={() => setPassword(generatePassword())}
+              >
+                <Dices className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                title={tr("common:copy")}
+                aria-label={tr("common:copy")}
+                disabled={!password}
+                onClick={() => void copy()}
+              >
+                <Copy className="size-4" />
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">{tr("profile:theCurrentPasswordWillBeReplacedAndAll")}</p>
+          </Field>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("common:cancel")}</Button>
+          <Button
+            disabled={password.length < 8 || password.length > 128 || save.isPending}
+            onClick={() => save.mutate()}
+          >{tr("profile:set")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function ProfileOverviewSection({
   mode,
   userId,
@@ -208,6 +321,7 @@ export function ProfileOverviewSection({
   const canEditRole = !isOwn && can("admin.user.role.edit")
   const canAdjustBalance = !isOwn && can("admin.user.balance.edit")
   const canDelete = can("admin.user.delete")
+  const canSetPassword = !isOwn && can("privacy.user.password.set")
   const isOwnerTarget = !isOwn && profile?.role === "owner"
 
   const { data: roles } = useQuery({
@@ -233,6 +347,7 @@ export function ProfileOverviewSection({
   const [pwCurrent, setPwCurrent] = useState("")
   const [pwNew, setPwNew] = useState("")
   const [pwSaving, setPwSaving] = useState(false)
+  const [setPasswordOpen, setSetPasswordOpen] = useState(false)
 
   const [idCopied, setIdCopied] = useState(false)
   const [topUpKind, setTopUpKind] = useState<"main" | "bonus" | null>(null)
@@ -460,6 +575,18 @@ export function ProfileOverviewSection({
       toastSuccess(profile?.is_active ? tr("profile:accountBlocked") : tr("profile:accountUnblocked"))
     },
     onError: (e) => toastError(tr("profile:failedToChangeTheStatus"), getErrorDetail(e)),
+  })
+
+  // 用户收不到验证码时，管理员人工确认邮箱（guest -> user）。
+  const verifyEmail = useMutation({
+    mutationFn: async () => {
+      await api.post(`/v1/admin/users/${userId}/verify-email`)
+    },
+    onSuccess: () => {
+      invalidateProfile()
+      toastSuccess(tr("profile:emailMarkedAsVerified"))
+    },
+    onError: (e) => toastError(tr("profile:couldNotVerifyTheEmail"), getErrorDetail(e)),
   })
 
   const revokeSessions = useMutation({
@@ -739,8 +866,28 @@ export function ProfileOverviewSection({
               readOnly={!canEditEmail}
               disabled={!canEditEmail}
             />
+            {!isOwn && profile.email && !profile.is_verified && (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{tr("profile:emailNotVerified")}</span>
+                {can("admin.user.edit") && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    disabled={verifyEmail.isPending}
+                    onClick={() => verifyEmail.mutate()}
+                  >{tr("profile:markAsVerified")}</Button>
+                )}
+              </div>
+            )}
           </Field>
         </div>
+
+        {canSetPassword && !isOwnerTarget && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setSetPasswordOpen(true)}>
+            <KeyRound className="mr-1.5 size-3.5" />{tr("profile:setANewPassword")}</Button>
+        )}
 
         {isOwn && (!pwOpen ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setPwOpen(true)}>
@@ -942,6 +1089,10 @@ export function ProfileOverviewSection({
           )}
         </div>
       </div>
+
+      {canSetPassword && userId && (
+        <SetPasswordDialog userId={userId} open={setPasswordOpen} onOpenChange={setSetPasswordOpen} />
+      )}
 
       {topUpKind && userId && (
         <BalanceAdjustDialog
