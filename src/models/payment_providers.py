@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     func,
@@ -68,6 +69,11 @@ class PaymentProvidersModel(Base):
     fee_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     fee_percent: Mapped[float] = mapped_column(Numeric(5, 2), default=0.00, server_default="0.00", nullable=False)
     add_fee_to_amount: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+
+    # Пределы суммы счёта в базовой валюте (без комиссии); NULL — без ограничения.
+    # Шлюзы вроде Epay отклоняют суммы вне своих лимитов уже после создания счёта.
+    min_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    max_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
 
     # Иконка платёжного провайдера (аналогично OAuthProvidersModel) и рекомендация
     icon_media_id: Mapped[int | None] = mapped_column(

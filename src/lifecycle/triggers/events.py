@@ -26,6 +26,7 @@ class TriggerEvent:
     KEY_STOCK_LOW = "key.stock.low"  # остаток ключей в пуле ниже порогового N
     PAYMENT_CANCELLED = "payment.cancelled"  # платёж отменён
     PAYMENT_FAILED = "payment.failed"  # ошибка/сбой проведения платежа
+    PAYMENT_LATE_PAID = "payment.late_paid"  # оплата пришла по уже отменённому счёту
     USER_BALANCE_CHANGED = "user.balance.changed"  # изменение баланса пользователя
     PROMOCODE_APPLIED = "promocode.applied"  # активация промокода при покупке
 
@@ -51,6 +52,7 @@ ALL_EVENTS = [
     TriggerEvent.KEY_STOCK_LOW,
     TriggerEvent.PAYMENT_CANCELLED,
     TriggerEvent.PAYMENT_FAILED,
+    TriggerEvent.PAYMENT_LATE_PAID,
     TriggerEvent.USER_BALANCE_CHANGED,
     TriggerEvent.PROMOCODE_APPLIED,
 ]

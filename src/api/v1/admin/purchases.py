@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -99,6 +100,13 @@ async def _require_media(mngr: SystemMediaMngr, media_id: int) -> None:
 
 
 # --- провайдеры ----------------------------------------------------------
+def _check_amount_limits(min_amount: Decimal | None, max_amount: Decimal | None) -> None:
+    if min_amount is not None and max_amount is not None and min_amount > max_amount:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "min_amount must not exceed max_amount"
+        )
+
+
 @router.post(
     "/providers",
     response_model=PayProvider,
@@ -124,6 +132,7 @@ async def create_provider(
 
         if await session.get(SystemScriptsModel, body.script_id) is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "lua script not found")
+    _check_amount_limits(body.min_amount, body.max_amount)
     prov = PaymentProvidersModel(
         slug=body.slug,
         title=body.title,
@@ -134,6 +143,8 @@ async def create_provider(
         fee_enabled=body.fee_enabled,
         fee_percent=body.fee_percent,
         add_fee_to_amount=body.add_fee_to_amount,
+        min_amount=body.min_amount,
+        max_amount=body.max_amount,
         secrets_enc=box.seal(json.dumps(body.secrets)),
         script_id=body.script_id,
         script_version=body.script_version,
@@ -170,6 +181,7 @@ async def update_provider(
         prov.secrets_enc = box.seal(json.dumps(data.pop("secrets")))
     for field, value in data.items():
         setattr(prov, field, value)
+    _check_amount_limits(prov.min_amount, prov.max_amount)
     await session.commit()
     await session.refresh(prov, attribute_names=["icon"])
     return PayProvider.from_model(prov)

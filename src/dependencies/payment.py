@@ -207,6 +207,17 @@ class PayMngr:
                     status.HTTP_400_BAD_REQUEST, f"currency conversion failed: {exc}"
                 )
 
+        min_amount = getattr(prov, "min_amount", None)
+        max_amount = getattr(prov, "max_amount", None)
+        if min_amount is not None and base_amount < min_amount:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "payment amount is below the provider minimum"
+            )
+        if max_amount is not None and base_amount > max_amount:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "payment amount is above the provider maximum"
+            )
+
         if getattr(prov, "fee_enabled", False) and getattr(prov, "add_fee_to_amount", True):
             fee_p = Decimal(str(getattr(prov, "fee_percent", 0) or 0))
             if fee_p > Decimal("0"):
@@ -323,6 +334,7 @@ class PayMngr:
         elif priv.get("paid"):
             await self._settle(payment, priv)
             transitioned = payment.status in (PayStatus.PAID, PayStatus.REVIEW)
+            await self._fire_late_paid(payment, priv)
         elif priv.get("failed"):
             payment.status = PayStatus.FAILED
             await self._fire_payment_trigger(payment, TriggerEvent.PAYMENT_FAILED)
@@ -341,7 +353,9 @@ class PayMngr:
         payment._just_transitioned = transitioned
         return payment
 
-    async def recheck(self, payment: UserPaymentsModel) -> UserPaymentsModel:
+    async def recheck(
+        self, payment: UserPaymentsModel, *, reschedule: bool = True
+    ) -> UserPaymentsModel:
         """Перепроверить статус платежа у провайдера (action=check).
 
         В отличие от вебхука, инициируем сверку сами: скрипт по ``action=check``
@@ -349,6 +363,10 @@ class PayMngr:
         ``failed``; неопределённость → платёж остаётся ``pending``.
 
         :arg payment: платёж для перепроверки.
+        :arg reschedule: поставить следующую перепроверку через 15 минут, если
+            платёж всё ещё ``pending``. Проверка по запросу покупателя передаёт
+            False, чтобы не отодвигать уже запланированную перепроверку и отмену
+            по сроку оплаты.
         :return: обновлённый платёж.
         """
         if payment.status in (
@@ -393,6 +411,9 @@ class PayMngr:
 
         if priv.get("ok") and priv.get("paid"):
             await self._settle(payment, priv)
+            if payment.status == PayStatus.PAID:
+                await self.fire_paid_triggers(payment)
+            await self._fire_late_paid(payment, priv)
         elif priv.get("ok") and priv.get("failed"):
             payment.status = PayStatus.FAILED
             await self._fire_payment_trigger(payment, TriggerEvent.PAYMENT_FAILED)
@@ -404,7 +425,7 @@ class PayMngr:
             payment.public_data = {**(payment.public_data or {}), **res["public"]}
         payment.private_data = {**(payment.private_data or {}), **priv}
         payment.lua_script_version = script_version
-        if payment.status == PayStatus.PENDING:
+        if reschedule and payment.status == PayStatus.PENDING:
             await schedule_payment_recheck(
                 self.s, payment.id, utc_now() + timedelta(seconds=900)
             )
@@ -526,13 +547,11 @@ class PayMngr:
         await self.s.flush()
         return payment
 
-    async def _fire_payment_trigger(self, payment: UserPaymentsModel, event: str) -> None:
-        if self.dispatcher is None:
-            return
-        from models.user import UserModel
+    async def _trigger_base(self, payment: UserPaymentsModel) -> dict:
         acc = await self.s.get(UserModel, payment.account_id)
         email = acc.email if acc else None
-        base = {
+        return {
+            "event_id": f"payment:{payment.id}:{payment.status}",
             "user": {
                 "id": getattr(acc, "id", None),
                 "login": getattr(acc, "login", None),
@@ -546,7 +565,41 @@ class PayMngr:
                 "status": payment.status,
             },
         }
-        await self.dispatcher.fire(event, base)
+
+    async def _fire_payment_trigger(self, payment: UserPaymentsModel, event: str) -> None:
+        if self.dispatcher is None:
+            return
+        await self.dispatcher.fire(event, await self._trigger_base(payment))
+
+    async def _fire_late_paid(self, payment: UserPaymentsModel, priv: dict) -> None:
+        if priv.get("late_paid") and payment.status in (PayStatus.PAID, PayStatus.REVIEW):
+            await self._fire_payment_trigger(payment, TriggerEvent.PAYMENT_LATE_PAID)
+
+    async def fire_paid_triggers(self, payment: UserPaymentsModel) -> None:
+        """Триггеры успешной оплаты: ``PAYMENT_PAID`` и для услуги ``SERVICE_DELIVERED``.
+
+        Вызывается при переходе в ``paid`` — из колбэка и из перепроверки, чтобы
+        письма и вебхуки не зависели от того, кто первым узнал об оплате.
+        """
+        if self.dispatcher is None:
+            return
+        base = await self._trigger_base(payment)
+        await self.dispatcher.fire(TriggerEvent.PAYMENT_PAID, base)
+        if payment.target != PayTarget.SERVICE or not payment.user_svc_id:
+            return
+        usvc = await self.s.get(UserServicesModel, payment.user_svc_id)
+        if usvc is not None:
+            await self.dispatcher.fire(
+                TriggerEvent.SERVICE_DELIVERED,
+                {
+                    **base,
+                    "service": {
+                        "id": usvc.service_id,
+                        "status": usvc.status,
+                        "public_data": usvc.public_data or {},
+                    },
+                },
+            )
 
     async def _apply_refund(self, payment: UserPaymentsModel, priv: dict) -> None:
         """Применить рефанд: пометить ``REFUNDED``, откатить услугу/ключ и
@@ -713,7 +766,14 @@ class PayMngr:
         return None
 
     async def _settle(self, payment: UserPaymentsModel, priv: dict) -> None:
-        """Провести успешный платёж: баланс или выдача оплаченной услуги."""
+        """Провести успешный платёж: баланс или выдача оплаченной услуги.
+
+        Оплата по уже отменённому счёту (покупатель отменил или истёк срок)
+        проводится как обычно, но помечается ``late_paid`` в ``private_data`` и
+        вызывает ``PAYMENT_LATE_PAID``, чтобы администратор её заметил.
+        """
+        if payment.status == PayStatus.CANCELLED:
+            priv["late_paid"] = True
         if priv.get("external_id"):
             payment.external_id = str(priv["external_id"])
 

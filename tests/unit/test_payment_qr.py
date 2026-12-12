@@ -113,3 +113,52 @@ def test_payment_create_accepts_only_known_devices():
     assert PaymentCreate(amount=1, provider="alipay", device="mobile").device == "mobile"
     with pytest.raises(ValidationError):
         PaymentCreate(amount=1, provider="alipay", device="tablet")
+
+
+def _check_mngr(pay, after):
+    return SimpleNamespace(
+        recheck=AsyncMock(return_value=after),
+        s=SimpleNamespace(get=AsyncMock(return_value=pay), commit=AsyncMock()),
+    )
+
+
+@pytest.mark.asyncio
+async def test_check_asks_provider_without_moving_scheduled_recheck():
+    from api.v1.user.purchases import check_my_purchase
+
+    pay = _payment(5, {})
+    paid = _payment(5, {})
+    paid.status = "paid"
+    mngr = _check_mngr(pay, paid)
+    vk = SimpleNamespace(set=AsyncMock(return_value=True))
+    res = await check_my_purchase(payment_id=7, acc=SimpleNamespace(id=5), pay_mngr=mngr, vk=vk)
+    assert res.status == "paid"
+    mngr.recheck.assert_awaited_once_with(pay, reschedule=False)
+    mngr.s.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_check_is_throttled_and_skips_closed_payments():
+    from api.v1.user.purchases import check_my_purchase
+
+    pay = _payment(5, {})
+    mngr = _check_mngr(pay, pay)
+    throttled = SimpleNamespace(set=AsyncMock(return_value=None))
+    await check_my_purchase(payment_id=7, acc=SimpleNamespace(id=5), pay_mngr=mngr, vk=throttled)
+    pay.status = "paid"
+    await check_my_purchase(
+        payment_id=7, acc=SimpleNamespace(id=5), pay_mngr=mngr, vk=SimpleNamespace(set=AsyncMock(return_value=True))
+    )
+    mngr.recheck.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_check_foreign_payment_is_not_found():
+    from api.v1.user.purchases import check_my_purchase
+
+    mngr = _check_mngr(_payment(6, {}), None)
+    with pytest.raises(HTTPException) as exc:
+        await check_my_purchase(
+            payment_id=7, acc=SimpleNamespace(id=5), pay_mngr=mngr, vk=SimpleNamespace(set=AsyncMock())
+        )
+    assert exc.value.status_code == 404

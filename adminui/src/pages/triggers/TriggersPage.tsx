@@ -82,6 +82,7 @@ const EVENT_LABEL: Record<string, string> = {
   "key.stock.low": "Мало ключей в пуле",
   "payment.cancelled": "Платёж отменён",
   "payment.failed": "Ошибка платежа",
+  "payment.late_paid": "Оплата по отменённому счёту",
   "user.balance.changed": "Изменён баланс пользователя",
   "promocode.applied": "Применён промокод",
 }

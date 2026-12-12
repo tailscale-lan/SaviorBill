@@ -53,6 +53,8 @@ interface Provider {
   fee_enabled?: boolean
   fee_percent?: number
   add_fee_to_amount?: boolean
+  min_amount?: string | number | null
+  max_amount?: string | number | null
   script_id: number | null
   script_version: number | null
   icon_media_id?: number | null
@@ -83,6 +85,9 @@ function ProviderFormDialog({
   const [feeEnabled, setFeeEnabled] = useState(false)
   const [feePercent, setFeePercent] = useState("0")
   const [addFeeToAmount, setAddFeeToAmount] = useState(true)
+  // 单笔金额上下限（基础货币，不含手续费），空表示不限。
+  const [minAmount, setMinAmount] = useState("")
+  const [maxAmount, setMaxAmount] = useState("")
   const [scriptId, setScriptId] = useState("")
   const [enabled, setEnabled] = useState(false)
   const [isRecommended, setIsRecommended] = useState(false)
@@ -104,6 +109,8 @@ function ProviderFormDialog({
         setFeeEnabled(provider.fee_enabled ?? false)
         setFeePercent(String(provider.fee_percent ?? 0))
         setAddFeeToAmount(provider.add_fee_to_amount ?? true)
+        setMinAmount(provider.min_amount != null ? String(Number(provider.min_amount)) : "")
+        setMaxAmount(provider.max_amount != null ? String(Number(provider.max_amount)) : "")
         setScriptId(provider.script_id ? String(provider.script_id) : "")
         setEnabled(provider.enabled ?? false)
         setIsRecommended(Boolean(provider.is_recommended))
@@ -164,6 +171,8 @@ function ProviderFormDialog({
         fee_enabled: feeEnabled,
         fee_percent: Number(feePercent) || 0,
         add_fee_to_amount: addFeeToAmount,
+        min_amount: Number(minAmount) > 0 ? Number(minAmount) : null,
+        max_amount: Number(maxAmount) > 0 ? Number(maxAmount) : null,
         script_id: scriptId ? Number(scriptId) : null,
         icon_media_id: iconMediaId,
         extra,
@@ -306,6 +315,34 @@ function ProviderFormDialog({
             />
             <p className="text-[10px] text-muted-foreground">
               Дополнительные валюты, которые поддерживает платёжка (если для основной нет курса).
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">Сумма одного платежа, {instanceCurrency || "RUB"}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={minAmount}
+                onChange={(e) => setMinAmount(e.target.value)}
+                placeholder="от"
+                className="font-mono text-xs max-w-[140px]"
+              />
+              <span className="text-xs text-muted-foreground">—</span>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={maxAmount}
+                onChange={(e) => setMaxAmount(e.target.value)}
+                placeholder="до"
+                className="font-mono text-xs max-w-[140px]"
+              />
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              Лимиты шлюза без комиссии; пусто — без ограничения. Способ оплаты не предлагается, если сумма вне лимитов.
             </p>
           </div>
 
@@ -627,6 +664,11 @@ export function PaymentProvidersPage() {
                   {p.fee_enabled && (
                     <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-500/30">
                       +{p.fee_percent}% {p.add_fee_to_amount ? "к счёту" : "комиссия"}
+                    </Badge>
+                  )}
+                  {(p.min_amount != null || p.max_amount != null) && (
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {p.min_amount != null ? Number(p.min_amount) : 0}–{p.max_amount != null ? Number(p.max_amount) : "∞"}
                     </Badge>
                   )}
                 </div>

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from decimal import Decimal, ROUND_HALF_UP
 
+import valkey.asyncio as valkey
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,7 @@ from dependencies.ratelimit import LimitKind, rate_limit
 from dependencies.settings import SystemSettingsMngr, get_settings_reader
 from dependencies.triggers import get_dispatcher
 from dependencies.usersvc import UserServicesMngr, get_usersvc_mngr
+from dependencies.valkey import get_valkey_client
 from enums import PayStatus, PayTarget, PriceType, PromoKind
 from lifecycle.triggers import TriggerDispatcher, TriggerEvent
 from models.user import UserModel
@@ -41,10 +43,14 @@ from services.pricing import (
     assert_promotions_allowed,
     resolve_service_order,
 )
+from utils.idempotency import once
 from utils.pagination import PageParams, page_params, paginate
 from utils.urls import is_safe_return_url
 
 router = APIRouter()
+
+# 买家主动查单的最小间隔：防止弹窗或刷新把网关查询打爆。
+_USER_CHECK_TTL = 10
 
 
 @router.get(
@@ -204,6 +210,38 @@ async def cancel_my_purchase(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
         raise HTTPException(status.HTTP_409_CONFLICT, "payment is not pending")
     await pay_mngr.s.commit()
+    return Payment.from_model(payment)
+
+
+@router.post(
+    "/purchases/{payment_id}/check",
+    response_model=Payment,
+    summary="Check my payment with the provider",
+    description=(
+        "Asks the payment provider for the status of a pending payment, e.g. when the buyer "
+        "returns from the payment page, instead of waiting for the callback. Asked at most "
+        "once per 10 seconds per payment; otherwise the stored status is returned."
+    ),
+    dependencies=[
+        Depends(require_perm("user.purchases.read")),
+        Depends(rate_limit("purchases.check", LimitKind.DEFAULT, require_auth=True)),
+    ],
+)
+async def check_my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    pay_mngr: PayMngr = Depends(get_pay_mngr),
+    vk: valkey.Valkey = Depends(get_valkey_client),
+) -> Payment:
+    """Перепроверить свой неоплаченный счёт у провайдера (не чаще раза в 10 секунд)."""
+    payment = await pay_mngr.s.get(UserPaymentsModel, payment_id)
+    if payment is None or payment.account_id != acc.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+    if payment.status in (PayStatus.PENDING, PayStatus.WAIT) and await once(
+        vk, f"pay:usercheck:{payment.id}", ttl=_USER_CHECK_TTL
+    ):
+        payment = await pay_mngr.recheck(payment, reschedule=False)
+        await pay_mngr.s.commit()
     return Payment.from_model(payment)
 
 

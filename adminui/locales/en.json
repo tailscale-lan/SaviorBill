@@ -2591,5 +2591,11 @@
   "Срок оплаты счёта и что делать, если выдача услуги упала.": "Invoice payment deadline and what to do if service delivery fails.",
   "Срок оплаты счёта": "Payment deadline",
   "мин": "min",
-  "Неоплаченный счёт отменяется по истечении срока; 0 — не отменять. Оплата, пришедшая позже, всё равно зачисляется.": "Unpaid invoices are cancelled after this time; 0 disables it. Payments that arrive later are still credited."
+  "Неоплаченный счёт отменяется по истечении срока; 0 — не отменять. Оплата, пришедшая позже, всё равно зачисляется.": "Unpaid invoices are cancelled after this time; 0 disables it. Payments that arrive later are still credited.",
+  "Сумма одного платежа,": "Amount per payment,",
+  "от": "from",
+  "Лимиты шлюза без комиссии; пусто — без ограничения. Способ оплаты не предлагается, если сумма вне лимитов.": "Gateway limits, fee excluded; leave empty for no limit. The method is not offered when the amount is outside the limits.",
+  "Оплата пришла после отмены счёта и зачислена автоматически. Проверьте, не оплатил ли покупатель дважды.": "The payment arrived after the invoice was cancelled and was credited automatically. Check whether the buyer paid twice.",
+  "Оплачен после отмены": "Paid after cancel",
+  "Оплата по отменённому счёту": "Payment on a cancelled invoice"
 }

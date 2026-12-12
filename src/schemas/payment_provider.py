@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -25,6 +27,8 @@ class PayProvider(BaseModel):
     fee_enabled: bool = False
     fee_percent: float = 0.00
     add_fee_to_amount: bool = True
+    min_amount: Decimal | None = None
+    max_amount: Decimal | None = None
     script_id: int | None = None
     script_version: int | None = None
     icon_media_id: int | None = None
@@ -45,6 +49,8 @@ class PayProvider(BaseModel):
             fee_enabled=bool(getattr(m, "fee_enabled", False)),
             fee_percent=float(getattr(m, "fee_percent", 0) or 0),
             add_fee_to_amount=bool(getattr(m, "add_fee_to_amount", True)),
+            min_amount=getattr(m, "min_amount", None),
+            max_amount=getattr(m, "max_amount", None),
             script_id=m.script_id,
             script_version=m.script_version,
             icon_media_id=getattr(m, "icon_media_id", None),
@@ -73,6 +79,12 @@ class PayProviderCreate(BaseModel):
     fee_enabled: bool = Field(default=False, description="Enable provider fee accounting")
     fee_percent: float = Field(default=0.00, description="Provider fee percent")
     add_fee_to_amount: bool = Field(default=True, description="Add fee to payment amount for customer")
+    min_amount: Decimal | None = Field(
+        default=None, gt=0, description="Smallest invoice in the base currency, fee excluded (null = no limit)"
+    )
+    max_amount: Decimal | None = Field(
+        default=None, gt=0, description="Largest invoice in the base currency, fee excluded (null = no limit)"
+    )
     secrets: dict = Field(
         default_factory=dict,
         description="Provider secrets JSON (optional)",
@@ -105,6 +117,12 @@ class PayProviderPatch(BaseModel):
     fee_enabled: bool | None = Field(default=None, description="Enable provider fee accounting")
     fee_percent: float | None = Field(default=None, description="Provider fee percent")
     add_fee_to_amount: bool | None = Field(default=None, description="Add fee to payment amount for customer")
+    min_amount: Decimal | None = Field(
+        default=None, gt=0, description="Smallest invoice in the base currency, fee excluded (null = no limit)"
+    )
+    max_amount: Decimal | None = Field(
+        default=None, gt=0, description="Largest invoice in the base currency, fee excluded (null = no limit)"
+    )
     secrets: dict | None = Field(default=None, description="New secrets JSON")
     script_id: int | None = Field(
         default=None, description="Unified provider Lua script ID"
@@ -132,6 +150,8 @@ class PayProviderPublic(BaseModel):
     fee_enabled: bool = False
     fee_percent: float = 0.00
     add_fee_to_amount: bool = True
+    min_amount: Decimal | None = None
+    max_amount: Decimal | None = None
     fx_rates: dict[str, float] = Field(default_factory=dict)
     fx_markup_percent: float = 0.0
 
@@ -154,6 +174,8 @@ class PayProviderPublic(BaseModel):
             fee_enabled=bool(getattr(m, "fee_enabled", False)),
             fee_percent=float(getattr(m, "fee_percent", 0) or 0),
             add_fee_to_amount=bool(getattr(m, "add_fee_to_amount", True)),
+            min_amount=getattr(m, "min_amount", None),
+            max_amount=getattr(m, "max_amount", None),
             fx_rates=fx_rates or {},
             fx_markup_percent=fx_markup_percent,
         )
