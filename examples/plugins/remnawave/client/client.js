@@ -16,7 +16,7 @@ const TEXT = {
     myNode: "我的节点", nodeProto: "节点协议", badNode: "无法识别节点格式",
     nodeSaved: "已保存：{0}",
     cond: "匹配条件", ruleHint: "命中匹配条件的流量走我的节点，其余照常",
-    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24", condCount: "{0} / {1} 条",
+    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24",
     badLine: "第 {0} 行：{1} 无效", moreBad: "还有 {0} 条无效", tooMany: "最多 {0} 条",
     needNode: "填写节点后匹配条件才会生效", save: "保存", saving: "保存中…", saved: "已保存", cancel: "取消", confirm: "确定",
     discard: "有未保存的修改，确定放弃？", discardOk: "放弃修改", close: "关闭", more: "更多",
@@ -36,7 +36,7 @@ const TEXT = {
     myNode: "My node", nodeProto: "Node protocol", badNode: "Unrecognized node format",
     nodeSaved: "Saved: {0}",
     cond: "Conditions", ruleHint: "Traffic matching the conditions goes through my node; the rest is unchanged",
-    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24", condCount: "{0} / {1}",
+    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24",
     badLine: "Line {0}: {1} is invalid", moreBad: "{0} more invalid", tooMany: "At most {0}",
     needNode: "Conditions only work once a node is set", save: "Save", saving: "Saving…", saved: "Saved",
     cancel: "Cancel", confirm: "OK",
@@ -58,7 +58,7 @@ const TEXT = {
     myNode: "Мой узел", nodeProto: "Протокол узла", badNode: "Не удалось распознать формат узла",
     nodeSaved: "Сохранено: {0}",
     cond: "Условия", ruleHint: "Трафик, подходящий под условия, идёт через мой узел, остальной — как обычно",
-    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24", condCount: "{0} / {1}",
+    condPlaceholder: "geosite:netflix\ndomain:example.com\n1.2.3.0/24",
     badLine: "Строка {0}: {1} — неверно", moreBad: "Ещё неверных: {0}", tooMany: "Не больше {0}",
     needNode: "Условия действуют, только когда задан узел", save: "Сохранить", saving: "Сохранение…", saved: "Сохранено",
     cancel: "Отмена", confirm: "OK",
@@ -162,7 +162,6 @@ sb-remnawave{display:block}
 .sbrw-editor{position:relative}
 .sbrw-issues{color:#f87171;font-size:12px;display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .sbrw-issues:empty{display:none}
-.sbrw-over{color:#f87171}
 .sbrw-quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
 .sbrw-chips{display:contents}
 .sbrw-chip{background:#1e1e24;color:#a1a1aa;border:1px solid #3f3f46;border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px;line-height:1.2}
@@ -450,7 +449,6 @@ function conditionEditor(initial, opts) {
   area.value = initial.join("\n");
   const list = h("div", { class: "sbrw-suggest", hidden: true, role: "listbox" });
   const issues = h("div", { class: "sbrw-issues" });
-  const counter = h("span", { class: "sbrw-muted" });
   const chips = h("div", { class: "sbrw-chips" });
   const presets = opts.presets || [];
   const listeners = [];
@@ -485,9 +483,6 @@ function conditionEditor(initial, opts) {
     area.classList.toggle("invalid", wrong.length > 0);
     fill(issues, wrong.slice(0, 5).map((x) => h("div", {}, fmt(t.badLine, x.line, x.value))),
       wrong.length > 5 ? h("div", {}, fmt(t.moreBad, wrong.length - 5)) : null);
-    const n = values().length;
-    counter.textContent = fmt(t.condCount, n, opts.max_conditions);
-    counter.classList.toggle("sbrw-over", n > opts.max_conditions);
     const have = new Set(values());
     presets.forEach((p, i) => {
       const on = p.conditions.every((c) => have.has(c));
@@ -551,7 +546,6 @@ function conditionEditor(initial, opts) {
     editor: h("div", { class: "sbrw-editor" }, area, list),
     chips: presets.length ? chips : null,
     issues,
-    counter,
     values,
     bad,
     setValues,
@@ -730,7 +724,7 @@ async function openRules(service) {
     h("p", { class: "sbrw-muted sbrw-lead" }, t.ruleHint),
     h("div", { class: "sbrw-cols" },
       h("div", { class: "sbrw-sec" },
-        h("div", { class: "sbrw-between" }, h("h3", {}, t.cond), cond.counter),
+        h("div", { class: "sbrw-between" }, h("h3", {}, t.cond)),
         h("div", { class: "sbrw-quick sbrw-chips-row" }, cond.chips),
         cond.editor, cond.issues),
       h("div", { class: "sbrw-sec" }, h("div", { class: "sbrw-between" }, h("h3", {}, t.myNode), nodeNote), tabList, node, nodeErr)),
