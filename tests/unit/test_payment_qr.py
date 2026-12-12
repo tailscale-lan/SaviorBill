@@ -101,3 +101,15 @@ async def test_purchases_list_can_hide_cancelled(monkeypatch, hide):
         pp=SimpleNamespace(limit=10, offset=0), hide_cancelled=hide, acc=SimpleNamespace(id=5), session=None
     )
     assert ("'cancelled'" in seen["sql"]) is hide
+
+
+def test_payment_create_accepts_only_known_devices():
+    """``device`` 只接受 pc / mobile，缺省为空。"""
+    from pydantic import ValidationError
+
+    from schemas.payments import PaymentCreate
+
+    assert PaymentCreate(amount=1, provider="alipay").device is None
+    assert PaymentCreate(amount=1, provider="alipay", device="mobile").device == "mobile"
+    with pytest.raises(ValidationError):
+        PaymentCreate(amount=1, provider="alipay", device="tablet")

@@ -12,6 +12,10 @@ from enums import PayTarget
 from schemas.types import PluginFields
 
 
+# 买家设备：网关据此决定给手机跳转链接还是电脑二维码。
+PayDevice = Literal["pc", "mobile"]
+
+
 class PaymentCreate(BaseModel):
     """Create payment."""
 
@@ -51,6 +55,9 @@ class PaymentCreate(BaseModel):
     return_url: str | None = Field(
         default=None,
         description="Return URL if supported (optional)",
+    )
+    device: PayDevice | None = Field(
+        default=None, description="Payer device: pc | mobile (lets the gateway pick H5 or QR)"
     )
     promocode: str | None = Field(
         default=None, max_length=64, description="Discount promo code (target=service only)"

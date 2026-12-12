@@ -262,6 +262,17 @@ case("v2 统一下单：只给小程序唤起地址时回退到收银台页面",
   assert(res.private.mode == "jump" and res.private.submit.fields.type == "alipay")
 end)
 
+case("统一下单：未配置 device 时按买家设备选择，配置值优先", function()
+  local function sent_device(prov, pay_over)
+    run({ action = "create", payment = payment(prov, pay_over) })
+    return sbox.parse_form(gw.calls[#gw.calls].body).device
+  end
+  assert(sent_device(provider("v2", { mode = "api" })) == "pc")
+  assert(sent_device(provider("v2", { mode = "api" }), { device = "mobile" }) == "mobile")
+  assert(sent_device(provider("v1", { mode = "api" }), { device = "mobile" }) == "mobile")
+  assert(sent_device(provider("v2", { mode = "api", device = "wechat" }), { device = "mobile" }) == "wechat")
+end)
+
 case("v1 统一下单：返回 qrcode 时直接给二维码内容", function()
   local res = run({ action = "create", payment = payment(provider("v1", { mode = "api", type = "wxpay" })) })
   assert(res.public.qr_code == "weixin://wxpay/bizpayurl?pr=x" and res.public.pay_url == nil)

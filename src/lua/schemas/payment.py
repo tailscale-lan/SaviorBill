@@ -58,6 +58,8 @@ class LuaPayment(BaseModel):
     return_url: str | None = None
     # 买家 IP（只在 create 时提供）：部分网关的风控需要它。
     client_ip: str | None = None
+    # 买家设备 pc / mobile（只在 create 时提供，客户端未报告时为空）。
+    device: str | None = None
     provider_data: LuaProvider | None = None
 
     @field_serializer("amount")
@@ -79,12 +81,14 @@ class LuaPayment(BaseModel):
         provider: LuaProvider | None = None,
         return_url: str | None = None,
         client_ip: str | None = None,
+        device: str | None = None,
     ) -> "LuaPayment":
-        """由 ORM 支付记录组装（可附带渠道数据、return_url 和买家 IP）。"""
+        """由 ORM 支付记录组装（可附带渠道数据、return_url、买家 IP 和设备）。"""
         data = cls.model_validate(m)
         data.provider_data = provider
         data.return_url = return_url
         data.client_ip = client_ip
+        data.device = device
         return data
 
 

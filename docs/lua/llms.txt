@@ -84,6 +84,8 @@ Payment scripts
   provider API before reporting payment success.
 - create also receives ctx.payment.client_ip (buyer IP) when the payment was
   started by an HTTP request; it is nil for payments created otherwise.
+- create also receives ctx.payment.device ("pc" or "mobile") when the client
+  reported it; use it to ask the gateway for a mobile (H5) page instead of a QR code.
 - create returns public.pay_url (page to open) or public.qr_code (QR content to scan: a URL, weixin:// link or data:image/ picture; optional public.qr_app = alipay|wxpay|bank|qqpay names the app to scan with) and private.external_id.
 - callback/check return private.ok and a payment result such as paid, failed,
   paid_amount, paid_currency, payment_id, or external_id.

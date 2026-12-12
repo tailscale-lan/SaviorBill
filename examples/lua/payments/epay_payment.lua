@@ -21,7 +21,8 @@
 --                 只在站点经反代换了对外地址等特殊情况下才需要填写；
 --   go_url      — 中转页地址模板，默认 "{site}/api/v1/plugin/epay/go/{id}?t={token}"；
 --   subject     — 提交给网关的商品名称，默认 "在线服务"；不要填写真实商品名；
---   device      — 统一下单的设备类型，默认 "pc"；
+--   device      — 统一下单的设备类型；留空时按买家设备（ctx.payment.device）选 pc / mobile，
+--                 手机用户因此拿到 H5 跳转而不是扫不了的二维码；
 --   confirm_by_query — 通知到达后是否回查订单（默认 true）。
 --
 -- 踩坑记录（参考 dujiao-next 与彩虹易支付源码）：
@@ -116,7 +117,7 @@ local function config(ctx)
     notify_url = trim(ex.notify_url),
     go_url = trim(ex.go_url),
     subject = trim(ex.subject),
-    device = trim(ex.device ~= nil and ex.device or "pc"),
+    device = trim(ex.device),
     confirm_by_query = ex.confirm_by_query ~= false and ex.confirm_by_query ~= "false",
     key = trim(s.merchant_key),
     private_key = trim(s.private_key),
@@ -348,7 +349,7 @@ local function do_create(ctx)
   end
   local fields = base_fields(c, pay, out_trade_no, money)
   fields.clientip = ip
-  fields.device = c.device
+  fields.device = c.device ~= "" and c.device or (pay.device == "mobile" and "mobile" or "pc")
   -- 统一下单的结果：跳转地址或二维码内容（可能是 weixin:// 或 data:image/ 图片）。
   -- 只给了小程序唤起地址（urlscheme）时电脑上打不开，同一订单号改走收银台页面。
   local function api_result(kind, info, trade_no)

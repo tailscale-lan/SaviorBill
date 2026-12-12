@@ -432,6 +432,7 @@ async def create_purchase(
         amount_in_payment_currency=body.amount_in_payment_currency,
         return_url=effective_return_url,
         client_ip=request_ip(request),
+        device=body.device,
     )
     if renew_meta is not None:
         payment.private_data = {**(payment.private_data or {}), "renew": renew_meta}

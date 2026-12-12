@@ -79,7 +79,8 @@ def test_payment_ctx_has_site_public_url():
                           base_currency=None, fx_rate=None, status="pending", target="balance", user_svc_id=None,
                           external_id=None, public_data={}, private_data={}, created_at=None, paid_at=None)
     prov = SimpleNamespace(slug="alipay", title=None, currency="CNY", currencies=[], enabled=True, extra={})
-    ctx = build_payment_ctx("create", acc, pay, prov, {}, public_url="https://pay.example.com")
+    ctx = build_payment_ctx("create", acc, pay, prov, {}, public_url="https://pay.example.com", device="mobile")
     assert ctx["site"] == {"public_url": "https://pay.example.com"}
     assert ctx["payment"]["provider_data"]["slug"] == "alipay"
+    assert ctx["payment"]["device"] == "mobile"
     assert LuaRunner(object(), public_url="https://pay.example.com/").public_url == "https://pay.example.com"

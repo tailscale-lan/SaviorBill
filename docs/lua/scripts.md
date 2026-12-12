@@ -112,6 +112,7 @@ ctx = {
     
     target, user_svc_id, external_id, return_url,
     client_ip,     -- IP покупателя (только create, если платёж начат HTTP-запросом)
+    device,        -- устройство покупателя "pc" | "mobile" (только create, если клиент его сообщил)
     provider_data = {
       slug,
       currency,
