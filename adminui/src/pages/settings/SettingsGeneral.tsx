@@ -32,13 +32,6 @@ export function SettingsGeneral() {
             hint: tr("settings:emailIsRequiredTheLoginIsGeneratedFrom"),
           },
           {
-            key: "auth.email_domains.allowed",
-            label: tr("settings:allowedEmailDomains"),
-            kind: "text",
-            placeholder: "qq.com, 163.com, gmail.com",
-            hint: tr("settings:commaSeparatedInTheOrderShownInThe"),
-          },
-          {
             key: "auth.verify.send_on_register",
             label: tr("settings:sendACodeRightAfterSignUp"),
             kind: "switch",
@@ -191,6 +184,12 @@ export function SettingsGeneral() {
             kind: "number",
             suffix: "%",
             hint: tr("settings:creditedToTheInviterSBonusBalanceFrom"),
+          },
+          {
+            key: "referral.require_verified",
+            label: tr("settings:verifiedUsersOnly"),
+            kind: "switch",
+            hint: tr("settings:noBonusUntilTheInvitedUserVerifiesTheir"),
           },
         ]}
       />
