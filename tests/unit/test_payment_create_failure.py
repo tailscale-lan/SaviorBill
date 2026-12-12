@@ -138,7 +138,7 @@ async def test_create_purchase_does_not_commit_on_provider_error(monkeypatch):
         await create_purchase(
             request=request,
             body=body,
-            acc=SimpleNamespace(id=1),
+            acc=SimpleNamespace(id=1, email=None),
             pay_mngr=pay_mngr,
             svc_mngr=svc_mngr,
             usvc_mngr=usvc_mngr,

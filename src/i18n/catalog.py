@@ -78,13 +78,18 @@ def unregister_locales_dir(owner: str) -> None:
 
 
 @lru_cache(maxsize=None)
-def get_catalog(locale: str) -> Catalog | None:
-    if locale == SOURCE_LOCALE:
+def get_catalog(locale: str, *, owner: str | None = None) -> Catalog | None:
+    if locale == SOURCE_LOCALE and owner is None:
         return None
     # <locale>.json：代码里的字符串（由 i18n.extract 检查）；
     # <locale>.*.json：外部文本，例如 pydantic 的校验信息。
-    paths = [p / f"{locale}.json" for p in _extra_dirs.values()]
-    paths += sorted(LOCALES_DIR.glob(f"{locale}.*.json")) + [LOCALES_DIR / f"{locale}.json"]
+    if owner is not None:
+        # Display labels belong to one plugin. Identical keys in other catalogs must not override them.
+        directory = _extra_dirs.get(owner)
+        paths = [directory / f"{locale}.json"] if directory else []
+    else:
+        paths = [p / f"{locale}.json" for p in _extra_dirs.values()]
+        paths += sorted(LOCALES_DIR.glob(f"{locale}.*.json")) + [LOCALES_DIR / f"{locale}.json"]
     data: dict[str, str] = {}
     for path in paths:
         if path.exists():

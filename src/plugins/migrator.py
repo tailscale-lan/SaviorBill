@@ -254,10 +254,10 @@ class PluginMigrator:
                 ),
                 {"raw_slug": raw_slug, "sanitized_slug": sanitized_slug},
             )
-            # Удаляем настройки плагина из public.system_settings
+            # Удаляем настройки плагина из public.settings
             await session.execute(
                 text(
-                    "DELETE FROM public.system_settings "
+                    "DELETE FROM public.settings "
                     "WHERE key LIKE :raw_prefix ESCAPE '\\' "
                     "OR key LIKE :sanitized_prefix ESCAPE '\\';"
                 ),

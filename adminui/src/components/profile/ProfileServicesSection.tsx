@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { api } from "@/api/api.ts"
@@ -7,6 +8,7 @@ import { useInstanceCurrency } from "@/lib/currency"
 import { Badge } from "@/components/shadsnui/badge"
 import { Skeleton } from "@/components/shadsnui/skeleton"
 import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "@/components/shadsnui/empty"
+import { OrderDetailDialog, type Order as OrderDetail } from "@/components/orders/OrderDetailDialog"
 import { PackageOpen, ShieldOff } from "lucide-react"
 
 interface Order {
@@ -41,6 +43,12 @@ export function ProfileServicesSection({
   const { can } = useAuth()
   const { formatMoney } = useInstanceCurrency()
   const allowed = mode === "own" || can("orders.read")
+  const [openId, setOpenId] = useState<number | null>(null)
+  const { data: detail } = useQuery({
+    queryKey: ["admin-order-direct", String(openId)],
+    queryFn: async () => (await api.get<OrderDetail>(`/v1/admin/orders/${openId}`)).data,
+    enabled: openId !== null,
+  })
   const { data, isLoading } = useQuery({
     queryKey: mode === "own" ? ["user-services"] : ["admin-user-services", userId],
     queryFn: async () =>
@@ -96,7 +104,16 @@ export function ProfileServicesSection({
         >
           <div>
             <p className="font-medium">{tr("profile:service")}{o.service_id}</p>
-            <p className="text-xs text-muted-foreground">{tr("common:order")}{o.id}</p>
+            {can("orders.read") ? (
+              <button
+                type="button"
+                onClick={() => setOpenId(o.id)}
+                className="font-mono text-xs text-primary hover:underline cursor-pointer"
+              >{tr("common:order")}{o.id}
+              </button>
+            ) : (
+              <p className="text-xs text-muted-foreground">{tr("common:order")}{o.id}</p>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <span className="tabular-nums">{formatMoney(o.price)}</span>
@@ -104,6 +121,7 @@ export function ProfileServicesSection({
           </div>
         </div>
       ))}
+      {detail && openId === detail.id && <OrderDetailDialog order={detail} onOpenChange={(v) => !v && setOpenId(null)} />}
     </div>
   )
 }

@@ -225,5 +225,13 @@
   "suspiciousActivity": "Suspicious activity",
   "taskReady": "Ready",
   "all": "All",
-  "failedToLoadTaskLog": "Failed to load the task log."
+  "failedToLoadTaskLog": "Failed to load the task log.",
+  "pluginGuardDenied": "Blocked by plugin",
+  "captchaRequired": "Human verification required",
+  "captchaFailed": "Human verification failed. Please try again.",
+  "guardUnavailable": "Security check temporarily unavailable",
+  "networkRegistrationsLimit": "Too many registrations from this network. Try again later.",
+  "registeredEmail": "This email is already registered",
+  "promoAlreadyUsed": "This promo code was already used on this device",
+  "selfReferral": "The referrer and buyer appear to be the same person"
 }

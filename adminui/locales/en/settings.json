@@ -680,5 +680,8 @@
   "paymentRechecks": "Payment checks",
   "firstCheckDelaySec": "Delay before the first check, s",
   "checkIntervalSec": "Delay between checks, s",
-  "maxChecks": "Maximum checks"
+  "maxChecks": "Maximum checks",
+  "denyWhenAPluginCheckFails": "Deny when a plugin check fails",
+  "whenAnAntiAbusePluginFailsOrDoes": "When an anti-abuse plugin fails or does not answer within 5 seconds: on — registration, login and orders are rejected; off — they go through. The error is logged either way.",
+  "pluginFilesRemoved": "Plugin files have been removed. The database schema and data are still available."
 }

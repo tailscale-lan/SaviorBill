@@ -82,7 +82,7 @@ async def test_create_purchase_upgrade_passes_server_quote_to_provider(monkeypat
     result = await create_purchase(
         request=request,
         body=body,
-        acc=SimpleNamespace(id=1),
+        acc=SimpleNamespace(id=1, email=None),
         pay_mngr=pay_mngr,
         svc_mngr=svc_mngr,
         usvc_mngr=MagicMock(),

@@ -680,5 +680,8 @@
   "paymentRechecks": "自动查单",
   "firstCheckDelaySec": "首次查单前等待（秒）",
   "checkIntervalSec": "查单间隔（秒）",
-  "maxChecks": "最多查单次数"
+  "maxChecks": "最多查单次数",
+  "denyWhenAPluginCheckFails": "插件检查出错时拒绝",
+  "whenAnAntiAbusePluginFailsOrDoes": "防薅羊毛插件出错或 5 秒内没响应时：开启则拒绝注册、登录和下单，关闭则放行。两种情况都会写日志。",
+  "pluginFilesRemoved": "插件文件已删除，数据库中的表结构和数据仍保留。"
 }
