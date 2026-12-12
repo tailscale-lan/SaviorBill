@@ -47,6 +47,7 @@ jobs:
           LW_SRC: luaworker/src
         run: |
           lua5.4 tests/lua/epay_payment_test.lua
+          lua5.4 tests/lua/remnawave_vpn_test.lua
 
   scheduler-unit:
     runs-on: ubuntu-latest
