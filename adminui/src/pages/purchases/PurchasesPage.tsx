@@ -80,6 +80,18 @@ const STATUS_VARIANT: Record<string, "default" | "outline" | "destructive" | "se
   cancelled: "outline",
 }
 
+// 账单被取消（买家取消或超时）后才到账：系统已照常入账，提醒管理员核对。
+function LatePaidBadge() {
+  const { t: tr } = useTranslation()
+  return (
+    <Badge
+      variant="outline"
+      className="border-amber-500/30 text-[10px] text-amber-600"
+      title={tr("purchases:thePaymentArrivedAfterTheInvoiceWasCancelled")}
+    >{tr("purchases:paidAfterCancel")}</Badge>
+  )
+}
+
 function PaymentDetailDialog({
   payment: initialPayment,
   onOpenChange,
@@ -183,7 +195,10 @@ function PaymentDetailDialog({
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{tr("common:status")}</p>
-              <Badge variant={STATUS_VARIANT[payment.status] ?? "outline"}>{payment.status}</Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant={STATUS_VARIANT[payment.status] ?? "outline"}>{payment.status}</Badge>
+                {payment.private_data?.late_paid === true && <LatePaidBadge />}
+              </div>
             </div>
             {isConvertedPayment(payment) && (
               <div>
@@ -321,6 +336,7 @@ export function PurchasesPage() {
       render: (p) => (
         <div className="flex items-center gap-2">
           <Badge variant={STATUS_VARIANT[p.status] ?? "outline"}>{p.status}</Badge>
+          {p.private_data?.late_paid === true && <LatePaidBadge />}
           {p.status === "pending" && p.payment_url && (
             <a
               href={p.payment_url}
