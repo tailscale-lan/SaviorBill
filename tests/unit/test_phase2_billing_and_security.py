@@ -429,6 +429,7 @@ async def test_billing_executor_pay_mngr_passes_deps(monkeypatch):
         LUA_RESULT_GROUP="billing",
         LUA_TASK_STREAM_MAXLEN=100,
         BUS_SIGNING_KEY="",
+        PUBLIC_URL="https://pay.example.com",
         instance_id="test-1",
         BILLING_PAY_RECHECK_AFTER=900,
     )
@@ -447,6 +448,7 @@ async def test_billing_executor_pay_mngr_passes_deps(monkeypatch):
     assert pm.fx.bus == "bus-obj"
     assert pm.fx.session is session
     assert pm.fx.box == "box-obj"
+    assert pm.runner.public_url == "https://pay.example.com"
 
 
 # ── 2.9: switch pricing, manifest depends_on, tracker user, claim 409 ────────

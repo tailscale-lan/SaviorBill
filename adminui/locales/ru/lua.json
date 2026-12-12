@@ -192,5 +192,8 @@
   "actionRefund": "Возврат",
   "actionSend": "Отправить",
   "actionTest": "Проверить",
-  "epayName": "Epay"
+  "epayName": "Epay",
+  "setupRequired": "Требуется настройка",
+  "setupRequiredHint": "Не заполнены обязательные настройки скрипта: %{keys}. Пока они пусты, услуги с этим скриптом нельзя включить.",
+  "fillInSettings": "Заполнить настройки"
 }

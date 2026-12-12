@@ -224,6 +224,7 @@ def _fake_pay_mngr():
         _secrets=lambda prov: {},
         _release_promo_reservation=AsyncMock(),
         _cancel_unpaid_order=AsyncMock(),
+        runner=SimpleNamespace(public_url="https://shop.example"),
     )
 
 
@@ -235,7 +236,7 @@ async def test_payment_create_operation_runs_lua_and_finishes(monkeypatch):
         kind=OperationKind.PAYMENT_CREATE,
         target_type="payment",
         target_id=5,
-        request_payload={"return_url": None},
+        request_payload={"return_url": None, "client_ip": "203.0.113.9", "device": "mobile"},
     )
     state = State(op=op, payment=payment, acc=SimpleNamespace(id=1))
     sm = FakeSM(state)
@@ -248,10 +249,13 @@ async def test_payment_create_operation_runs_lua_and_finishes(monkeypatch):
         )
     )
     ex = FakeExecutor(bus=bus, pay_mngr=_fake_pay_mngr())
-    monkeypatch.setattr(
-        "services.operation_flows._build_payment_payload",
-        lambda *a, **k: ({"script": "pay.lua"}, "run_script:test"),
-    )
+    built = {}
+
+    def build(*a, **k):
+        built.update(k)
+        return {"script": "pay.lua"}, "run_script:test"
+
+    monkeypatch.setattr("services.operation_flows._build_payment_payload", build)
     recheck = AsyncMock()
     monkeypatch.setattr(
         "services.operation_flows.schedule_payment_recheck", recheck
@@ -263,6 +267,9 @@ async def test_payment_create_operation_runs_lua_and_finishes(monkeypatch):
 
     assert op.status == OperationStatus.SUCCEEDED
     assert op.result_payload["payment_url"] == "https://pay.example/5"
+    # 买家 IP、设备和站点地址随异步创建操作传给支付脚本。
+    assert built["client_ip"] == "203.0.113.9" and built["device"] == "mobile"
+    assert built["public_url"] == "https://shop.example"
     assert payment.public_data["pay_url"] == "https://pay.example/5"
     assert payment.external_id == "ext-5"
     assert payment.payment_url == "https://pay.example/5"

@@ -192,5 +192,8 @@
   "actionRefund": "Refund",
   "actionSend": "Send",
   "actionTest": "Test",
-  "epayName": "Epay"
+  "epayName": "Epay",
+  "setupRequired": "Setup required",
+  "setupRequiredHint": "Required script settings are empty: %{keys}. Services using this script cannot be enabled until they are filled in.",
+  "fillInSettings": "Fill in settings"
 }

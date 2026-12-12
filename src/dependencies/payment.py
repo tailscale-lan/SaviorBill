@@ -80,7 +80,7 @@ class PayMngr:
         self.s = session
         self.bus = bus
         self.box = box
-        self.runner = LuaRunner(bus)
+        self.runner = LuaRunner(bus, public_url=cfg.PUBLIC_URL if cfg else "")
         self.dispatcher = dispatcher
         self.fx = fx
         self.cfg = cfg
@@ -285,6 +285,8 @@ class PayMngr:
         currency: str | None = None,
         amount_in_payment_currency: bool = False,
         return_url: str | None = None,
+        client_ip: str | None = None,
+        device: str | None = None,
     ) -> UserPaymentsModel:
         """Создать платёж и сразу выполнить Lua ``create`` (legacy/синхронный путь)."""
         payment = await self.create_pending(
@@ -314,6 +316,8 @@ class PayMngr:
                 version=script_version,
                 requested_version=prov.script_version,
                 script_sha256=script_sha256,
+                client_ip=client_ip,
+                device=device,
             )
             pub = dict(res.get("public") or {})
             priv = dict(res.get("private") or {})
