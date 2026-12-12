@@ -10,6 +10,7 @@ import {
   KeyRound,
   Percent,
   Plus,
+  Settings2,
   Trash2,
 } from "lucide-react"
 
@@ -52,6 +53,8 @@ interface Provider {
   fee_enabled?: boolean
   fee_percent?: number
   add_fee_to_amount?: boolean
+  min_amount?: string | number | null
+  max_amount?: string | number | null
   script_id: number | null
   script_version: number | null
   icon_media_id?: number | null
@@ -83,6 +86,9 @@ function ProviderFormDialog({
   const [feeEnabled, setFeeEnabled] = useState(false)
   const [feePercent, setFeePercent] = useState("0")
   const [addFeeToAmount, setAddFeeToAmount] = useState(true)
+  // 单笔金额上下限（基础货币，不含手续费），空表示不限。
+  const [minAmount, setMinAmount] = useState("")
+  const [maxAmount, setMaxAmount] = useState("")
   const [scriptId, setScriptId] = useState("")
   const [enabled, setEnabled] = useState(false)
   const [isRecommended, setIsRecommended] = useState(false)
@@ -90,6 +96,8 @@ function ProviderFormDialog({
   const [iconUrl, setIconUrl] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [secretsText, setSecretsText] = useState("{}")
+  // 渠道参数（extra）：不加密，编辑时能看到原值。归档标记不在表单里显示，保存时原样带回。
+  const [extraText, setExtraText] = useState("{}")
   const qc = useQueryClient()
 
   useEffect(() => {
@@ -102,12 +110,16 @@ function ProviderFormDialog({
         setFeeEnabled(provider.fee_enabled ?? false)
         setFeePercent(String(provider.fee_percent ?? 0))
         setAddFeeToAmount(provider.add_fee_to_amount ?? true)
+        setMinAmount(provider.min_amount != null ? String(Number(provider.min_amount)) : "")
+        setMaxAmount(provider.max_amount != null ? String(Number(provider.max_amount)) : "")
         setScriptId(provider.script_id ? String(provider.script_id) : "")
         setEnabled(provider.enabled ?? false)
         setIsRecommended(Boolean(provider.is_recommended))
         setIconMediaId(provider.icon_media_id ?? null)
         setIconUrl(provider.icon_url ?? null)
         setSecretsText("")
+        const { is_archived: _archived, ...params } = provider.extra ?? {}
+        setExtraText(JSON.stringify(params, null, 2))
       } else {
         const matched = initialScriptId && paymentScripts ? paymentScripts.find((s) => String(s.id) === String(initialScriptId)) : null
         const rawSettings = (matched?.settings || {}) as Record<string, unknown>
@@ -126,6 +138,7 @@ function ProviderFormDialog({
         setIconMediaId(null)
         setIconUrl(null)
         setSecretsText("{}")
+        setExtraText("{}")
       }
     }
   }, [open, provider, instanceCurrency, initialScriptId, paymentScripts])
@@ -141,6 +154,15 @@ function ProviderFormDialog({
           throw new Error("invalid json")
         }
       }
+      let extra: Record<string, unknown>
+      try {
+        extra = JSON.parse(extraText.trim() || "{}") as Record<string, unknown>
+      } catch {
+        throw new Error("invalid json")
+      }
+      if (provider?.extra?.is_archived !== undefined) {
+        extra = { ...extra, is_archived: provider.extra.is_archived }
+      }
       const body: Record<string, unknown> = {
         title: title || null,
         enabled,
@@ -150,8 +172,11 @@ function ProviderFormDialog({
         fee_enabled: feeEnabled,
         fee_percent: Number(feePercent) || 0,
         add_fee_to_amount: addFeeToAmount,
+        min_amount: Number(minAmount) > 0 ? Number(minAmount) : null,
+        max_amount: Number(maxAmount) > 0 ? Number(maxAmount) : null,
         script_id: scriptId ? Number(scriptId) : null,
         icon_media_id: iconMediaId,
+        extra,
       }
       if (secrets !== undefined || !isEdit) {
         body.secrets = secrets ?? {}
@@ -167,7 +192,7 @@ function ProviderFormDialog({
     onError: (e: unknown) =>
       toastError(
         isEdit ? tr("common:failedToUpdateTheProvider") : tr("common:failedToCreateTheProvider"),
-        (e as Error).message === "invalid json" ? tr("oauth:secretsMustBeValidJSON") : getErrorDetail(e),
+        (e as Error).message === "invalid json" ? tr("providers:parametersAndSecretsMustBeValidJSON") : getErrorDetail(e),
       ),
   })
 
@@ -181,6 +206,14 @@ function ProviderFormDialog({
     const set = (selectedScript.settings || {}) as Record<string, unknown>
     const m = (set.manifest || set) as Record<string, unknown>
     const fields = (m.settings_form || m.client_order_form) as unknown
+    return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
+  }, [selectedScript])
+
+  const scriptExtraSchema = useMemo(() => {
+    if (!selectedScript?.settings) return undefined
+    const set = (selectedScript.settings || {}) as Record<string, unknown>
+    const m = (set.manifest || set) as Record<string, unknown>
+    const fields = m.extra_form as unknown
     return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
   }, [selectedScript])
 
@@ -278,6 +311,32 @@ function ProviderFormDialog({
             <p className="text-[10px] text-muted-foreground">{tr("providers:additionalCurrenciesThePaymentMethodSupportsIfThere")}</p>
           </div>
 
+          <div className="space-y-1.5">
+            <Label className="text-xs">{tr("providers:amountPerPayment")} {instanceCurrency || "RUB"}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={minAmount}
+                onChange={(e) => setMinAmount(e.target.value)}
+                placeholder={tr("providers:from")}
+                className="font-mono text-xs max-w-[140px]"
+              />
+              <span className="text-xs text-muted-foreground">—</span>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={maxAmount}
+                onChange={(e) => setMaxAmount(e.target.value)}
+                placeholder={tr("common:until")}
+                className="font-mono text-xs max-w-[140px]"
+              />
+            </div>
+            <p className="text-[10px] text-muted-foreground">{tr("providers:gatewayLimitsFeeExcludedLeaveEmptyForNo")}</p>
+          </div>
+
           {/* Настройка комиссии платежного провайдера */}
           <div className="space-y-3 rounded-lg border p-3 bg-muted/20">
             <div className="flex items-center justify-between">
@@ -335,6 +394,23 @@ function ProviderFormDialog({
             />
             <p className="text-[10px] text-muted-foreground">{tr("providers:theScriptCreatesPaymentLinksAndVerifiesWebhook")}</p>
           </div>
+        </div>
+      ),
+    },
+    {
+      id: "extra",
+      label: tr("common:parameters"),
+      icon: Settings2,
+      content: (
+        <div className="space-y-3">
+          <KeySecretEditor
+            title={tr("providers:connectionParameters")}
+            description={tr("providers:nonSecretParametersForTheScriptStoredIn")}
+            value={extraText}
+            schema={scriptExtraSchema}
+            variant="flat"
+            onChange={(_, text) => setExtraText(text)}
+          />
         </div>
       ),
     },
@@ -576,6 +652,11 @@ export function PaymentProvidersPage() {
                   {p.fee_enabled && (
                     <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-500/30">
                       +{p.fee_percent}% {p.add_fee_to_amount ? tr("providers:toTheBill") : tr("providers:fee")}
+                    </Badge>
+                  )}
+                  {(p.min_amount != null || p.max_amount != null) && (
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {p.min_amount != null ? Number(p.min_amount) : 0}–{p.max_amount != null ? Number(p.max_amount) : "∞"}
                     </Badge>
                   )}
                 </div>

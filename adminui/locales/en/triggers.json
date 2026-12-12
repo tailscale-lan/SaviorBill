@@ -35,6 +35,7 @@
   "pathToTheRecipientInTheContextJSON": "Path to the recipient in the context (JSON dot-path)",
   "paymentCancelled": "Payment cancelled",
   "paymentError": "Payment error",
+  "paymentOnACancelledInvoice": "Payment on a cancelled invoice",
   "paymentPaid": "Payment paid",
   "paymentRefunded": "Payment refunded",
   "runLuaScript": "Run Lua script",

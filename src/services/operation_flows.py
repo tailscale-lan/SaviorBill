@@ -28,7 +28,7 @@ from models.operations import OperationModel
 from models.user import UserModel
 from models.user_payments import UserPaymentsModel
 from models.user_services import UserServicesModel
-from services.account_events import publish_account_event
+from services.account_events import publish_payment_updated
 from services.audit import audit
 from services.operations import (
     finish_operation,
@@ -284,23 +284,9 @@ async def _publish_payment_updated(
     *,
     operation_id: int | None = None,
 ) -> None:
-    if ex.vk is None or payment.account_id is None:
+    if ex.vk is None:
         return
-    if operation_id is None:
-        operation_id = (payment.private_data or {}).get("fulfill_operation_id")
-    await publish_account_event(
-        ex.vk,
-        int(payment.account_id),
-        "payment.updated",
-        {
-            "payment_id": int(payment.id),
-            "status": str(payment.status),
-            "target": str(payment.target),
-            "user_svc_id": payment.user_svc_id,
-            "payment_url": payment.payment_url,
-            "operation_id": operation_id,
-        },
-    )
+    await publish_payment_updated(ex.vk, payment, operation_id=operation_id)
 
 
 def _build_payment_payload(
@@ -447,7 +433,7 @@ async def _handle_payment_create(
         payment.external_id = priv.get("external_id")
         payment.lua_script_version = version
 
-        if not payment.payment_url:
+        if not (payment.payment_url or payment.payment_qr):
             payment.status = PayStatus.FAILED
             payment.private_data = {
                 **(payment.private_data or {}),
