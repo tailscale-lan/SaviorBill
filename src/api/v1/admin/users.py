@@ -21,10 +21,13 @@ from security.owner_guard import (
     assert_account_deletable,
     assert_can_modify_account,
     assert_can_reset_twofa,
+    assert_can_set_password,
     assert_role_assignable,
 )
 from security.rbac import has_perm, reg_perm
+from dependencies.triggers import get_dispatcher
 from dependencies.valkey import get_valkey_client
+from lifecycle.triggers import TriggerDispatcher, TriggerEvent
 from models.account_email_history import AccountEmailHistoryMngr
 from models.app_tokens import AppTokensMngr
 from models.promo_codes import PromoCodesModel
@@ -48,6 +51,7 @@ from schemas.user import (
     User,
     UserCreateAdmin,
     UserDetail,
+    UserPasswordSet,
     UserPatch,
     UserReferralItem,
     UserStats,
@@ -479,6 +483,46 @@ async def edit_user(
     return User.from_model(acc)
 
 
+@router.post(
+    "/{user_id}/verify-email",
+    response_model=User,
+    summary="Mark user email as verified",
+    description="Manual confirmation for users who cannot receive the code: "
+    "moves the account from `guest` to `user` and records the email as verified. "
+    "Requires `admin.user.edit`.",
+)
+async def verify_user_email(
+    request: Request,
+    user_id: int,
+    session: AsyncSession = Depends(get_db_session),
+    caller: UserModel = Depends(require_perm("admin.user.edit")),
+    triggers: TriggerDispatcher = Depends(get_dispatcher),
+) -> User:
+    acc = await _get_user(session, user_id)
+    assert_can_modify_account(caller, acc)
+    if not acc.email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "email not set")
+    if acc.is_verified:
+        raise HTTPException(status.HTTP_409_CONFLICT, "email already verified")
+    await UserMngr(session).mark_email_verified(acc)
+    await audit(
+        session,
+        action="admin.user.verify_email",
+        actor_id=caller.id,
+        actor_role=caller.role.name if caller.role else None,
+        target_type="user",
+        target_id=str(acc.id),
+        ip=request.client.host if request.client else None,
+        meta={"email": acc.email},
+    )
+    await session.commit()
+    await triggers.fire(
+        TriggerEvent.USER_VERIFIED,
+        {"user": {"id": acc.id, "login": acc.login, "email": acc.email}},
+    )
+    return User.from_model(acc)
+
+
 @router.delete(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -863,6 +907,49 @@ async def admin_reset_user_twofa(
     await audit(
         session,
         action="privacy.user.2fa.reset",
+        actor_id=caller.id,
+        actor_role=caller.role.name if caller.role else None,
+        target_type="user",
+        target_id=str(acc.id),
+        ip=request.client.host if request.client else None,
+    )
+    await session.commit()
+    await tokens.revoke_all_sessions(acc.id)
+
+
+@router.post(
+    "/{user_id}/password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Set user password (privacy.user.password.set)",
+    description=(
+        "Replaces the target user's password and revokes all their active sessions. "
+        "Non-owner staff cannot set passwords for other admin/staff accounts."
+    ),
+    dependencies=[Depends(require_perm("privacy.user.password.set"))],
+)
+async def admin_set_user_password(
+    request: Request,
+    user_id: int,
+    body: UserPasswordSet,
+    session: AsyncSession = Depends(get_db_session),
+    caller: UserModel = Depends(require_perm("privacy.user.password.set")),
+    tokens=Depends(get_token_svc),
+) -> None:
+    acc = await _get_user(session, user_id)
+    if acc.id == caller.id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "use the profile password change for your own account"
+        )
+    assert_can_modify_account(caller, acc)
+    assert_can_set_password(caller, acc)
+
+    # 先结束读事务，Argon2 计算期间不占用连接池（与上游修改密码一致）。
+    await session.commit()
+    acc.pass_hash = await hash_pass_async(body.password)
+    acc.last_security_change_at = utc_now()
+    await audit(
+        session,
+        action="privacy.user.password.set",
         actor_id=caller.id,
         actor_role=caller.role.name if caller.role else None,
         target_type="user",

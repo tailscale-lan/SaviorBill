@@ -242,6 +242,11 @@ class TestAccountSchema:
         assert acc.oauth_providers == []
 
 
+
+def _email_settings() -> SimpleNamespace:
+    """邮箱策略用到的设置：不强制邮箱、不限制后缀。"""
+    return SimpleNamespace(get=AsyncMock(return_value=None), get_bool=AsyncMock(return_value=False))
+
 class TestPatchMeEmailRolePreservation:
     @pytest.mark.asyncio
     async def test_owner_email_change_does_not_demote_to_guest(self) -> None:
@@ -289,6 +294,8 @@ class TestPatchMeEmailRolePreservation:
                 acc=acc,
                 mngr=mngr,
                 verify=verify,
+                settings=_email_settings(),
+                banned_domains=SimpleNamespace(is_banned=AsyncMock(return_value=False)),
             )
 
             assert acc.email == "new@example.com"
@@ -342,6 +349,8 @@ class TestPatchMeEmailRolePreservation:
                 acc=acc,
                 mngr=mngr,
                 verify=verify,
+                settings=_email_settings(),
+                banned_domains=SimpleNamespace(is_banned=AsyncMock(return_value=False)),
             )
 
             assert acc.email == "new_user@example.com"
