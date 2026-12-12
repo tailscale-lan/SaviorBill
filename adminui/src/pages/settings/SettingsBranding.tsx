@@ -1,4 +1,4 @@
-import { translate, getLocales, localeName } from "@/i18n"
+import { getLocales, localeName, translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -23,6 +23,7 @@ import {
 } from "@/components/shadsnui/card"
 import { Input } from "@/components/shadsnui/input"
 import { Label } from "@/components/shadsnui/label"
+import { Switch } from "@/components/shadsnui/switch"
 import { Textarea } from "@/components/shadsnui/textarea"
 import { Skeleton } from "@/components/shadsnui/skeleton"
 
@@ -43,6 +44,28 @@ const CLIENT_LINKS = [
   { key: "telegram_chat", get label() { return translate("settings:telegramChat") }, placeholder: "https://t.me/chat" },
   { key: "discord_link", label: "Discord", placeholder: "https://discord.gg/..." },
 ] as const
+
+// 余额充值弹窗里的快捷金额（基础货币），留空用个人中心的默认值。
+const CLIENT_TOPUP = [
+  { key: "topup_presets", get label() { return translate("settings:quickTopUpAmounts") }, placeholder: "10, 20, 50, 100, 200, 500" },
+  { key: "topup_default", get label() { return translate("settings:defaultAmount") }, placeholder: "100" },
+] as const
+
+// 个人中心页脚“Работает на SaviorBill”链接和版本号各自的显隐，存 "true" / "false"，没设置过时视为显示。
+const CLIENT_FOOTER = [
+  {
+    key: "powered_by",
+    get label() { return translate("settings:poweredBySaviorBillCredit") },
+    get hint() { return translate("settings:theSaviorBillLinkInTheClientAreaFooter") },
+  },
+  {
+    key: "show_version",
+    get label() { return translate("settings:versionNumber") },
+    get hint() { return translate("settings:theBillingVersionInTheClientAreaFooter") },
+  },
+] as const
+
+const CLIENT_FIELDS = [...CLIENT_LINKS, ...CLIENT_TOPUP, ...CLIENT_FOOTER]
 
 function mediaUrl(token: string | undefined | null): string | null {
   return token ? `/api/media/${token}` : null
@@ -356,8 +379,11 @@ function ClientBrandingBlock() {
   const [loginNotice, setLoginNotice] = useState<string | null>(null)
 
   const savedLinks: Record<string, string> = {}
-  for (const l of CLIENT_LINKS) {
+  for (const l of CLIENT_FIELDS) {
     savedLinks[l.key] = map.get(`ui.client.settings.${l.key}`) ?? ""
+  }
+  for (const f of CLIENT_FOOTER) {
+    if (savedLinks[f.key] !== "false") savedLinks[f.key] = "true"
   }
   const [linksDraft, setLinksDraft] = useState<Record<string, string> | null>(null)
 
@@ -365,7 +391,7 @@ function ClientBrandingBlock() {
   const currentLoginNotice = loginNotice ?? savedLoginNotice
   const currentLinks = linksDraft ?? savedLinks
 
-  const isLinksDirty = CLIENT_LINKS.some(
+  const isLinksDirty = CLIENT_FIELDS.some(
     (l) => (currentLinks[l.key] ?? "") !== (savedLinks[l.key] ?? ""),
   )
   const isDirty =
@@ -538,6 +564,54 @@ function ClientBrandingBlock() {
                 </Label>
                 <Input
                   id={`client-link-${item.key}`}
+                  value={currentLinks[item.key] ?? ""}
+                  placeholder={item.placeholder}
+                  disabled={!canEdit}
+                  onChange={(e) =>
+                    setLinksDraft({ ...currentLinks, [item.key]: e.target.value })
+                  }
+                  className="h-9 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {CLIENT_FOOTER.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-3 rounded-lg border bg-muted/15 p-3"
+              >
+                <div className="space-y-1">
+                  <Label htmlFor={`client-footer-${item.key}`} className="text-xs font-medium">
+                    {item.label}
+                  </Label>
+                  <p className="text-xs text-muted-foreground">{item.hint}</p>
+                </div>
+                <Switch
+                  id={`client-footer-${item.key}`}
+                  checked={currentLinks[item.key] !== "false"}
+                  disabled={!canEdit}
+                  onCheckedChange={(on) => setLinksDraft({ ...currentLinks, [item.key]: on ? "true" : "false" })}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Пополнение баланса */}
+        <div className="space-y-3 border-t pt-5">
+          <div>
+            <h4 className="text-sm font-medium">{tr("common:balanceTopUp")}</h4>
+            <p className="text-xs text-muted-foreground">{tr("settings:amountsInTheBaseCurrencySeparatedByCommas")}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {CLIENT_TOPUP.map((item) => (
+              <div key={item.key} className="space-y-1.5 rounded-lg border bg-muted/15 p-3">
+                <Label htmlFor={`client-topup-${item.key}`} className="text-xs font-medium">
+                  {item.label}
+                </Label>
+                <Input
+                  id={`client-topup-${item.key}`}
                   value={currentLinks[item.key] ?? ""}
                   placeholder={item.placeholder}
                   disabled={!canEdit}
