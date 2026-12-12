@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from schemas.localization import LanguageTag, MailText
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -27,6 +28,7 @@ class EmailTemplate(BaseModel):
 class EmailTemplateDetail(EmailTemplate):
     """Email template with body."""
 
+    translations: dict[LanguageTag, MailText] = Field(default_factory=dict, max_length=32)
     body: str = Field(description="Email body (Jinja2 template)")
 
     @classmethod
@@ -42,6 +44,7 @@ class EmailTemplateDetail(EmailTemplate):
             is_html=m.is_html,
             is_active=m.is_active,
             body=body,
+            translations=getattr(m, "translations", None) or {},
         )
 
 
@@ -64,6 +67,7 @@ class EmailTemplatePatch(BaseModel):
     """Update template fields."""
 
     name: str | None = Field(default=None, description="Display name")
+    translations: dict[LanguageTag, MailText] = Field(default_factory=dict, max_length=32)
     subject: str | None = Field(
         default=None, max_length=255, description="Subject (Jinja2)"
     )

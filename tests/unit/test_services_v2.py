@@ -268,6 +268,33 @@ def test_tiered_pricing_validation_and_resolution():
     assert resolved.order_config["tier"]["duration_seconds"] == 30 * 86400
 
 
+def test_tier_title_translations_are_kept_and_copied_to_order():
+    tiers = {
+        "tiers": [
+            {
+                "code": "month",
+                "title": "月付",
+                "i18n": {"title": {"en": "Monthly", "ru": "Ежемесячно"}},
+                "price": "19.90",
+                "duration_seconds": 30 * 86400,
+            },
+            {"code": "year", "title": "年付", "price": "199.00", "duration_seconds": 365 * 86400},
+        ]
+    }
+    dumped = TieredPricingConfig.model_validate(tiers).model_dump(mode="json")
+    assert dumped["tiers"][0]["i18n"] == {"title": {"en": "Monthly", "ru": "Ежемесячно"}}
+    assert "i18n" not in dumped["tiers"][1]
+
+    svc = ServiceModel(
+        id=5, slug="vpn", name="VPN", price=Decimal("19.90"), currency="CNY",
+        price_type=PriceType.TIERED, pricing_config=dumped, duration=None, settings={},
+    )
+    assert resolve_service_order(svc, tier_code="month").order_config["tier"]["i18n"] == {
+        "title": {"en": "Monthly", "ru": "Ежемесячно"}
+    }
+    assert "i18n" not in resolve_service_order(svc, tier_code="year").order_config["tier"]
+
+
 def test_configurable_pricing_validation_and_resolution():
     svc = ServiceModel(
         id=4,

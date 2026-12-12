@@ -21,6 +21,14 @@ Required script settings
   services bound to it cannot be enabled. Do not raise errors for this case at
   load time; the core blocks orders before the script runs.
 
+Localized text
+- Manifest display text (settings_form, extra_form, client_order_form fields and
+  options, custom_actions, view_layout nodes) may carry i18n, for example
+  { "label": "订阅链接", "i18n": { "label": { "en": "Subscription link" } } }.
+  Translatable keys: title, description, header, footer, label, placeholder,
+  content on text nodes and confirm_text on custom actions. See docs/i18n.md.
+- Text returned at runtime (errors, notes in public data) is not translated.
+
 Common result
 - Return a table with public and private tables:
   { public = { ... }, private = { ... } }

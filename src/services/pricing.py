@@ -265,6 +265,9 @@ def resolve_service_order(
             "title": matched_plan.get("title"),
             "duration_seconds": duration_seconds,
         }
+        # 订单里的套餐名也要按界面语言显示，译文随套餐一起存下。
+        if matched_plan.get("i18n"):
+            tier_dict["i18n"] = matched_plan["i18n"]
         order_config: dict[str, Any] = {"tier": tier_dict}
         if matched_group:
             order_config["group"] = matched_group

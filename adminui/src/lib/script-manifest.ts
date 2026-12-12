@@ -8,6 +8,7 @@ export function hasScriptManifest(settings: Record<string, unknown> | null | und
 
   const hasClientFields = Array.isArray(manifest.client_order_form) && manifest.client_order_form.length > 0
   const hasSettingsFields = Array.isArray(manifest.settings_form) && manifest.settings_form.length > 0
+  const hasExtraFields = Array.isArray(manifest.extra_form) && manifest.extra_form.length > 0
   const hasViewFields = Array.isArray(manifest.client_view_form) && manifest.client_view_form.length > 0
   const hasLayout = Boolean(manifest.layout && typeof manifest.layout === "object")
   const hasPrefill = Boolean(
@@ -16,12 +17,13 @@ export function hasScriptManifest(settings: Record<string, unknown> | null | und
     ((manifest.prefill as Record<string, unknown>).name || (manifest.prefill as Record<string, unknown>).slug)
   )
 
-  return Boolean(hasClientFields || hasSettingsFields || hasViewFields || hasLayout || hasPrefill)
+  return Boolean(hasClientFields || hasSettingsFields || hasExtraFields || hasViewFields || hasLayout || hasPrefill)
 }
 
 const MANIFEST_KEYS = new Set([
   "client_order_form",
   "settings_form",
+  "extra_form",
   "client_view_form",
   "layout",
   "prefill",

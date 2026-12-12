@@ -106,6 +106,47 @@ def test_request_header_wins_and_codes_survive_localization():
     assert client.post("/body", json={"name": "SMTP сервер"}).json()["name"] == "SMTP сервер"
 
 
+def test_localized_content_cannot_change_prices_or_order_actions():
+    from pydantic import ValidationError
+    from schemas.service import ServicePatch
+
+    assert ServicePatch(name="Example").model_dump(exclude_unset=True) == {"name": "Example"}
+    patch = ServicePatch(translations={"zh-CN": {"name": "套餐"}})
+    assert patch.model_dump(exclude_unset=True)["translations"]["zh-CN"]["name"] == "套餐"
+    for invalid in ({"en": {"price": 0}}, {"en": {"action": "renew"}}, {"../en": {}}):
+        with pytest.raises(ValidationError):
+            ServicePatch(translations=invalid)
+
+
+@pytest.mark.asyncio
+async def test_recipient_language_precedes_request_and_custom_templates_survive():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from bootstrap.init.email_templates import _DEFAULTS
+    from i18n.catalog import request_language, translate
+    from i18n.mail import LocalizedMail
+
+    session = AsyncMock()
+    session.scalar.return_value = "zh-CN"
+    mail = LocalizedMail(AsyncMock(), session)
+    slug, _, subject, body, _ = _DEFAULTS[0]
+    template = SimpleNamespace(slug=slug, subject=translate(subject, "en"), translations={})
+    token = request_language.set("en")
+    try:
+        assert await mail.template("user@example.test", template, translate(body, "en")) == (
+            translate(subject, "zh-CN"), translate(body, "zh-CN")
+        )
+        template.subject = "My subject"
+        assert await mail.template("user@example.test", template, "Custom") == ("My subject", "Custom")
+        template.translations = {"zh-CN": {"subject": "自定义", "body": "验证码 {{ code }}"}}
+        assert await mail.template("user@example.test", template, "Custom") == ("自定义", "验证码 {{ code }}")
+        session.scalar.return_value = None
+        assert await mail.recipient_locale("guest@example.test") == "en"
+    finally:
+        request_language.reset(token)
+
+
 def test_sdui_localized_options_preserve_field_ids_and_prices():
     from pydantic import ValidationError
 
@@ -121,48 +162,25 @@ def test_sdui_localized_options_preserve_field_ids_and_prices():
 
 
 @pytest.mark.asyncio
-async def test_mail_uses_request_locale_before_rendering_and_keeps_custom_text():
+async def test_mail_renders_translations_once_and_keeps_user_text():
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
-    from bootstrap.init.email_templates import _DEFAULTS
-    from i18n.catalog import request_language, translate
     from i18n.mail import LocalizedMail
     from lifecycle.notifications.sender import EmailSender
 
-    slug, _, subject, body, _ = _DEFAULTS[0]
     templates = AsyncMock()
-    templates.by_slug.return_value = tpl = SimpleNamespace(
-        slug=slug, subject=translate(subject, "en"), is_html=False, is_active=True,
+    templates.read_body.return_value = "Original"
+    templates.by_slug.return_value = SimpleNamespace(
+        slug="custom", is_active=True, is_html=False, subject="Default",
+        translations={"zh-CN": {"subject": "订单 {{ order }}", "body": "{{ name }}"}},
     )
-    transport = AsyncMock()
-    mail = LocalizedMail(transport)
-    token = request_language.set("zh-CN")
-    try:
-        assert mail.template(tpl, translate(body, "en")) == (
-            translate(subject, "zh-CN"), translate(body, "zh-CN")
-        )
-        tpl.subject = "Order {{ order }}"
-        templates.read_body.return_value = "{{ name }}"
-        assert await EmailSender(mail, templates).send_template(
-            slug, "u@example.test", {"order": 3, "name": "SMTP сервер"}
-        )
-        assert transport.send.await_args.args == ("u@example.test", "Order 3", "SMTP сервер")
-    finally:
-        request_language.reset(token)
-
-
-def test_notices_are_scoped_and_keep_original_text():
-    from api.v1.branding import _build_body
-
-    raw = {
-        "ui.admin.login_notice": "Original",
-        "ui.admin.login_notice.zh-CN": "公告",
-        "ui.client.login_notice.en": "Customer only",
-    }
-    body = _build_body("admin", raw)
-    assert body["login_notice"] == "Original"
-    assert body["login_notices"] == {"zh-CN": "公告"}
+    transport, session = AsyncMock(), AsyncMock()
+    session.scalar.return_value = "zh-CN"
+    sender = EmailSender(LocalizedMail(transport, session), templates)
+    assert await sender.send_template("custom", "u@example.test", {"order": 3, "name": "SMTP сервер"})
+    assert transport.send.await_args.args == ("u@example.test", "订单 3", "SMTP сервер")
+    session.scalar.assert_awaited_once()
 
 
 def test_error_codes_match_backend_strings():

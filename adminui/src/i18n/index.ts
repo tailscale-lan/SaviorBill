@@ -1,6 +1,7 @@
 import { createInstance, type ResourceLanguage } from "i18next"
 import LanguageDetector from "i18next-browser-languagedetector"
 import { initReactI18next } from "react-i18next"
+import { useEffect } from "react"
 
 const modules = import.meta.glob<Record<string, string>>(
   "../../locales/*/*.json",
@@ -100,12 +101,46 @@ async function select(locale: string) {
   return true
 }
 
+type SavePreference = (locale: string) => Promise<void>
+let savePreference: SavePreference | undefined
+let pendingPreference = Promise.resolve()
+
+// Bind only while signed in. Do not write a guest's choice to another account.
+export function useAccountLocale(
+  id: number | undefined,
+  locale: string | null | undefined,
+  save: SavePreference
+) {
+  useEffect(() => {
+    if (!id) return
+    savePreference = (next) => save(next)
+    if (locale) void select(locale)
+    return () => {
+      savePreference = undefined
+      revision++
+    }
+  }, [id, locale, save])
+}
+
 export async function setLocale(locale: string) {
+  const save = savePreference
   if (!(await select(locale))) return
   try {
     localStorage.setItem(storageKey, locale)
   } catch {
     /* Private browsing */
+  }
+  if (save && save === savePreference) {
+    // Serialize rapid changes, and drop queued writes if the account has changed.
+    pendingPreference = pendingPreference.then(async () => {
+      if (save !== savePreference) return
+      try {
+        await save(locale)
+      } catch {
+        console.warn("Could not sync language preference")
+      }
+    })
+    await pendingPreference
   }
 }
 

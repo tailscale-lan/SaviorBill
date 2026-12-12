@@ -3,8 +3,8 @@
 易支付等网关对单笔金额有限制，超出时下单后才报错；渠道上记下限额，
 下单前就能拦住并在前台隐藏不可用的支付方式。
 
-Revision ID: 0010_provider_amount_limits
-Revises: 0009_legacy_cleanup
+Revision ID: 0011_provider_amount_limits
+Revises: 0010_v031_performance
 Create Date: 2026-12-12 00:00:00.000000
 """
 
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from alembic import op
 
 
-revision = "0010_provider_amount_limits"
-down_revision = "0009_legacy_cleanup"
+revision = "0011_provider_amount_limits"
+down_revision = "0010_v031_performance"
 branch_labels = None
 depends_on = None
 
