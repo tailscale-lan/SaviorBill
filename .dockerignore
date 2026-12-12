@@ -27,6 +27,8 @@ data-private
 **/.env
 **/.env.*
 examples
+!examples/plugins/epay
+!examples/lua/payments/epay_payment.lua
 
 # Другие сервисы собираются из своих контекстов.
 # adminui и vendor не исключаем: adminui/Dockerfile собирается из корневого

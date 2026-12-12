@@ -1,0 +1,29 @@
+{
+  "$schema": "https://saviorbill.com/schemas/plugin.v1.json",
+  "slug": "epay",
+  "name": "易支付",
+  "version": "1.0.0",
+  "description": "Уведомления и страница перехода к оплате 易支付, проверка жалоб покупателей",
+  "icon": "Shield",
+  "author": "tailscale-lan",
+  "settings_schema": {
+    "title": "Параметры 易支付",
+    "description": "Проверка жалоб работает только для каналов на API V2",
+    "fields": [
+      {
+        "key": "script_slug",
+        "type": "text",
+        "label": "Slug платёжного скрипта",
+        "description": "Скрипт из examples/lua/payments/epay_payment.lua; жалобы проверяются для каналов с этим скриптом",
+        "default": "epay"
+      },
+      {
+        "key": "complaint_check_hours",
+        "type": "number",
+        "label": "Интервал проверки жалоб, ч",
+        "description": "0 — не проверять",
+        "default": 24
+      }
+    ]
+  }
+}
