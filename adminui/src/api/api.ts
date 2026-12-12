@@ -1,3 +1,4 @@
+import { getLocale } from "@/i18n"
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios"
 
 /** Событие: сессия истекла (refresh не удался) — слушает AuthProvider. */
@@ -22,6 +23,11 @@ export const api = axios.create({
 // Однополётный refresh — параллельные 401 не должны насоздать N параллельных
 // /auth/refresh (backend ротирует refresh_token, второй вызов инвалидировал бы
 // токен, который первый вызов ещё не успел сохранить).
+api.interceptors.request.use(config => {
+  config.headers.set("X-SB-Locale", getLocale())
+  return config
+})
+
 type RefreshResult = "ok" | "unauthorized" | "unavailable"
 
 let refreshPromise: Promise<RefreshResult> | null = null
@@ -29,7 +35,7 @@ let refreshPromise: Promise<RefreshResult> | null = null
 async function refreshAccessToken(): Promise<RefreshResult> {
   if (!refreshPromise) {
     refreshPromise = axios
-      .post("/api/v1/auth/refresh", null, { withCredentials: true })
+      .post("/api/v1/auth/refresh", null, { withCredentials: true, headers: { "X-SB-Locale": getLocale() } })
       .then(() => "ok" as const)
       .catch((err: AxiosError) => {
         if (
@@ -50,7 +56,7 @@ async function refreshAccessToken(): Promise<RefreshResult> {
 
 api.interceptors.response.use(
   (res) => res,
-  async (error: AxiosError) => {
+  async (error: AxiosError<{ code?: string; detail?: string }>) => {
     const cfg = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined
     const url = cfg?.url || ""
     const isAuthRoute =
@@ -74,7 +80,7 @@ api.interceptors.response.use(
     }
     if (
       error.response?.status === 403 &&
-      (error.response.data as { detail?: string } | undefined)?.detail === "totp_setup_required"
+      (error.response.data?.code === "AUTH_TOTP_SETUP_REQUIRED" || error.response.data?.detail === "totp_setup_required")
     ) {
       window.dispatchEvent(new Event(TOTP_SETUP_REQUIRED_EVENT))
     }

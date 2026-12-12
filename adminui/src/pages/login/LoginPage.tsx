@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, type FormEvent } from "react"
 import { Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -18,6 +19,7 @@ import {
 } from "@/components/shadsnui/input-otp"
 import { Separator } from "@/components/shadsnui/separator"
 import { Logo } from "@/components/layout/Logo"
+import { LocalePicker } from "@/components/layout/LocalePicker"
 
 /** Отдельный экран второго фактора — показывается ПОСЛЕ успешной проверки
  * логина/пароля (см. родителя): backend не разглашает заранее, включена ли
@@ -34,6 +36,7 @@ function TotpStep({
   pending: boolean
   error: string | null
 }) {
+  const { t: tr } = useTranslation()
   const [useRecovery, setUseRecovery] = useState(false)
   const [otp, setOtp] = useState("")
   const [recoveryCode, setRecoveryCode] = useState("")
@@ -47,11 +50,11 @@ function TotpStep({
     <div className="w-full max-w-sm space-y-6 rounded-xl border bg-card/60 p-8 shadow-lg ring-1 ring-foreground/5 backdrop-blur-sm">
       <div className="space-y-1 text-center">
         <ShieldCheck className="mx-auto size-8 text-primary" />
-        <h2 className="text-base font-semibold">Двухфакторная аутентификация</h2>
+        <h2 className="text-base font-semibold">{tr("login:twoFactorAuthentication")}</h2>
         <p className="text-sm text-muted-foreground">
           {useRecovery
-            ? "Введите один из кодов восстановления."
-            : "Введите 6-значный код из приложения-аутентификатора."}
+            ? tr("login:enterOneOfTheRecoveryCodes")
+            : tr("login:enterThe6DigitCodeFromTheAuthenticator")}
         </p>
       </div>
 
@@ -83,12 +86,12 @@ function TotpStep({
           </Field>
         ) : (
           <Field>
-            <FieldLabel htmlFor="recovery-code">Код восстановления</FieldLabel>
+            <FieldLabel htmlFor="recovery-code">{tr("login:recoveryCode")}</FieldLabel>
             <Input
               id="recovery-code"
               autoFocus
               autoComplete="one-time-code"
-              placeholder="напр. a1b2c3d4e5"
+              placeholder={tr("login:eGA1b2c3d4e5")}
               value={recoveryCode}
               onChange={(e) => setRecoveryCode(e.target.value)}
               className="font-mono"
@@ -102,7 +105,7 @@ function TotpStep({
           className="w-full"
           disabled={pending || (useRecovery ? !recoveryCode.trim() : otp.length < 6)}
         >
-          {pending ? "Проверка…" : "Подтвердить"}
+          {pending ? tr("login:checking") : tr("login:confirm")}
         </Button>
 
         <div className="flex items-center justify-between text-sm">
@@ -110,9 +113,7 @@ function TotpStep({
             type="button"
             className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
             onClick={onBack}
-          >
-            Назад
-          </button>
+          >{tr("common:back")}</button>
           <button
             type="button"
             className="flex items-center gap-1 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
@@ -123,7 +124,7 @@ function TotpStep({
             }}
           >
             <KeyRound className="size-3.5" />
-            {useRecovery ? "Ввести код из приложения" : "Использовать код восстановления"}
+            {useRecovery ? tr("login:enterACodeFromTheApp") : tr("login:useARecoveryCode")}
           </button>
         </div>
       </form>
@@ -138,6 +139,7 @@ interface OAuthProviderPublic {
 }
 
 export function LoginPage() {
+  const { t: tr } = useTranslation()
   const { login, isAuthenticated, isBackendUnavailable, refetchMe, error: authError } = useAuth()
   const branding = useBranding()
   const location = useLocation()
@@ -183,16 +185,16 @@ export function LoginPage() {
           if (parsed.protocol === "https:" || parsed.protocol === "http:") {
             window.location.assign(parsed.toString())
           } else {
-            setError("Некорректный URL авторизации OAuth")
+            setError(tr("common:invalidOAuthAuthorizationURL"))
             setPendingOAuth(null)
           }
         } catch {
-          setError("Некорректный URL авторизации OAuth")
+          setError(tr("common:invalidOAuthAuthorizationURL"))
           setPendingOAuth(null)
         }
       }
     } catch {
-      setError("Не удалось запустить авторизацию через OAuth")
+      setError(tr("login:failedToStartOAuthSignIn"))
       setPendingOAuth(null)
     }
   }
@@ -209,14 +211,14 @@ export function LoginPage() {
         setTotpError(null)
       } else if (err instanceof Error && err.message === "TOTP_INVALID") {
         setTotpRequired(true)
-        setTotpError("Неверный код — попробуйте ещё раз")
+        setTotpError(tr("common:wrongCodeTryAgain"))
       } else if (err instanceof Error && err.message === "ACCESS_DENIED") {
-        setError("Доступ запрещён: у вашей роли нет прав на вход в админ-панель")
+        setError(tr("login:accessDeniedYourRoleCannotEnterTheAdmin"))
       } else {
         // Анти-энумерация (см. src/api/v1/auth/local.py) — backend не
         // различает "нет такого логина" и "неверный пароль", UI повторяет ту
         // же анонимность.
-        setError("Неверный логин или пароль")
+        setError(tr("login:wrongLoginOrPassword"))
       }
       return false
     } finally {
@@ -238,6 +240,9 @@ export function LoginPage() {
 
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-background p-4 md:p-10">
+      <div className="absolute top-4 right-4">
+        <LocalePicker />
+      </div>
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex flex-col items-center gap-3 self-center text-center select-none">
           <div className="flex items-center gap-2 font-medium">
@@ -259,17 +264,15 @@ export function LoginPage() {
         ) : (
           <div className="w-full max-w-sm space-y-6 rounded-xl border bg-card/60 p-8 shadow-lg ring-1 ring-foreground/5 backdrop-blur-sm">
             <div className="space-y-1">
-              <h2 className="text-base font-semibold">Вход в панель</h2>
-              <p className="text-sm text-muted-foreground">
-                Доступ только для сотрудников с ролью в системе.
-              </p>
+              <h2 className="text-base font-semibold">{tr("login:panelSignIn")}</h2>
+              <p className="text-sm text-muted-foreground">{tr("login:accessOnlyForStaffWithARoleIn")}</p>
             </div>
 
             {branding.loginNotice && (
               <div className="rounded-lg border border-primary/30 bg-primary/10 p-3.5 text-xs text-foreground/90 backdrop-blur-sm">
                 <div className="flex items-center gap-1.5 font-semibold text-primary mb-1">
                   <Info className="size-3.5 shrink-0" />
-                  <span>Объявление</span>
+                  <span>{tr("login:announcement")}</span>
                 </div>
                 <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{branding.loginNotice}</p>
               </div>
@@ -277,7 +280,7 @@ export function LoginPage() {
 
             <form onSubmit={onSubmit} className="space-y-5">
               <Field>
-                <FieldLabel htmlFor="login">Логин или email</FieldLabel>
+                <FieldLabel htmlFor="login">{tr("login:loginOrEmail")}</FieldLabel>
                 <Input
                   id="login"
                   autoComplete="username"
@@ -289,7 +292,7 @@ export function LoginPage() {
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="password">Пароль</FieldLabel>
+                <FieldLabel htmlFor="password">{tr("common:password")}</FieldLabel>
                 <Input
                   id="password"
                   type="password"
@@ -302,7 +305,7 @@ export function LoginPage() {
               </Field>
 
               <Button type="submit" className="w-full" disabled={pending}>
-                {pending ? "Вход…" : "Войти"}
+                {pending ? tr("login:signingIn") : tr("login:signIn")}
               </Button>
             </form>
 
@@ -310,7 +313,7 @@ export function LoginPage() {
               <div className="space-y-3 pt-1">
                 <div className="flex items-center gap-3">
                   <Separator className="flex-1" />
-                  <span className="text-xs text-muted-foreground">или через OAuth</span>
+                  <span className="text-xs text-muted-foreground">{tr("login:orViaOAuth")}</span>
                   <Separator className="flex-1" />
                 </div>
                 <div className="grid gap-2">
@@ -324,7 +327,7 @@ export function LoginPage() {
                       onClick={() => handleOAuthStart(p.slug)}
                     >
                       {p.icon_url && <img src={p.icon_url} alt="" className="size-4 object-contain" />}
-                      {pendingOAuth === p.slug ? "Перенаправление…" : `Продолжить с ${p.title}`}
+                      {pendingOAuth === p.slug ? tr("login:redirecting") : tr("login:continueWith", { arg0: p.title })}
                     </Button>
                   ))}
                 </div>

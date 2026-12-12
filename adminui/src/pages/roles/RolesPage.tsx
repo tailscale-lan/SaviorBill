@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, type ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ChevronRight, KeyRound, Minus, ShieldCheck, Trash2 } from "lucide-react"
@@ -82,6 +83,7 @@ function treePaths(tree: PermTree, prefix = ""): string[] {
 }
 
 export function RolesPage() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [editing, setEditing] = useState<Role | null>(null)
   const [editTitle, setEditTitle] = useState("")
@@ -125,10 +127,10 @@ export function RolesPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-roles"] })
-      toastSuccess("Права роли обновлены")
+      toastSuccess(tr("roles:rolePermissionsUpdated"))
       setEditing(null)
     },
-    onError: () => toastError("Не удалось сохранить права роли"),
+    onError: () => toastError(tr("roles:failedToSaveTheRolePermissions")),
   })
 
   const create = useMutation({
@@ -143,12 +145,12 @@ export function RolesPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-roles"] })
-      toastSuccess("Роль создана")
+      toastSuccess(tr("roles:roleCreated"))
       setCreating(false)
       setNewName("")
       setNewTitle("")
     },
-    onError: () => toastError("Не удалось создать роль"),
+    onError: () => toastError(tr("roles:failedToCreateTheRole")),
   })
 
   const remove = useMutation({
@@ -157,9 +159,9 @@ export function RolesPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-roles"] })
-      toastSuccess("Роль удалена")
+      toastSuccess(tr("roles:roleDeleted"))
     },
-    onError: () => toastError("Роль нельзя удалить: сначала снимите назначения"),
+    onError: () => toastError(tr("roles:theRoleCannotBeDeletedRemoveItsAssignments")),
   })
 
   function openEdit(role: Role) {
@@ -217,7 +219,7 @@ export function RolesPage() {
             <button
               type="button"
               className="flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
-              aria-label={isCollapsed ? `Развернуть ${key}` : `Свернуть ${key}`}
+              aria-label={isCollapsed ? tr("common:expand", { arg0: key }) : tr("common:collapse", { arg0: key })}
               onClick={() => togglePermissionGroup(path)}
             >
               <ChevronRight className={`size-4 transition-transform ${isCollapsed ? "" : "rotate-90"}`} />
@@ -228,11 +230,11 @@ export function RolesPage() {
           <Checkbox
             checked={selected.length === descendants.length && descendants.length > 0}
             onCheckedChange={(v) => togglePermission(path, !!v)}
-            aria-label={`Выбрать ${path}`}
+            aria-label={tr("common:select", { arg0: path })}
           />
           <span className={isLeaf ? "font-mono text-xs" : "font-semibold"}>{key}</span>
           {!isLeaf && isPartiallySelected && (
-            <Minus className="ml-1 size-3.5 text-primary" aria-label="Выбрано частично" />
+            <Minus className="ml-1 size-3.5 text-primary" aria-label={tr("common:partiallySelected")} />
           )}
         </div>
       )
@@ -252,25 +254,25 @@ export function RolesPage() {
   const editTabs: TabDefinition[] = editing ? [
     {
       id: "general",
-      label: "Свойства роли",
+      label: tr("roles:roleProperties"),
       icon: ShieldCheck,
       content: (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Системный идентификатор роли</Label>
+            <Label className="text-xs">{tr("roles:systemRoleIdentifier")}</Label>
             <div className="flex items-center gap-2">
               <Input value={editing.name} disabled className="font-mono text-xs bg-muted/40" />
-              {editing.is_system && <Badge variant="secondary">системная</Badge>}
-              {editing.is_protected && <Badge variant="outline">защищенная</Badge>}
+              {editing.is_system && <Badge variant="secondary">{tr("roles:system")}</Badge>}
+              {editing.is_protected && <Badge variant="outline">{tr("roles:protected")}</Badge>}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Отображаемое название роли</Label>
+            <Label className="text-xs">{tr("roles:displayNameOfTheRole")}</Label>
             <Input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              placeholder="Менеджер контента"
+              placeholder={tr("roles:contentManager")}
               className="text-xs"
             />
           </div>
@@ -278,20 +280,16 @@ export function RolesPage() {
           <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-xs font-medium">Вход в панель администратора</Label>
-                <p className="text-[10px] text-muted-foreground">
-                  Без этого флага роль не может зайти в админку, даже имея права
-                </p>
+                <Label className="text-xs font-medium">{tr("roles:adminPanelSignIn")}</Label>
+                <p className="text-[10px] text-muted-foreground">{tr("roles:withoutThisFlagTheRoleCannotEnterThe")}</p>
               </div>
               <Switch checked={adminLoginAllowed} onCheckedChange={setAdminLoginAllowed} />
             </div>
 
             <div className="border-t border-border/40 pt-2 flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-xs font-medium">Получение и обновление токенов (Логин)</Label>
-                <p className="text-[10px] text-muted-foreground">
-                  Блокирует авторизацию всех пользователей с этой ролью
-                </p>
+                <Label className="text-xs font-medium">{tr("roles:gettingAndRefreshingTokensLogin")}</Label>
+                <p className="text-[10px] text-muted-foreground">{tr("roles:blocksSignInForAllUsersWithThis")}</p>
               </div>
               <Switch checked={allowLogin} onCheckedChange={setAllowLogin} />
             </div>
@@ -301,7 +299,7 @@ export function RolesPage() {
     },
     {
       id: "permissions",
-      label: "Права доступа",
+      label: tr("roles:accessPermissions"),
       icon: KeyRound,
       badge: `${checked.size}`,
       content: (
@@ -310,13 +308,11 @@ export function RolesPage() {
             <Input
               value={permFilter}
               onChange={(e) => setPermFilter(e.target.value)}
-              placeholder="Быстрый поиск права (например: services.edit)..."
+              placeholder={tr("roles:quickPermissionSearchForExampleServicesEdit")}
               className="h-8 text-xs"
             />
             {permFilter && (
-              <Button size="sm" variant="ghost" onClick={() => setPermFilter("")} className="h-8 text-xs">
-                Сбросить
-              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setPermFilter("")} className="h-8 text-xs">{tr("common:reset")}</Button>
             )}
           </div>
 
@@ -340,27 +336,27 @@ export function RolesPage() {
   const createTabs: TabDefinition[] = [
     {
       id: "general",
-      label: "Свойства роли",
+      label: tr("roles:roleProperties"),
       icon: ShieldCheck,
       content: (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Системное имя роли (slug)</Label>
+            <Label className="text-xs">{tr("roles:systemRoleNameSlug")}</Label>
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="support_lead"
+              placeholder={tr("roles:supportLead")}
               className="font-mono text-xs"
               autoFocus
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Отображаемое название (необязательно)</Label>
+            <Label className="text-xs">{tr("roles:displayNameOptional")}</Label>
             <Input
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Старший специалист поддержки"
+              placeholder={tr("roles:seniorSupportSpecialist")}
               className="text-xs"
             />
           </div>
@@ -368,20 +364,16 @@ export function RolesPage() {
           <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-xs font-medium">Вход в панель администратора</Label>
-                <p className="text-[10px] text-muted-foreground">
-                  Разрешить вход в интерфейс панели управления
-                </p>
+                <Label className="text-xs font-medium">{tr("roles:adminPanelSignIn")}</Label>
+                <p className="text-[10px] text-muted-foreground">{tr("roles:allowSigningInToTheAdminPanelInterface")}</p>
               </div>
               <Switch checked={adminLoginAllowed} onCheckedChange={setAdminLoginAllowed} />
             </div>
 
             <div className="border-t border-border/40 pt-2 flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-xs font-medium">Разрешить логин</Label>
-                <p className="text-[10px] text-muted-foreground">
-                  Разрешить пользователям с этой ролью входить в систему
-                </p>
+                <Label className="text-xs font-medium">{tr("roles:allowSignIn")}</Label>
+                <p className="text-[10px] text-muted-foreground">{tr("roles:allowUsersWithThisRoleToSignIn")}</p>
               </div>
               <Switch checked={allowLogin} onCheckedChange={setAllowLogin} />
             </div>
@@ -391,7 +383,7 @@ export function RolesPage() {
     },
     {
       id: "permissions",
-      label: "Права доступа",
+      label: tr("roles:accessPermissions"),
       icon: KeyRound,
       badge: `${checked.size}`,
       content: (
@@ -400,7 +392,7 @@ export function RolesPage() {
             <Input
               value={permFilter}
               onChange={(e) => setPermFilter(e.target.value)}
-              placeholder="Фильтр прав..."
+              placeholder={tr("roles:filterPermissions")}
               className="h-8 text-xs"
             />
           </div>
@@ -426,13 +418,11 @@ export function RolesPage() {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Роли и права доступа</h1>
-          <p className="text-sm text-muted-foreground">
-            Управление правами доступа (RBAC), системными ролями и разрешениями
-          </p>
+          <h1 className="text-xl font-semibold">{tr("roles:rolesAndAccessPermissions")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("roles:manageAccessPermissionsRBACSystemRolesAndPermissions")}</p>
         </div>
         <div className="flex items-center gap-2">
-          {roles && <span className="text-sm text-muted-foreground">Всего: {roles.length}</span>}
+          {roles && <span className="text-sm text-muted-foreground">{tr("common:total")} {roles.length}</span>}
           <Button onClick={() => {
             setChecked(new Set())
             setAdminLoginAllowed(false)
@@ -440,9 +430,7 @@ export function RolesPage() {
             setNewName("")
             setNewTitle("")
             setCreating(true)
-          }}>
-            Создать роль
-          </Button>
+          }}>{tr("roles:createRole")}</Button>
         </div>
       </div>
 
@@ -450,21 +438,19 @@ export function RolesPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID</TableHead>
-              <TableHead>Название</TableHead>
-              <TableHead>Тип</TableHead>
-              <TableHead>Вход в админку</TableHead>
-              <TableHead>Логин</TableHead>
-              <TableHead>Прав</TableHead>
+              <TableHead>{tr("common:id")}</TableHead>
+              <TableHead>{tr("common:name")}</TableHead>
+              <TableHead>{tr("common:type")}</TableHead>
+              <TableHead>{tr("roles:adminSignIn")}</TableHead>
+              <TableHead>{tr("common:login")}</TableHead>
+              <TableHead>{tr("roles:permissions")}</TableHead>
               <TableHead className="w-24" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка…
-                </TableCell>
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("common:loading2")}</TableCell>
               </TableRow>
             )}
             {roles?.map((r) => (
@@ -481,37 +467,33 @@ export function RolesPage() {
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
                     {r.name === "owner" ? (
-                      <Badge variant="outline">owner — неприкасаема</Badge>
+                      <Badge variant="outline">{tr("roles:ownerUntouchable")}</Badge>
                     ) : r.is_system ? (
-                      <Badge variant="secondary">системная</Badge>
+                      <Badge variant="secondary">{tr("roles:system")}</Badge>
                     ) : (
-                      <Badge variant="outline">кастомная</Badge>
+                      <Badge variant="outline">{tr("roles:custom")}</Badge>
                     )}
                     {(r.name === "media" || r.name === "support") && (
-                      <Badge variant="outline" className="text-muted-foreground">
-                        зарезервирована — пока не используется
-                      </Badge>
+                      <Badge variant="outline" className="text-muted-foreground">{tr("roles:reservedNotUsedYet")}</Badge>
                     )}
                   </div>
                 </TableCell>
                 <TableCell>
                   {r.name === "owner" ? (
-                    <Badge variant="secondary">всегда</Badge>
+                    <Badge variant="secondary">{tr("roles:always")}</Badge>
                   ) : r.admin_login_allowed ? (
-                    <Badge variant="secondary">разрешён</Badge>
+                    <Badge variant="secondary">{tr("roles:allowed")}</Badge>
                   ) : (
-                    <Badge variant="outline" className="text-muted-foreground">
-                      запрещён
-                    </Badge>
+                    <Badge variant="outline" className="text-muted-foreground">{tr("roles:denied")}</Badge>
                   )}
                 </TableCell>
                 <TableCell>
                   {r.name === "owner" ? (
-                    <Badge variant="secondary">всегда</Badge>
+                    <Badge variant="secondary">{tr("roles:always")}</Badge>
                   ) : r.allow_login ? (
-                    <Badge variant="secondary">разрешён</Badge>
+                    <Badge variant="secondary">{tr("roles:allowed")}</Badge>
                   ) : (
-                    <Badge variant="destructive">запрещён</Badge>
+                    <Badge variant="destructive">{tr("roles:denied")}</Badge>
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
@@ -528,7 +510,7 @@ export function RolesPage() {
                       }}
                     >
                       <Trash2 className="size-4" />
-                      <span className="sr-only">Удалить роль</span>
+                      <span className="sr-only">{tr("roles:deleteRole")}</span>
                     </Button>
                   )}
                 </TableCell>
@@ -542,16 +524,16 @@ export function RolesPage() {
         <TabbedDialog
           open={!!editing}
           onOpenChange={(v) => !v && setEditing(null)}
-          title={`Роль «${editing.title ?? editing.name}»`}
-          description="Редактирование параметров и матрицы разрешений роли"
+          title={tr("roles:role", { arg0: editing.title ?? editing.name })}
+          description={tr("roles:editTheRoleSParametersAndPermissionMatrix")}
           tabs={editTabs}
           primaryAction={{
-            label: "Сохранить изменения",
+            label: tr("common:saveChanges"),
             onClick: () => save.mutate(),
             loading: save.isPending,
           }}
           secondaryAction={{
-            label: "Отмена",
+            label: tr("common:cancel"),
             onClick: () => setEditing(null),
           }}
         />
@@ -561,17 +543,17 @@ export function RolesPage() {
         <TabbedDialog
           open={creating}
           onOpenChange={setCreating}
-          title="Новая роль"
-          description="Создание пользовательской роли и настройка прав доступа"
+          title={tr("roles:newRole")}
+          description={tr("roles:createACustomRoleAndSetUpAccess")}
           tabs={createTabs}
           primaryAction={{
-            label: "Создать роль",
+            label: tr("roles:createRole"),
             onClick: () => create.mutate(),
             disabled: !newName.trim() || create.isPending,
             loading: create.isPending,
           }}
           secondaryAction={{
-            label: "Отмена",
+            label: tr("common:cancel"),
             onClick: () => setCreating(false),
           }}
         />
@@ -580,26 +562,24 @@ export function RolesPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Удалить роль «{deleteTarget?.title ?? deleteTarget?.name}»?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("roles:deleteRole2")}{deleteTarget?.title ?? deleteTarget?.name}»?</AlertDialogTitle>
             <AlertDialogDescription>
               {isImpactLoading
-                ? "Проверяем назначения роли…"
+                ? tr("roles:checkingRoleAssignments")
                 : isImpactError
-                  ? "Не удалось проверить назначения роли. Удаление может быть заблокировано сервером."
+                  ? tr("roles:failedToCheckTheRoleAssignmentsTheServer")
                   : deleteImpact && deleteImpact.assigned_accounts > 0
-                    ? `Роль назначена ${deleteImpact.assigned_accounts} аккаунтам. Удаление будет отклонено — сначала снимите её со всех пользователей.`
-                    : "Роль не назначена ни одному аккаунту и будет удалена безвозвратно."}
+                    ? tr("roles:theRoleIsAssignedToAccountsDeletionWill", { arg0: deleteImpact.assigned_accounts })
+                    : tr("roles:theRoleIsNotAssignedToAnyAccount")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={remove.isPending || (deleteImpact ? !deleteImpact.can_delete : false)}
               onClick={() => deleteTarget && remove.mutate(deleteTarget)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Удалить
-            </AlertDialogAction>
+            >{tr("common:delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

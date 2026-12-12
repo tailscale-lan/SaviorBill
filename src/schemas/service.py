@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from schemas.localization import NodeTranslations
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from enums import PriceType
@@ -45,6 +46,7 @@ def public_manifest(raw: object) -> dict | None:
 class CustomFormField(BaseModel):
     """Field configuration for client order forms (e.g. Steam login)."""
 
+    i18n: NodeTranslations | None = Field(default=None, exclude_if=lambda value: value is None)
     key: str = Field(min_length=1, max_length=64, description="Field key identifier")
     label: str = Field(min_length=1, max_length=128, description="Field display label")
     type: str = Field(default="text", description="Input type: text | number | email")

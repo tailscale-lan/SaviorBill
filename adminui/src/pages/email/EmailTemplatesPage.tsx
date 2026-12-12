@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams } from "react-router-dom"
@@ -53,36 +54,33 @@ function DeleteTemplateDialog({
   onOpenChange: (v: boolean) => void
   onDeleted: () => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const del = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/email/templates/${template.id}`),
     onSuccess: () => {
-      toastSuccess("Шаблон удалён")
+      toastSuccess(tr("email:templateDeleted"))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-email-templates"] })
       onDeleted()
     },
-    onError: (e: unknown) => toastError("Не удалось удалить шаблон", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("email:failedToDeleteTheTemplate"), getErrorDetail(e)),
   })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить шаблон «{template.name ?? template.slug}»?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Триггеры, использующие этот шаблон, перестанут отправлять письма.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{tr("email:deleteTemplate")}{template.name ?? template.slug}»?</AlertDialogTitle>
+          <AlertDialogDescription>{tr("email:triggersUsingThisTemplateWillStopSendingEmails")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={del.isPending}
             onClick={() => del.mutate()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Удалить
-          </AlertDialogAction>
+          >{tr("common:delete")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -90,6 +88,7 @@ function DeleteTemplateDialog({
 }
 
 export function EmailTemplatesPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
@@ -134,9 +133,7 @@ export function EmailTemplatesPage() {
 
   if (!canRead) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Недостаточно прав для просмотра email-шаблонов.
-      </div>
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{tr("email:insufficientPermissionsToViewEmailTemplates")}</div>
     )
   }
 
@@ -146,18 +143,17 @@ export function EmailTemplatesPage() {
   const listPane = (
     <div className="flex w-full shrink-0 flex-col gap-2 md:w-64">
       <div className="flex items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold">Email-шаблоны</h1>
+        <h1 className="text-xl font-semibold">{tr("common:emailTemplates")}</h1>
         {canCreate && (
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="size-4" /> Создать
-          </Button>
+            <Plus className="size-4" /> {tr("common:create")}</Button>
         )}
       </div>
 
       <Input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Поиск по названию/slug…"
+        placeholder={tr("email:searchByNameSlug")}
       />
 
       <div className="flex-1 space-y-1 overflow-y-auto rounded-md border p-1.5">
@@ -170,7 +166,7 @@ export function EmailTemplatesPage() {
         )}
 
         {!templatesLoading && filtered.length === 0 && (
-          <p className="p-3 text-center text-xs text-muted-foreground">Ничего не найдено</p>
+          <p className="p-3 text-center text-xs text-muted-foreground">{tr("common:nothingFound")}</p>
         )}
 
         {filtered.map((t) => (
@@ -189,15 +185,13 @@ export function EmailTemplatesPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate font-medium">{t.name ?? t.slug}</span>
                 {!t.is_active && (
-                  <Badge variant="outline" className="shrink-0 text-[10px]">
-                    выключен
-                  </Badge>
+                  <Badge variant="outline" className="shrink-0 text-[10px]">{tr("common:disabled")}</Badge>
                 )}
               </div>
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span className="truncate font-mono">{t.slug}</span>
                 <span>·</span>
-                <span className="shrink-0">{t.is_html ? "HTML" : "Текст"}</span>
+                <span className="shrink-0">{t.is_html ? "HTML" : tr("email:text")}</span>
               </div>
             </button>
 
@@ -209,7 +203,7 @@ export function EmailTemplatesPage() {
                       size="icon"
                       variant="ghost"
                       className="size-7 shrink-0 text-muted-foreground"
-                      aria-label={`Действия для ${t.name ?? t.slug}`}
+                      aria-label={tr("email:actionsFor", { arg0: t.name ?? t.slug })}
                       onClick={(e) => e.stopPropagation()}
                     />
                   }
@@ -222,8 +216,7 @@ export function EmailTemplatesPage() {
                     variant="destructive"
                     onClick={() => setDeleting(t)}
                   >
-                    <Trash2 className="size-4" /> Удалить шаблон
-                  </DropdownMenuItem>
+                    <Trash2 className="size-4" /> {tr("email:deleteTemplate2")}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -242,17 +235,14 @@ export function EmailTemplatesPage() {
           className="mb-2 self-start"
           onClick={() => navigate("/emailtemplate")}
         >
-          <ArrowLeft className="size-4" /> К списку шаблонов
-        </Button>
+          <ArrowLeft className="size-4" /> {tr("email:toTheTemplateList")}</Button>
       )}
 
       {selectedId === null && (
         <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground p-8">
           <Mail className="size-10 text-muted-foreground/40 mb-1" />
-          <p className="font-medium text-foreground">Выберите шаблон слева</p>
-          <p className="text-xs max-w-xs text-muted-foreground">
-            Вы сможете редактировать Jinja2-код и сразу видеть результат в живом окне предпросмотра.
-          </p>
+          <p className="font-medium text-foreground">{tr("email:selectATemplateOnTheLeft")}</p>
+          <p className="text-xs max-w-xs text-muted-foreground">{tr("email:youCanEditTheJinja2CodeAndSee")}</p>
         </div>
       )}
 
@@ -268,8 +258,7 @@ export function EmailTemplatesPage() {
       )}
 
       {selectedId !== null && detailError && (
-        <div className="flex h-full items-center justify-center text-sm text-destructive">
-          Не удалось загрузить шаблон: {getErrorDetail(detailError)}
+        <div className="flex h-full items-center justify-center text-sm text-destructive">{tr("email:failedToLoadTheTemplate")} {getErrorDetail(detailError)}
         </div>
       )}
 

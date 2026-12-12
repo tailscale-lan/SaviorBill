@@ -1,3 +1,6 @@
+import { translate, getLocale } from "@/i18n"
+import { localizeNode, type NodeTranslations } from "@unvislate/sbui-sdk/components/locale"
+import { useTranslation } from "react-i18next"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Eye, EyeOff, Plus, Trash2, Copy, Check, Code2, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -14,6 +17,7 @@ import {
 } from "@/components/shadsnui/select"
 
 export interface FormFieldSchema {
+  i18n?: NodeTranslations
   id: string
   type?: "text" | "password" | "number" | "toggle" | "checkbox" | "select" | string
   label?: string
@@ -21,7 +25,7 @@ export interface FormFieldSchema {
   description?: string
   required?: boolean
   default?: unknown
-  options?: Array<{ value: string | number; label: string }>
+  options?: Array<{ value: string | number; label: string; i18n?: NodeTranslations }>
 }
 
 interface KeyRow {
@@ -51,11 +55,12 @@ export function KeySecretEditor({
   value,
   onChange,
   schema,
-  title = "Параметры и секреты",
-  description = "Значения шифруются и защищены от несанкционированного доступа",
+  title = translate("common:parametersAndSecrets"),
+  description = translate("common:valuesAreEncryptedAndProtectedFromUnauthorizedAccess"),
   readOnly = false,
   variant = "flat",
 }: KeySecretEditorProps) {
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<"visual" | "json">("visual")
   const [jsonText, setJsonText] = useState("")
   const [jsonError, setJsonError] = useState<string | null>(null)
@@ -184,7 +189,7 @@ export function KeySecretEditor({
     try {
       const parsed = JSON.parse(text)
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        setJsonError("JSON должен быть объектом { key: value }")
+        setJsonError(tr("common:jsonMustBeAnObjectKeyValue"))
         return
       }
       setJsonError(null)
@@ -199,7 +204,7 @@ export function KeySecretEditor({
       setRows(nextRows)
       onChange(parsed, text)
     } catch (e) {
-      setJsonError(e instanceof Error ? e.message : "Некорректный JSON")
+      setJsonError(e instanceof Error ? e.message : tr("common:invalidJSON"))
     }
   }
 
@@ -246,7 +251,7 @@ export function KeySecretEditor({
               }`}
             >
               <SlidersHorizontal className="size-3" />
-              <span>Поля</span>
+              <span>{tr("common:fields")}</span>
             </button>
             <button
               type="button"
@@ -258,7 +263,7 @@ export function KeySecretEditor({
               }`}
             >
               <Code2 className="size-3" />
-              <span>JSON</span>
+              <span>{tr("common:json")}</span>
             </button>
           </div>
         </div>
@@ -270,7 +275,8 @@ export function KeySecretEditor({
           {schema && schema.length > 0 ? (
             /* Нативные элементы админки по схеме манифеста (без card) */
             <div className="space-y-4">
-              {schema.map((f) => {
+              {schema.map((field) => {
+                const f = localizeNode(field, getLocale())
                 const val = parsedData[f.id] ?? f.default
                 const isSecret = f.type === "password" || /secret|password|token|key/i.test(f.id)
                 const isVisible = visibleSecrets[f.id] ?? false
@@ -312,7 +318,7 @@ export function KeySecretEditor({
                         onValueChange={(nextVal) => handleSchemaFieldChange(f.id, nextVal)}
                       >
                         <SelectTrigger className="h-9 text-xs">
-                          <SelectValue placeholder={f.placeholder || "Выберите вариант..."} />
+                          <SelectValue placeholder={f.placeholder || tr("common:selectAnOption")} />
                         </SelectTrigger>
                         <SelectContent>
                           {f.options.map((opt) => (
@@ -377,7 +383,7 @@ export function KeySecretEditor({
                             type="button"
                             onClick={() => toggleSecretVisibility(f.id)}
                             className="p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer"
-                            title={isVisible ? "Скрыть" : "Показать"}
+                            title={isVisible ? tr("common:hide") : tr("common:show")}
                           >
                             {isVisible ? (
                               <EyeOff className="size-3.5" />
@@ -389,7 +395,7 @@ export function KeySecretEditor({
                             type="button"
                             onClick={() => copyToClipboard(String(val ?? ""), f.id)}
                             className="p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer"
-                            title="Скопировать"
+                            title={tr("common:copy")}
                           >
                             {copiedKey === f.id ? (
                               <Check className="size-3.5 text-emerald-500" />
@@ -410,8 +416,7 @@ export function KeySecretEditor({
               {/* Нестандартные параметры, если они есть в объекте */}
               {extraRows.length > 0 && (
                 <div className="pt-3 border-t border-border/40 space-y-2">
-                  <div className="text-xs font-medium text-muted-foreground">
-                    Дополнительные параметры ({extraRows.length})
+                  <div className="text-xs font-medium text-muted-foreground">{tr("common:additionalParameters")}{extraRows.length})
                   </div>
                   {extraRows.map((row) => (
                     <div
@@ -423,7 +428,7 @@ export function KeySecretEditor({
                           value={row.key}
                           disabled={readOnly}
                           onChange={(e) => handleRowChange(row.id, "key", e.target.value)}
-                          placeholder="ключ"
+                          placeholder={tr("common:key")}
                           className="h-8 font-mono text-xs"
                         />
                       </div>
@@ -432,7 +437,7 @@ export function KeySecretEditor({
                           value={row.value}
                           disabled={readOnly}
                           onChange={(e) => handleRowChange(row.id, "value", e.target.value)}
-                          placeholder="значение"
+                          placeholder={tr("common:value")}
                           className="h-8 font-mono text-xs"
                         />
                       </div>
@@ -455,7 +460,7 @@ export function KeySecretEditor({
           ) : rows.length === 0 ? (
             /* Без схемы и без строк — пустое состояние */
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border/80 py-8 text-center">
-              <p className="text-xs text-muted-foreground mb-2">Параметры и ключи не заданы</p>
+              <p className="text-xs text-muted-foreground mb-2">{tr("common:noParametersOrKeysSet")}</p>
               {!readOnly && (
                 <Button
                   type="button"
@@ -465,7 +470,7 @@ export function KeySecretEditor({
                   className="h-7 text-xs gap-1.5"
                 >
                   <Plus className="size-3.5" />
-                  <span>Добавить параметр</span>
+                  <span>{tr("common:addParameter")}</span>
                 </Button>
               )}
             </div>
@@ -480,28 +485,24 @@ export function KeySecretEditor({
                     className="group flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-border/60 bg-muted/20 p-2 transition-colors hover:border-border"
                   >
                     <div className="w-full sm:w-1/3">
-                      <Label className="text-[10px] text-muted-foreground block mb-0.5 sm:hidden">
-                        Ключ (Параметр)
-                      </Label>
+                      <Label className="text-[10px] text-muted-foreground block mb-0.5 sm:hidden">{tr("common:keyParameter")}</Label>
                       <Input
                         value={row.key}
                         disabled={readOnly}
                         onChange={(e) => handleRowChange(row.id, "key", e.target.value)}
-                        placeholder="название_ключа"
+                        placeholder={tr("common:keyName")}
                         className="h-8 font-mono text-xs"
                       />
                     </div>
 
                     <div className="relative flex-1">
-                      <Label className="text-[10px] text-muted-foreground block mb-0.5 sm:hidden">
-                        Значение
-                      </Label>
+                      <Label className="text-[10px] text-muted-foreground block mb-0.5 sm:hidden">{tr("common:value2")}</Label>
                       <Input
                         type={isVisible ? "text" : "password"}
                         value={row.value}
                         disabled={readOnly}
                         onChange={(e) => handleRowChange(row.id, "value", e.target.value)}
-                        placeholder="значение..."
+                        placeholder={tr("common:value3")}
                         className="h-8 pr-16 text-xs font-mono"
                       />
                       <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
@@ -510,7 +511,7 @@ export function KeySecretEditor({
                             type="button"
                             onClick={() => toggleSecretVisibility(row.id)}
                             className="p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer"
-                            title={isVisible ? "Скрыть значение" : "Показать значение"}
+                            title={isVisible ? tr("common:hideValue") : tr("common:showValue")}
                           >
                             {isVisible ? (
                               <EyeOff className="size-3.5" />
@@ -523,7 +524,7 @@ export function KeySecretEditor({
                           type="button"
                           onClick={() => copyToClipboard(row.value, row.id)}
                           className="p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer"
-                          title="Скопировать значение"
+                          title={tr("common:copyValue")}
                         >
                           {copiedKey === row.id ? (
                             <Check className="size-3.5 text-emerald-500" />
@@ -542,7 +543,7 @@ export function KeySecretEditor({
                           size="icon"
                           onClick={() => handleRemoveRow(row.id, row.key)}
                           className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
-                          title="Удалить параметр"
+                          title={tr("common:deleteParameter")}
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -561,7 +562,7 @@ export function KeySecretEditor({
                   className="h-7 text-xs gap-1.5 mt-1 cursor-pointer"
                 >
                   <Plus className="size-3.5" />
-                  <span>Добавить параметр</span>
+                  <span>{tr("common:addParameter")}</span>
                 </Button>
               )}
             </div>
@@ -578,14 +579,12 @@ export function KeySecretEditor({
             onChange={(e) => handleJsonChange(e.target.value)}
             rows={8}
             className="font-mono text-xs bg-muted/20 resize-y"
-            placeholder='{"key": "value"}'
+            placeholder={tr("common:keyValue")}
           />
           {jsonError ? (
             <p className="text-xs text-destructive font-medium">{jsonError}</p>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
-              Формат: JSON-объект ключ-значение. Изменения автоматически отражаются в режиме полей.
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("common:formatAKeyValueJSONObjectChangesAre")}</p>
           )}
         </div>
       )}

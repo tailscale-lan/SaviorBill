@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams } from "react-router-dom"
@@ -10,6 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useBreadcrumbExtra } from "@/hooks/use-breadcrumb"
 import { toastError, toastSuccess } from "@/lib/toast"
 import { cn } from "@/lib/utils"
+import { scriptAction, scriptKind, scriptName } from "@/lib/script-labels"
 import { hasScriptManifest } from "@/lib/script-manifest"
 import { LuaEditor } from "@/components/lua/LuaEditor"
 import { CreateLuaScriptDialog } from "@/components/lua/CreateLuaScriptDialog"
@@ -65,6 +67,7 @@ interface LuaScriptDetail extends LuaScript {
  * ни другое), и появляется кнопка "Назад к списку".
  */
 export function LuaScriptsPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -101,25 +104,26 @@ export function LuaScriptsPage() {
   // Хлебная крошка получает имя открытого скрипта — /lua сам по себе значит
   // "Скрипты", а конкретный id иначе никак не подписан в цепочке маршрута.
   useBreadcrumbExtra(
-    detail ? detail.name ?? detail.slug : selectedId !== null ? `#${selectedId}` : null,
+    detail ? scriptName(detail) : selectedId !== null ? `#${selectedId}` : null,
   )
 
   const remove = useMutation({
     mutationFn: async (id: number) => (await api.delete(`/v1/admin/lua/${id}`)).data,
     onSuccess: (_, deletedId) => {
-      toastSuccess("Скрипт удалён")
+      toastSuccess(tr("lua:scriptDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-lua-scripts"] })
       if (selectedId === deletedId) {
         navigate("/lua")
       }
     },
-    onError: (e) => toastError("Не удалось удалить скрипт", getErrorDetail(e)),
+    onError: (e) => toastError(tr("lua:failedToDeleteTheScript"), getErrorDetail(e)),
   })
 
-  const filtered = (scripts ?? []).filter(
-    (s) =>
-      s.slug.toLowerCase().includes(search.toLowerCase()) ||
-      (s.name ?? "").toLowerCase().includes(search.toLowerCase()),
+  const query = search.trim().toLowerCase()
+  const filtered = (scripts ?? []).filter((s) =>
+    [s.slug, s.name, scriptName(s), s.kind, scriptKind(s.kind)]
+      .some((value) => value?.toLowerCase().includes(query)) ||
+    s.actions.some((a) => a.toLowerCase().includes(query) || scriptAction(a, s.kind).toLowerCase().includes(query))
   )
 
   const showList = !isMobile || selectedId === null
@@ -129,7 +133,7 @@ export function LuaScriptsPage() {
     <div className="flex w-full min-w-0 flex-col gap-2 md:w-64 lg:w-72 md:shrink-0">
       <div className="flex items-center gap-2">
         <Input
-          placeholder="Поиск скриптов..."
+          placeholder={tr("lua:searchScripts")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="h-8 text-xs"
@@ -138,7 +142,7 @@ export function LuaScriptsPage() {
           <Button
             size="sm"
             onClick={() => setCreating(true)}
-            aria-label="Создать новый скрипт"
+            aria-label={tr("lua:createANewScript")}
           >
             <Plus className="size-4" />
           </Button>
@@ -155,7 +159,7 @@ export function LuaScriptsPage() {
         )}
         {!scriptsLoading && filtered.length === 0 && (
           <p className="p-4 text-center text-xs text-muted-foreground">
-            {search ? "Ничего не найдено" : "Скриптов пока нет"}
+            {search ? tr("common:nothingFound") : tr("lua:noScriptsYet")}
           </p>
         )}
         {filtered.map((s) => (
@@ -169,40 +173,34 @@ export function LuaScriptsPage() {
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate font-medium">{s.name ?? s.slug}</span>
+                <span className="truncate font-medium">{scriptName(s)}</span>
                 <div className="flex items-center gap-1 shrink-0">
                   {!s.is_active && (
-                    <Badge variant="outline" className="text-[10px] px-1 py-0">
-                      выкл
-                    </Badge>
+                    <Badge variant="outline" className="text-[10px] px-1 py-0">{tr("common:off2")}</Badge>
                   )}
                   {s.artifact_status === "missing" && (
-                    <Badge variant="destructive" className="text-[10px] px-1 py-0">
-                      нет файла
-                    </Badge>
+                    <Badge variant="destructive" className="text-[10px] px-1 py-0">{tr("lua:noFile")}</Badge>
                   )}
                   {s.artifact_status === "corrupt" && (
-                    <Badge variant="destructive" className="text-[10px] px-1 py-0">
-                      битый файл
-                    </Badge>
+                    <Badge variant="destructive" className="text-[10px] px-1 py-0">{tr("lua:brokenFile")}</Badge>
                   )}
                 </div>
               </div>
               <p className="font-mono text-[10px] text-muted-foreground truncate">{s.slug}</p>
               <div className="mt-1 flex items-center gap-1 overflow-hidden">
                 <Badge variant="secondary" className="text-[9px] px-1 py-0 shrink-0">
-                  {s.kind}
+                  {scriptKind(s.kind)}
                 </Badge>
                 {s.actions.slice(0, 2).map((a) => (
-                  <Badge key={a} variant="outline" className="text-[9px] px-1 py-0 shrink-0">
-                    {a}
+                  <Badge key={a} title={a} variant="outline" className="text-[9px] px-1 py-0 shrink-0">
+                    {scriptAction(a, s.kind)}
                   </Badge>
                 ))}
                 {s.actions.length > 2 && (
                   <Badge
                     variant="outline"
                     className="text-[9px] px-1 py-0 text-muted-foreground shrink-0 cursor-default"
-                    title={s.actions.slice(2).join(", ")}
+                    title={s.actions.slice(2).map((a) => scriptAction(a, s.kind)).join(", ")}
                   >
                     +{s.actions.length - 2}
                   </Badge>
@@ -221,7 +219,7 @@ export function LuaScriptsPage() {
                         size="icon"
                         variant="ghost"
                         className="size-7 shrink-0 text-muted-foreground"
-                        aria-label={`Дополнительные действия для ${s.name ?? s.slug}`}
+                        aria-label={tr("lua:moreActionsFor", { arg0: scriptName(s) })}
                         onClick={(e) => e.stopPropagation()}
                       />
                     }
@@ -241,8 +239,7 @@ export function LuaScriptsPage() {
                           }
                         }}
                       >
-                        <Sparkles className="size-4 mr-2" />
-                        Создать {s.kind === "payment" ? "шлюз" : "услугу"}
+                        <Sparkles className="size-4 mr-2" />{tr("common:create")} {s.kind === "payment" ? tr("lua:gateway") : tr("lua:service")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -252,9 +249,7 @@ export function LuaScriptsPage() {
                         navigate(`/lua/${s.id}/manifest`)
                       }}
                     >
-                      <Code2 className="size-4 mr-2" />
-                      Манифест
-                    </DropdownMenuItem>
+                      <Code2 className="size-4 mr-2" />{tr("lua:manifest")}</DropdownMenuItem>
                     {canDelete && (
                       <>
                         <DropdownMenuSeparator />
@@ -265,9 +260,7 @@ export function LuaScriptsPage() {
                             setDeleteTarget(s)
                           }}
                         >
-                          <Trash2 className="size-4 mr-2" />
-                          Удалить скрипт
-                        </DropdownMenuItem>
+                          <Trash2 className="size-4 mr-2" />{tr("lua:deleteScript")}</DropdownMenuItem>
                       </>
                     )}
                   </DropdownMenuContent>
@@ -289,13 +282,10 @@ export function LuaScriptsPage() {
           className="mb-2"
           onClick={() => navigate("/lua")}
         >
-          <ArrowLeft className="size-4" /> К списку скриптов
-        </Button>
+          <ArrowLeft className="size-4" /> {tr("lua:toTheScriptList")}</Button>
       )}
       {selectedId === null && (
-        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-          Выберите скрипт слева
-        </div>
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{tr("lua:selectAScriptOnTheLeft")}</div>
       )}
       {selectedId !== null && detailLoading && (
         <div className="h-full space-y-2">
@@ -304,8 +294,7 @@ export function LuaScriptsPage() {
         </div>
       )}
       {selectedId !== null && detailError && (
-        <div className="flex h-full items-center justify-center text-sm text-destructive">
-          Не удалось прочитать файл скрипта: {getErrorDetail(detailError)}
+        <div className="flex h-full items-center justify-center text-sm text-destructive">{tr("lua:failedToReadTheScriptFile")} {getErrorDetail(detailError)}
         </div>
       )}
       {selectedId !== null && detail && (
@@ -313,7 +302,7 @@ export function LuaScriptsPage() {
           key={detail.id}
           scriptId={detail.id}
           scriptKind={detail.kind}
-          scriptName={detail.name ?? detail.slug}
+          scriptName={scriptName(detail)}
           initialCode={detail.code}
           initialSettings={detail.settings}
           currentVersion={detail.current_version}
@@ -340,24 +329,18 @@ export function LuaScriptsPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Удалить скрипт?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Скрипт &laquo;{deleteTarget?.name ?? deleteTarget?.slug}&raquo; и все его
-              версии будут безвозвратно удалены. Если на него завязаны услуги или
-              провайдеры, они перестанут работать.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("lua:deleteTheScript")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("lua:script")}{deleteTarget && scriptName(deleteTarget)}{tr("lua:andAllItsVersionsWillBeDeletedPermanently")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 if (deleteTarget) remove.mutate(deleteTarget.id)
                 setDeleteTarget(null)
               }}
-            >
-              Удалить
-            </AlertDialogAction>
+            >{tr("common:delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

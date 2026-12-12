@@ -15,6 +15,7 @@ from lifecycle.notifications import EmailEvent, EmailSender
 from models.email_templates import EmailMngr
 from models.user import UserModel
 from core.config import AppConfig
+from i18n.mail import LocalizedMail
 from utils.mail import LuaMailSvc, MailSvc
 from security.sec.crypt import generate_numeric_code
 
@@ -43,7 +44,7 @@ async def build_mail_svc(
     cfg: AppConfig | None = None,
     bus=None,
     session=None,
-) -> MailSvc | LuaMailSvc:
+) -> LocalizedMail:
     """Собрать транспорт писем из настроек БД (SMTP или Lua-скрипт) с fallback на cfg.
 
     :arg settings: менеджер системных настроек.
@@ -68,13 +69,15 @@ async def build_mail_svc(
         from_name = smtp_grp.get("smtp.from_name") or (cfg.SMTP_FROM_NAME if cfg else None)
         sess = session or settings.s
         if bus and script_id and sess:
-            return LuaMailSvc(
-                bus=bus,
-                session=sess,
-                script_id=int(script_id),
-                script_version=script_version,
-                sender=sender,
-                from_name=from_name,
+            return LocalizedMail(
+                LuaMailSvc(
+                    bus=bus,
+                    session=sess,
+                    script_id=int(script_id),
+                    script_version=script_version,
+                    sender=sender,
+                    from_name=from_name,
+                )
             )
 
     grp = await settings.get_group("smtp.")
@@ -110,15 +113,17 @@ async def build_mail_svc(
         else:
             encryption = "ssl" if port in (465, 9465) else "starttls"
 
-    return MailSvc(
-        host=host,
-        port=port,
-        user=user,
-        password=password,
-        sender=sender,
-        from_name=from_name,
-        encryption=encryption,
-        timeout=timeout,
+    return LocalizedMail(
+        MailSvc(
+            host=host,
+            port=port,
+            user=user,
+            password=password,
+            sender=sender,
+            from_name=from_name,
+            encryption=encryption,
+            timeout=timeout,
+        )
     )
 
 

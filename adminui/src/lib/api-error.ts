@@ -1,4 +1,12 @@
+import { translate } from "@/i18n"
 import { isAxiosError } from "axios"
+import { errorMessage } from "@/i18n/errors"
+
+export function getErrorCode(err: unknown) {
+  if (!isAxiosError(err)) return
+  const code = err.response?.data?.code
+  return typeof code === "string" ? code : undefined
+}
 
 /** Достаёт `detail` из тела ответа бэкенда (FastAPI `{"detail": "..."}`),
  * если `err` — ошибка axios. Поддерживает как строковые ошибки, так и
@@ -6,7 +14,7 @@ import { isAxiosError } from "axios"
 export function getErrorDetail(err: unknown): string | undefined {
   if (!isAxiosError(err)) return undefined
   const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail
-  if (typeof detail === "string") return detail
+  if (typeof detail === "string") return errorMessage(detail, err.response?.data?.code)
   if (Array.isArray(detail)) {
     return detail
       .map((item: unknown) => {
@@ -16,7 +24,7 @@ export function getErrorDetail(err: unknown): string | undefined {
           const field = Array.isArray(rec.loc)
             ? rec.loc.filter((part) => part !== "body").join(".")
             : ""
-          const msg = rec.msg || "Ошибка валидации"
+          const msg = rec.msg || translate("common:validationError")
           return field ? `${field}: ${msg}` : msg
         }
         return String(item)

@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useMemo, useEffect, useCallback } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -153,12 +155,10 @@ const COMMON_CURRENCY_CODES = [
 
 /** Справка по готовым провайдерам (внутри вкладки диалога) */
 function ProvidersReference({ providers }: { providers: FxProvider[] }) {
+  const { t: tr } = useTranslation()
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        Готовые API-провайдеры для автоматической загрузки котировок. Если провайдер требует ключ —
-        зарегистрируйтесь по ссылке и сохраните его в параметрах источника.
-      </p>
+      <p className="text-xs text-muted-foreground">{tr("settings:readyMadeAPIProvidersForAutomaticQuoteLoading")}</p>
       <div className="divide-y rounded-lg border">
         {providers.map((p) => (
           <div key={p.key} className="flex items-start justify-between gap-4 p-3 text-xs">
@@ -167,16 +167,12 @@ function ProvidersReference({ providers }: { providers: FxProvider[] }) {
                 <span className="font-semibold">{p.title}</span>
                 {p.needs_key ? (
                   <Badge variant="outline" className="gap-1 text-[10px]">
-                    <KeyRound className="size-3" /> нужен ключ
-                  </Badge>
+                    <KeyRound className="size-3" /> {tr("settings:keyRequired")}</Badge>
                 ) : (
-                  <Badge variant="outline" className="text-[10px] text-emerald-500">
-                    без ключа
-                  </Badge>
+                  <Badge variant="outline" className="text-[10px] text-emerald-500">{tr("settings:noKey")}</Badge>
                 )}
                 {p.fixed_base && (
-                  <Badge variant="outline" className="text-[10px]">
-                    только базовая {p.fixed_base}
+                  <Badge variant="outline" className="text-[10px]">{tr("settings:baseOnly")} {p.fixed_base}
                   </Badge>
                 )}
               </div>
@@ -188,8 +184,7 @@ function ProvidersReference({ providers }: { providers: FxProvider[] }) {
                 target="_blank"
                 rel="noreferrer"
                 className="flex shrink-0 items-center gap-1 text-[11px] text-primary hover:underline font-medium"
-              >
-                Получить ключ <ExternalLink className="size-3" />
+              >{tr("settings:getKey")} <ExternalLink className="size-3" />
               </a>
             )}
           </div>
@@ -211,6 +206,7 @@ function AllCurrenciesModal({
   items: RateOverviewItem[] | undefined
   baseCurrency: string
 }) {
+  const { t: tr } = useTranslation()
   const [filter, setFilter] = useState("")
 
   const filtered = useMemo(() => {
@@ -226,20 +222,15 @@ function AllCurrenciesModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold">
-            Доступные валюты и текущие котировки
-          </DialogTitle>
-          <DialogDescription className="text-xs">
-            Все валюты, которые биллинг умеет конвертировать прямо сейчас. Котировка показывает,
-            сколько единиц базовой валюты (<strong>{baseCurrency}</strong>) стоит 1 единица целевой валюты.
-          </DialogDescription>
+          <DialogTitle className="text-base font-semibold">{tr("settings:availableCurrenciesAndCurrentQuotes")}</DialogTitle>
+          <DialogDescription className="text-xs">{tr("settings:allCurrenciesBillingCanConvertRightNowThe")}<strong>{baseCurrency}</strong>{tr("settings:oneUnitOfTheTargetCurrencyCosts")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-1">
           <Input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Поиск по коду валюты или источнику..."
+            placeholder={tr("settings:searchByCurrencyCodeOrSource")}
             className="text-xs h-8"
           />
 
@@ -247,9 +238,9 @@ function AllCurrenciesModal({
             <Table>
               <TableHeader>
                 <TableRow className="h-8">
-                  <TableHead className="w-24 text-[11px]">Валюта</TableHead>
-                  <TableHead className="text-[11px]">Курс к 1 {baseCurrency}</TableHead>
-                  <TableHead className="text-[11px]">Активный источник</TableHead>
+                  <TableHead className="w-24 text-[11px]">{tr("common:currency")}</TableHead>
+                  <TableHead className="text-[11px]">{tr("settings:rateTo1")} {baseCurrency}</TableHead>
+                  <TableHead className="text-[11px]">{tr("settings:activeSource")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -265,7 +256,7 @@ function AllCurrenciesModal({
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {item.currency === baseCurrency ? (
-                        <span className="text-muted-foreground">1.00 (базовая)</span>
+                        <span className="text-muted-foreground">{tr("settings:100Base")}</span>
                       ) : (
                         <span>
                           1 {item.currency} = <strong>{item.rate_to_base}</strong> {baseCurrency}
@@ -318,6 +309,7 @@ function SourceDialog({
     enabled: boolean
   }) => Promise<void>
 }) {
+  const { t: tr } = useTranslation()
   const isEdit = source !== null
 
   const [type, setType] = useState<"provider" | "lua" | "manual">("provider")
@@ -387,7 +379,7 @@ function SourceDialog({
         base: baseCurrency,
         rates: {},
         total: 0,
-        error: getErrorDetail(err) || "Ошибка при проверке источника",
+        error: getErrorDetail(err) || tr("settings:errorCheckingTheSource"),
       })
     } finally {
       setIsTesting(false)
@@ -402,9 +394,9 @@ function SourceDialog({
         const p = providers?.find((item) => item.key === providerKey)
         defaultName = p?.title || providerKey
       } else if (type === "lua") {
-        defaultName = `Lua: ${luaSlug || "скрипт"}`
+        defaultName = `Lua: ${luaSlug || tr("settings:script")}`
       } else {
-        defaultName = "Ручные курсы"
+        defaultName = tr("settings:manualRates")
       }
 
       const ratesMap: Record<string, string> = {}
@@ -454,13 +446,13 @@ function SourceDialog({
   const tabs: TabDefinition[] = [
     {
       id: "general",
-      title: "Параметры",
-      label: "Параметры",
+      title: tr("common:parameters"),
+      label: tr("common:parameters"),
       icon: Sliders,
       content: (
         <div className="space-y-4 py-1 text-xs">
           <div className="space-y-1.5">
-            <Label className="text-xs">Тип источника</Label>
+            <Label className="text-xs">{tr("settings:sourceType")}</Label>
             <Select
               value={type}
               onValueChange={(v) => {
@@ -472,24 +464,24 @@ function SourceDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="provider">Готовый провайдер (API)</SelectItem>
-                <SelectItem value="manual">Ручные курсы (Manual)</SelectItem>
-                <SelectItem value="lua">Lua-скрипт</SelectItem>
+                <SelectItem value="provider">{tr("settings:readyMadeProviderAPI")}</SelectItem>
+                <SelectItem value="manual">{tr("settings:manualRates2")}</SelectItem>
+                <SelectItem value="lua">{tr("common:luaScript")}</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-[11px] text-muted-foreground">
-              {type === "provider" && "Курсы автоматически запрашиваются через внешний HTTP API."}
-              {type === "manual" && "Фиксированные курсы, заданные вручную для этого источника."}
-              {type === "lua" && "Курсы вычисляются или загружаются пользовательским Lua-скриптом."}
+              {type === "provider" && tr("settings:ratesAreRequestedAutomaticallyViaAnExternalHTTP")}
+              {type === "manual" && tr("settings:fixedRatesSetManuallyForThisSource")}
+              {type === "lua" && tr("settings:ratesAreCalculatedOrLoadedByACustom")}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Название источника</Label>
+            <Label className="text-xs">{tr("settings:sourceName")}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={type === "provider" ? (selectedProvider?.title || "ЦБ РФ") : "Например: Фиксированные курсы USDT"}
+              placeholder={type === "provider" ? (selectedProvider?.title || tr("settings:cbr")) : tr("settings:forExampleFixedUSDTRates")}
               className="text-xs"
             />
           </div>
@@ -497,7 +489,7 @@ function SourceDialog({
           {type === "provider" && (
             <div className="space-y-3 rounded-lg border p-3 bg-muted/20">
               <div className="space-y-1.5">
-                <Label className="text-xs">Провайдер API</Label>
+                <Label className="text-xs">{tr("settings:apiProvider")}</Label>
                 <Select value={providerKey} onValueChange={(v) => setProviderKey(v || "cbr")}>
                   <SelectTrigger className="text-xs bg-background">
                     <SelectValue />
@@ -505,7 +497,7 @@ function SourceDialog({
                   <SelectContent>
                     {providers?.map((p) => (
                       <SelectItem key={p.key} value={p.key} className="text-xs">
-                        {p.title} {p.needs_key ? "(нужен ключ)" : ""}
+                        {p.title} {p.needs_key ? tr("settings:keyRequired2") : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -518,18 +510,16 @@ function SourceDialog({
               {selectedProvider?.needs_key && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs">API-ключ</Label>
+                    <Label className="text-xs">{tr("settings:apiKey")}</Label>
                     {isEdit && source?.has_api_key && (
-                      <span className="text-[10px] text-emerald-500 font-medium">
-                        Ключ сохранён и зашифрован
-                      </span>
+                      <span className="text-[10px] text-emerald-500 font-medium">{tr("settings:keySavedAndEncrypted")}</span>
                     )}
                   </div>
                   <Input
                     type="password"
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    placeholder={isEdit && source?.has_api_key ? "Оставьте пустым, чтобы не менять" : "Введите API-ключ"}
+                    placeholder={isEdit && source?.has_api_key ? tr("settings:leaveEmptyToKeepUnchanged") : tr("settings:enterTheAPIKey")}
                     className="font-mono text-xs bg-background"
                   />
                   {selectedProvider.signup_url && (
@@ -538,8 +528,7 @@ function SourceDialog({
                       target="_blank"
                       rel="noreferrer"
                       className="text-[11px] text-primary hover:underline inline-flex items-center gap-1"
-                    >
-                      Получить ключ на сайте провайдера <ExternalLink className="size-3" />
+                    >{tr("settings:getAKeyOnTheProviderSWebsite")} <ExternalLink className="size-3" />
                     </a>
                   )}
                 </div>
@@ -549,25 +538,22 @@ function SourceDialog({
 
           {type === "lua" && (
             <div className="space-y-1.5 rounded-lg border p-3 bg-muted/20">
-              <Label className="text-xs">Lua-скрипт источника курсов</Label>
+              <Label className="text-xs">{tr("settings:ratesSourceLuaScript")}</Label>
               <LuaScriptSelect
                 value={luaSlug}
                 onChange={setLuaSlug}
                 valueField="slug"
-                placeholder="Выберите Lua-скрипт курсов…"
+                placeholder={tr("settings:selectARatesLuaScript")}
               />
-              <p className="text-[11px] text-muted-foreground">
-                Скрипт должен возвращать курсы в объекте <code className="font-mono font-bold">public.rates</code>.
+              <p className="text-[11px] text-muted-foreground">{tr("settings:theScriptMustReturnRatesInTheObject")} <code className="font-mono font-bold">{tr("settings:publicRates")}</code>.
               </p>
             </div>
           )}
 
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div className="space-y-0.5">
-              <Label className="text-xs">Активен</Label>
-              <p className="text-[11px] text-muted-foreground">
-                Включить источник в цепочку опроса приоритетов
-              </p>
+              <Label className="text-xs">{tr("common:active2")}</Label>
+              <p className="text-[11px] text-muted-foreground">{tr("settings:includeTheSourceInThePriorityPollingChain")}</p>
             </div>
             <Switch checked={enabled} onCheckedChange={setEnabled} />
           </div>
@@ -579,22 +565,19 @@ function SourceDialog({
   if (type === "manual") {
     tabs.push({
       id: "rates",
-      title: "Курсы валют",
-      label: "Курсы валют",
+      title: tr("settings:exchangeRates"),
+      label: tr("settings:exchangeRates"),
       icon: Coins,
       badge: `${manualRates.filter((r) => r.code.trim() && r.rate.trim()).length}`,
       content: (
         <div className="space-y-3 py-1 text-xs">
           <div className="space-y-1">
-            <h4 className="font-medium text-xs">Таблица фиксированных курсов</h4>
-            <p className="text-[11px] text-muted-foreground">
-              Укажите, сколько базовой валюты (<strong>{baseCurrency}</strong>) стоит одна единица
-              каждой валюты. Например, для USD при курсе 1 USD = 95.50 {baseCurrency} введите 95.50.
-            </p>
+            <h4 className="font-medium text-xs">{tr("settings:fixedRatesTable")}</h4>
+            <p className="text-[11px] text-muted-foreground">{tr("settings:enterHowMuchOfTheBaseCurrency")}<strong>{baseCurrency}</strong>{tr("settings:oneUnitOfEachCurrencyCostsForExample")} {baseCurrency} {tr("settings:enter9550")}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[11px] text-muted-foreground mr-1">Быстро добавить:</span>
+            <span className="text-[11px] text-muted-foreground mr-1">{tr("settings:quickAdd")}</span>
             {COMMON_CURRENCY_CODES.map((code) => {
               const alreadyHas = manualRates.some((r) => r.code.toUpperCase() === code)
               if (alreadyHas || code === baseCurrency) return null
@@ -616,17 +599,15 @@ function SourceDialog({
             <Table>
               <TableHeader>
                 <TableRow className="h-8">
-                  <TableHead className="w-48 text-[11px]">Валюта</TableHead>
-                  <TableHead className="text-[11px]">Курс к 1 {baseCurrency}</TableHead>
+                  <TableHead className="w-48 text-[11px]">{tr("common:currency")}</TableHead>
+                  <TableHead className="text-[11px]">{tr("settings:rateTo1")} {baseCurrency}</TableHead>
                   <TableHead className="w-12"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {manualRates.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center py-4 text-muted-foreground text-[11px]">
-                      Курсы не добавлены. Нажмите «Добавить валюту» ниже.
-                    </TableCell>
+                    <TableCell colSpan={3} className="text-center py-4 text-muted-foreground text-[11px]">{tr("settings:noRatesAddedClickAddCurrencyBelow")}</TableCell>
                   </TableRow>
                 ) : (
                   manualRates.map((r, i) => (
@@ -636,7 +617,7 @@ function SourceDialog({
                           <CurrencySelect
                             value={r.code}
                             onChange={(code) => updateRateRow(i, "code", code)}
-                            placeholder="Валюта"
+                            placeholder={tr("common:currency")}
                           />
                         </div>
                       </TableCell>
@@ -676,16 +657,15 @@ function SourceDialog({
             className="w-full text-xs h-8 gap-1.5"
             onClick={() => addRateRow("", "")}
           >
-            <Plus className="size-3.5" /> Добавить валюту
-          </Button>
+            <Plus className="size-3.5" /> {tr("settings:addCurrency")}</Button>
         </div>
       ),
     })
   } else if (type === "provider") {
     tabs.push({
       id: "reference",
-      title: "Справка по API",
-      label: "Справка по API",
+      title: tr("settings:apiReference"),
+      label: tr("settings:apiReference"),
       icon: BookOpen,
       content: <ProvidersReference providers={providers || []} />,
     })
@@ -693,14 +673,12 @@ function SourceDialog({
 
   tabs.push({
     id: "test",
-    title: "Проверка",
-    label: "Проверка",
+    title: tr("settings:check"),
+    label: tr("settings:check"),
     icon: Play,
     content: (
       <div className="space-y-3 py-1 text-xs">
-        <p className="text-muted-foreground text-[11px]">
-          Тестовый запрос в реальном времени с текущими параметрами без сохранения в базу данных.
-        </p>
+        <p className="text-muted-foreground text-[11px]">{tr("settings:realTimeTestRequestWithTheCurrentParameters")}</p>
 
         <Button
           size="sm"
@@ -709,7 +687,7 @@ function SourceDialog({
           className="w-full"
         >
           {isTesting && <Loader2 className="mr-2 size-4 animate-spin" />}
-          {testResult ? "Повторить проверку" : "Выполнить тестовый запрос"}
+          {testResult ? tr("settings:checkAgain") : tr("settings:runATestRequest")}
         </Button>
 
         {testResult && (
@@ -717,8 +695,7 @@ function SourceDialog({
             {testResult.ok ? (
               <>
                 <p className="flex items-center gap-1.5 font-medium text-emerald-500">
-                  <CheckCircle2 className="size-4 shrink-0" />
-                  Курсы получены: {testResult.total} (к базовой валюте {testResult.base})
+                  <CheckCircle2 className="size-4 shrink-0" />{tr("settings:ratesReceived")} {testResult.total} {tr("settings:toTheBaseCurrency")} {testResult.base})
                 </p>
                 <div className="mt-2 grid max-h-48 overflow-y-auto grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
                   {Object.entries(testResult.rates).map(([code, rate]) => (
@@ -748,17 +725,17 @@ function SourceDialog({
         if (v) handleOpenReset()
         onOpenChange(v)
       }}
-      title={isEdit ? `Источник «${source.name || source.id}»` : "Новый источник курсов"}
-      description="Настройка приоритета и параметров получения курсов валют"
+      title={isEdit ? tr("settings:source", { arg0: source.name || source.id }) : tr("settings:newRateSource")}
+      description={tr("settings:priorityAndParametersForFetchingExchangeRates")}
       tabs={tabs}
       primaryAction={{
-        label: isEdit ? "Сохранить изменения" : "Добавить источник",
+        label: isEdit ? tr("common:saveChanges") : tr("settings:addSource"),
         onClick: handleSave,
         disabled: isSaving,
         loading: isSaving,
       }}
       secondaryAction={{
-        label: "Отмена",
+        label: tr("common:cancel"),
         onClick: () => onOpenChange(false),
       }}
     />
@@ -792,6 +769,7 @@ function SortableSourceRow({
   onDelete,
   isRefreshing,
 }: SortableSourceRowProps) {
+  const { t: tr } = useTranslation()
   const {
     attributes,
     listeners,
@@ -829,7 +807,7 @@ function SortableSourceRow({
             <button
               type="button"
               className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-0.5 touch-none"
-              title="Перетащите для изменения приоритета"
+              title={tr("settings:dragToChangeThePriority")}
               {...attributes}
               {...listeners}
             >
@@ -839,9 +817,7 @@ function SortableSourceRow({
           <div className="flex flex-col items-center">
             <span className="text-[11px] font-mono font-bold">#{idx + 1}</span>
             {idx === 0 && (
-              <span className="text-[9px] text-amber-500 font-bold uppercase leading-none">
-                Top
-              </span>
+              <span className="text-[9px] text-amber-500 font-bold uppercase leading-none">{tr("settings:top")}</span>
             )}
           </div>
         </div>
@@ -856,7 +832,7 @@ function SortableSourceRow({
           {src.last_error && (
             <div
               className="inline-flex items-center gap-1 text-destructive bg-destructive/10 border border-destructive/20 rounded px-1.5 py-0.2 text-[10px]"
-              title={`Ошибка (${src.last_error_at ? new Date(src.last_error_at).toLocaleString() : ""}):\n${src.last_error}`}
+              title={tr("settings:error", { arg0: src.last_error_at ? formatLocal(new Date(src.last_error_at), "dateTime") : "", arg1: src.last_error })}
             >
               <AlertCircle className="size-3 shrink-0 text-destructive animate-pulse" />
               <span className="font-medium max-w-[180px] truncate">
@@ -870,19 +846,13 @@ function SortableSourceRow({
       {/* Тип */}
       <TableCell className="py-2.5">
         {src.type === "provider" && (
-          <Badge variant="outline" className="text-[10px]">
-            Провайдер API
-          </Badge>
+          <Badge variant="outline" className="text-[10px]">{tr("settings:apiProvider")}</Badge>
         )}
         {src.type === "manual" && (
-          <Badge variant="outline" className="text-[10px] text-primary border-primary/30">
-            Ручные курсы
-          </Badge>
+          <Badge variant="outline" className="text-[10px] text-primary border-primary/30">{tr("settings:manualRates")}</Badge>
         )}
         {src.type === "lua" && (
-          <Badge variant="secondary" className="text-[10px]">
-            Lua-скрипт
-          </Badge>
+          <Badge variant="secondary" className="text-[10px]">{tr("common:luaScript")}</Badge>
         )}
       </TableCell>
 
@@ -894,7 +864,7 @@ function SortableSourceRow({
               {src.provider || "API"}
             </span>
             <p className="text-[10px]">
-              {src.has_api_key || src.api_key ? "Ключ: ••• (зашифрован)" : "Без ключа"}
+              {src.has_api_key || src.api_key ? tr("settings:keyEncrypted") : tr("settings:noKey2")}
             </p>
           </div>
         )}
@@ -907,18 +877,16 @@ function SortableSourceRow({
                 </Badge>
               ))
             ) : (
-              <span className="text-[11px] italic">Курсы не настроены</span>
+              <span className="text-[11px] italic">{tr("settings:ratesAreNotConfigured")}</span>
             )}
             {ratesObj && Object.keys(ratesObj).length > 4 && (
               <span className="text-[10px] text-muted-foreground">
-                +{Object.keys(ratesObj).length - 4} ещё
-              </span>
+                +{Object.keys(ratesObj).length - 4} {tr("settings:more")}</span>
             )}
           </div>
         )}
         {src.type === "lua" && (
-          <span className="font-mono text-[11px] text-foreground">
-            slug: {src.lua_slug}
+          <span className="font-mono text-[11px] text-foreground">{tr("settings:slug")} {src.lua_slug}
           </span>
         )}
       </TableCell>
@@ -927,21 +895,18 @@ function SortableSourceRow({
       <TableCell className="py-2.5 text-xs">
         {src.last_fetched_at && !src.last_error && (
           <div className="space-y-0.5">
-            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
-              Актуален ({src.last_rates_count} валют)
-            </span>
+            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{tr("settings:upToDate")}{src.last_rates_count} {tr("settings:currencies")}</span>
             <p className="text-[10px] text-muted-foreground">
-              {new Date(src.last_fetched_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              {formatLocal(new Date(src.last_fetched_at), "time", { hour: "2-digit", minute: "2-digit" })}
             </p>
           </div>
         )}
         {src.type === "manual" && !src.last_fetched_at && (
           <span className="text-[11px] text-muted-foreground font-mono">
-            {Object.keys(ratesObj || {}).length} валют
-          </span>
+            {Object.keys(ratesObj || {}).length} {tr("settings:currencies2")}</span>
         )}
         {!src.last_fetched_at && src.type !== "manual" && !src.last_error && (
-          <span className="text-[11px] text-muted-foreground">Ожидает первого опроса</span>
+          <span className="text-[11px] text-muted-foreground">{tr("settings:waitingForTheFirstPoll")}</span>
         )}
       </TableCell>
 
@@ -951,7 +916,7 @@ function SortableSourceRow({
           checked={src.enabled}
           disabled={!canEdit}
           onCheckedChange={onToggleEnabled}
-          title={src.enabled ? "Включен" : "Отключен"}
+          title={src.enabled ? tr("settings:enabled") : tr("common:disabled2")}
         />
       </TableCell>
 
@@ -966,7 +931,7 @@ function SortableSourceRow({
                 className="size-5 h-4"
                 disabled={idx === 0}
                 onClick={onMoveUp}
-                title="Поднять приоритет"
+                title={tr("settings:raisePriority")}
               >
                 <ArrowUp className="size-3" />
               </Button>
@@ -976,7 +941,7 @@ function SortableSourceRow({
                 className="size-5 h-4"
                 disabled={idx === totalCount - 1}
                 onClick={onMoveDown}
-                title="Понизить приоритет"
+                title={tr("settings:lowerPriority")}
               >
                 <ArrowDown className="size-3" />
               </Button>
@@ -988,7 +953,7 @@ function SortableSourceRow({
             variant="ghost"
             className="size-7"
             onClick={onRefresh}
-            title="Принудительно обновить курсы"
+            title={tr("settings:forceRateUpdate")}
             disabled={isRefreshing}
           >
             <RefreshCw className="size-3.5" />
@@ -1001,16 +966,14 @@ function SortableSourceRow({
                 variant="outline"
                 className="h-7 text-xs px-2"
                 onClick={onEdit}
-              >
-                Изменить
-              </Button>
+              >{tr("common:edit")}</Button>
 
               <Button
                 size="icon"
                 variant="ghost"
                 className="size-7 text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={onDelete}
-                title="Удалить источник"
+                title={tr("settings:deleteSource")}
               >
                 <Trash2 className="size-3.5" />
               </Button>
@@ -1023,6 +986,7 @@ function SortableSourceRow({
 }
 
 export function CurrencySettings() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit")
@@ -1078,9 +1042,9 @@ export function CurrencySettings() {
       void qc.invalidateQueries({ queryKey: ["admin-fx-available-currencies"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-rates-overview"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-health"] })
-      toastSuccess("Источник добавлен и опрошен")
+      toastSuccess(tr("settings:sourceAddedAndPolled"))
     },
-    onError: (err) => toastError("Ошибка добавления источника", getErrorDetail(err)),
+    onError: (err) => toastError(tr("settings:errorAddingTheSource"), getErrorDetail(err)),
   })
 
   const updateSource = useMutation({
@@ -1105,9 +1069,9 @@ export function CurrencySettings() {
       void qc.invalidateQueries({ queryKey: ["admin-fx-available-currencies"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-rates-overview"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-health"] })
-      toastSuccess("Источник обновлён и опрошен")
+      toastSuccess(tr("settings:sourceUpdatedAndPolled"))
     },
-    onError: (err) => toastError("Ошибка обновления источника", getErrorDetail(err)),
+    onError: (err) => toastError(tr("settings:errorUpdatingTheSource"), getErrorDetail(err)),
   })
 
   const deleteSource = useMutation({
@@ -1119,9 +1083,9 @@ export function CurrencySettings() {
       void qc.invalidateQueries({ queryKey: ["admin-fx-available-currencies"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-rates-overview"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-health"] })
-      toastSuccess("Источник удалён")
+      toastSuccess(tr("settings:sourceDeleted"))
     },
-    onError: (err) => toastError("Ошибка удаления источника", getErrorDetail(err)),
+    onError: (err) => toastError(tr("settings:errorDeletingTheSource"), getErrorDetail(err)),
   })
 
   const refreshSource = useMutation({
@@ -1132,9 +1096,9 @@ export function CurrencySettings() {
       void qc.invalidateQueries({ queryKey: ["admin-fx-sources"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-rates-overview"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-health"] })
-      toastSuccess("Курсы источника обновлены")
+      toastSuccess(tr("settings:sourceRatesUpdated"))
     },
-    onError: (err) => toastError("Не удалось обновить источник", getErrorDetail(err)),
+    onError: (err) => toastError(tr("settings:failedToUpdateTheSource"), getErrorDetail(err)),
   })
 
   const refreshAll = useMutation({
@@ -1145,9 +1109,9 @@ export function CurrencySettings() {
       void qc.invalidateQueries({ queryKey: ["admin-fx-sources"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-rates-overview"] })
       void qc.invalidateQueries({ queryKey: ["admin-fx-health"] })
-      toastSuccess("Все источники курсов обновлены")
+      toastSuccess(tr("settings:allRateSourcesUpdated"))
     },
-    onError: (err) => toastError("Ошибка обновления источников", getErrorDetail(err)),
+    onError: (err) => toastError(tr("settings:errorUpdatingTheSources"), getErrorDetail(err)),
   })
 
   const reorderSources = useMutation({
@@ -1157,9 +1121,9 @@ export function CurrencySettings() {
     onSuccess: (saved) => {
       qc.setQueryData(["admin-fx-sources"], saved)
       void qc.invalidateQueries({ queryKey: ["admin-fx-rates-overview"] })
-      toastSuccess("Порядок приоритетов обновлён")
+      toastSuccess(tr("settings:priorityOrderUpdated"))
     },
-    onError: (err) => toastError("Ошибка сохранения приоритетов", getErrorDetail(err)),
+    onError: (err) => toastError(tr("settings:errorSavingThePriorities"), getErrorDetail(err)),
   })
 
   const isLocked = status ? !status.can_change : false
@@ -1252,7 +1216,7 @@ export function CurrencySettings() {
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-600 dark:text-amber-400">
           <Lock className="size-4 shrink-0 mt-0.5 text-amber-500" />
           <div className="space-y-1">
-            <p className="font-semibold text-sm">Смена валюты инстанса заблокирована</p>
+            <p className="font-semibold text-sm">{tr("settings:changingTheInstanceCurrencyIsBlocked")}</p>
             <p className="text-muted-foreground leading-relaxed">{status?.reason}</p>
           </div>
         </div>
@@ -1262,33 +1226,33 @@ export function CurrencySettings() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Базовая валюта */}
         <SettingsSection
-          title="Базовая валюта"
-          description="Балансы аккаунтов ведутся только в ней. Платежи в других валютах конвертируются при создании с фиксацией курса."
+          title={tr("settings:baseCurrency")}
+          description={tr("settings:accountBalancesAreKeptOnlyInItPayments")}
           className="h-full mb-0 flex flex-col"
           fields={[
             {
               key: "billing.currency",
-              label: "Валюта инстанса",
+              label: tr("settings:instanceCurrency"),
               kind: "currency",
               placeholder: "RUB",
               disabled: isLocked,
               hint: isLocked
-                ? "Заблокировано: на балансах пользователей есть средства. Сначала обнулите их."
-                : "Не меняйте на работающем инстансе без переноса данных: уже начисленные балансы не пересчитываются.",
+                ? tr("settings:blockedUserBalancesHaveFundsZeroThemFirst")
+                : tr("settings:doNotChangeOnARunningInstanceWithout"),
             },
             {
               key: "billing.fx.markup_percent",
-              label: "Спред",
+              label: tr("settings:spread"),
               kind: "number",
               suffix: "%",
               placeholder: "0",
-              hint: "На столько уменьшается зачисляемая сумма при конвертации. 0 — по курсу без наценки.",
+              hint: tr("settings:theCreditedAmountIsReducedByThisMuch"),
             },
             {
               key: "billing.fx.fail_open",
-              label: "Fail-open (резерв курсов из БД)",
+              label: tr("settings:failOpenRatesBackupFromTheDatabase"),
               kind: "switch",
-              hint: "Если источник курсов недоступен из-за сбоя сети или API, использовать последние сохранённые в БД курсы вместо прерывания создания платежа.",
+              hint: tr("settings:ifTheRatesSourceIsUnavailableBecauseOf"),
             },
           ]}
         />
@@ -1297,32 +1261,29 @@ export function CurrencySettings() {
         <Card className="h-full flex flex-col">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium">Статус подсистемы курсов</CardTitle>
+              <CardTitle className="text-base font-medium">{tr("settings:ratesSubsystemStatus")}</CardTitle>
               {health?.has_errors ? (
                 <Badge variant="destructive" className="gap-1 text-[10px]">
-                  <ShieldAlert className="size-3" /> Ошибки в источниках ({health.count})
+                  <ShieldAlert className="size-3" /> {tr("settings:errorsInSources")}{health.count})
                 </Badge>
               ) : (
                 <Badge variant="outline" className="gap-1 text-[10px] text-emerald-500 border-emerald-500/30">
-                  <ShieldCheck className="size-3" /> Источники в норме
-                </Badge>
+                  <ShieldCheck className="size-3" /> {tr("settings:sourcesAreFine")}</Badge>
               )}
             </div>
-            <CardDescription className="text-xs">
-              Мониторинг конвертации, состояние цепочки приоритетов и резервирование (Fail-Open)
-            </CardDescription>
+            <CardDescription className="text-xs">{tr("settings:conversionMonitoringPriorityChainStateAndFallbackFail")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
             {health?.has_errors && (
               <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 space-y-1.5 text-destructive">
                 <div className="flex items-center gap-1.5 font-medium">
                   <AlertCircle className="size-4 shrink-0" />
-                  <span>Внимание: Обнаружены проблемы обновления курсов</span>
+                  <span>{tr("settings:warningProblemsUpdatingRatesDetected")}</span>
                 </div>
                 <div className="text-[11px] space-y-1 pl-5">
                   {health.errors.map((err) => (
                     <div key={err.id} className="truncate">
-                      <strong>{err.name || `Источник #${err.id}`}:</strong> {err.error}
+                      <strong>{err.name || tr("settings:source2", { arg0: err.id })}:</strong> {err.error}
                     </div>
                   ))}
                 </div>
@@ -1332,15 +1293,14 @@ export function CurrencySettings() {
             {/* Доступные валюты и их текущие котировки */}
             <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-xs">
-                  Текущие котировки (к 1 {baseCurrency}):
+                <span className="font-medium text-xs">{tr("settings:currentQuotesTo1")} {baseCurrency}):
                 </span>
                 <Button
                   size="icon"
                   variant="ghost"
                   className="size-6"
                   onClick={() => void refetchOverview()}
-                  title="Обновить курсы прямо сейчас"
+                  title={tr("settings:updateRatesNow")}
                   disabled={isFetchingOverview}
                 >
                   <RefreshCw className={`size-3 ${isFetchingOverview ? "animate-spin" : ""}`} />
@@ -1349,15 +1309,14 @@ export function CurrencySettings() {
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="default" className="font-mono text-[10px]">
-                  {baseCurrency} (базовая)
-                </Badge>
+                  {baseCurrency} {tr("settings:base")}</Badge>
 
                 {previewRates.map((r) => (
                   <Badge
                     key={r.currency}
                     variant="secondary"
                     className="font-mono text-[10px] py-0.5"
-                    title={`1 ${r.currency} = ${r.rate_to_base} ${baseCurrency} (источник: ${r.source_name})`}
+                    title={tr("settings:1Source", { arg0: r.currency, arg1: r.rate_to_base, arg2: baseCurrency, arg3: r.source_name })}
                   >
                     {r.currency}: {r.rate_to_base}
                   </Badge>
@@ -1370,8 +1329,7 @@ export function CurrencySettings() {
                     className="h-5 text-[10px] px-2 font-medium text-primary hover:underline"
                     onClick={() => setCurrenciesModalOpen(true)}
                   >
-                    +{totalCurrenciesCount - previewRates.length} ещё… (все курсы)
-                  </Button>
+                    +{totalCurrenciesCount - previewRates.length} {tr("settings:moreAllRates")}</Button>
                 )}
               </div>
             </div>
@@ -1384,11 +1342,8 @@ export function CurrencySettings() {
         {/* Заголовок таблицы и кнопка добавления */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">Источники курсов валют</h2>
-            <p className="text-xs text-muted-foreground">
-              Биллинг опрашивает источники строго по цепочке приоритетов сверху вниз. Нажмите на строку для редактирования
-              или перетаскивайте строки для настройки приоритета.
-            </p>
+            <h2 className="text-xl font-semibold">{tr("settings:currencyRateSources")}</h2>
+            <p className="text-xs text-muted-foreground">{tr("settings:billingPollsSourcesStrictlyInPriorityOrderFrom")}</p>
           </div>
           {canEdit && (
             <Button
@@ -1399,8 +1354,7 @@ export function CurrencySettings() {
               }}
               className="shrink-0 gap-1.5"
             >
-              <Plus className="size-4" /> Добавить источник
-            </Button>
+              <Plus className="size-4" /> {tr("settings:addSource")}</Button>
           )}
         </div>
 
@@ -1411,7 +1365,7 @@ export function CurrencySettings() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Поиск по названию, валюте..."
+              placeholder={tr("settings:searchByNameCurrency")}
               className="pl-8 text-xs h-8"
             />
           </div>
@@ -1419,13 +1373,13 @@ export function CurrencySettings() {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v || "all")}>
               <SelectTrigger className="text-xs h-8 w-44">
-                <SelectValue placeholder="Все типы" />
+                <SelectValue placeholder={tr("common:allTypes")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Все типы источников</SelectItem>
-                <SelectItem value="provider">API-провайдеры</SelectItem>
-                <SelectItem value="manual">Ручные курсы (Manual)</SelectItem>
-                <SelectItem value="lua">Lua-скрипты</SelectItem>
+                <SelectItem value="all">{tr("settings:allSourceTypes")}</SelectItem>
+                <SelectItem value="provider">{tr("settings:apiProviders")}</SelectItem>
+                <SelectItem value="manual">{tr("settings:manualRates2")}</SelectItem>
+                <SelectItem value="lua">{tr("settings:luaScripts")}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -1437,7 +1391,7 @@ export function CurrencySettings() {
               disabled={refreshAll.isPending}
             >
               <RefreshCw className={`size-3.5 ${refreshAll.isPending ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline">Обновить все</span>
+              <span className="hidden sm:inline">{tr("settings:refreshAll")}</span>
             </Button>
           </div>
         </div>
@@ -1452,21 +1406,19 @@ export function CurrencySettings() {
             <Table>
               <TableHeader>
                 <TableRow className="h-9 hover:bg-transparent">
-                  <TableHead className="w-20 text-[11px]">Приоритет</TableHead>
-                  <TableHead className="min-w-[180px] text-[11px]">Источник</TableHead>
-                  <TableHead className="w-32 text-[11px]">Тип</TableHead>
-                  <TableHead className="min-w-[200px] text-[11px]">Конфигурация</TableHead>
-                  <TableHead className="min-w-[180px] text-[11px]">Статус и курсы</TableHead>
-                  <TableHead className="w-20 text-center text-[11px]">Активен</TableHead>
-                  <TableHead className="w-28 text-right pr-4 text-[11px]">Действия</TableHead>
+                  <TableHead className="w-20 text-[11px]">{tr("settings:priority")}</TableHead>
+                  <TableHead className="min-w-[180px] text-[11px]">{tr("settings:source3")}</TableHead>
+                  <TableHead className="w-32 text-[11px]">{tr("common:type")}</TableHead>
+                  <TableHead className="min-w-[200px] text-[11px]">{tr("settings:configuration")}</TableHead>
+                  <TableHead className="min-w-[180px] text-[11px]">{tr("settings:statusAndRates")}</TableHead>
+                  <TableHead className="w-20 text-center text-[11px]">{tr("common:active2")}</TableHead>
+                  <TableHead className="w-28 text-right pr-4 text-[11px]">{tr("common:actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {sourcesLoading && (
                   <TableRow>
-                    <TableCell colSpan={7} className="py-8 text-center text-xs text-muted-foreground">
-                      Загрузка источников…
-                    </TableCell>
+                    <TableCell colSpan={7} className="py-8 text-center text-xs text-muted-foreground">{tr("settings:loadingSources")}</TableCell>
                   </TableRow>
                 )}
 
@@ -1474,8 +1426,8 @@ export function CurrencySettings() {
                   <TableRow>
                     <TableCell colSpan={7} className="py-12 text-center text-xs text-muted-foreground">
                       {sources?.length === 0
-                        ? "Источники курсов пока не добавлены. Нажмите «Добавить источник»."
-                        : "Ничего не найдено по текущему запросу."}
+                        ? tr("settings:noRateSourcesAddedYetClickAddSource")
+                        : tr("common:nothingFoundForTheCurrentQuery")}
                     </TableCell>
                   </TableRow>
                 )}

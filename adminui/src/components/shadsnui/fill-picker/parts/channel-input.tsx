@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -45,6 +46,7 @@ export const ChannelInput = React.forwardRef<
   { formats: formatsProp, showFormat = true, className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const {
     color,
     format,
@@ -75,7 +77,7 @@ export const ChannelInput = React.forwardRef<
       {showFormat && (
         <>
           <FieldSelect
-            aria-label="Color format"
+            aria-label={tr("shadsnui:colorFormat")}
             variant="inline"
             value={format}
             onValueChange={(v) => setFormat(v as ColorFormat)}
@@ -120,6 +122,7 @@ function HexField({
   value: string;
   onCommit: (v: string) => boolean;
 }) {
+  const { t: tr } = useTranslation()
   // Adjusting state during rendering — React-blessed alternative to
   // syncing prop → state in useEffect. When the upstream `value` changes
   // (e.g., a sibling control commits), we re-seed the draft synchronously
@@ -141,7 +144,7 @@ function HexField({
   return (
     <FieldInput
       data-slot="color-picker-channel-input-field"
-      aria-label="Hex value"
+      aria-label={tr("shadsnui:hexValue")}
       aria-invalid={error || undefined}
       value={draft}
       onChange={(e) => {

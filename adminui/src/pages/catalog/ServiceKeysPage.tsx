@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
@@ -108,6 +110,7 @@ function ImportKeysModal({
   defaultServiceId?: number
   services: ServiceStockItem[]
 }) {
+  const { t: tr } = useTranslation()
   const [selectedServiceId, setSelectedServiceId] = useState<string>(
     defaultServiceId ? String(defaultServiceId) : (services[0]?.service_id ? String(services[0].service_id) : "")
   )
@@ -132,9 +135,9 @@ function ImportKeysModal({
     try {
       const content = await file.text()
       setText(content)
-      toastSuccess(`Файл ${file.name} прочитан: найдено ${content.split("\n").filter(Boolean).length} строк`)
+      toastSuccess(tr("catalog:fileReadLinesFound", { arg0: file.name, arg1: content.split("\n").filter(Boolean).length }))
     } catch (err) {
-      toastError("Ошибка чтения файла", String(err))
+      toastError(tr("catalog:errorReadingTheFile"), String(err))
     }
     e.target.value = ""
   }
@@ -150,13 +153,13 @@ function ImportKeysModal({
       ).data
     },
     onSuccess: (data: { added: number; skipped: number }) => {
-      toastSuccess(`Импортировано: ${data.added}${data.skipped ? `, пропущено дублей: ${data.skipped}` : ""}`)
+      toastSuccess(tr("catalog:imported", { arg0: data.added, arg1: data.skipped ? tr("catalog:duplicatesSkipped", { arg0: data.skipped }) : "" }))
       setText("")
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-service-keys-overview"] })
       void qc.invalidateQueries({ queryKey: ["admin-global-service-keys"] })
     },
-    onError: (e) => toastError("Ошибка импорта ключей", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:keyImportError"), getErrorDetail(e)),
   })
 
   return (
@@ -164,29 +167,25 @@ function ImportKeysModal({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <KeyRound className="size-5 text-primary" /> Импорт ключей
-          </DialogTitle>
-          <DialogDescription>
-            Добавление уникальных цифровых лицензий в пул выбранного товара.
-          </DialogDescription>
+            <KeyRound className="size-5 text-primary" /> {tr("catalog:keyImport")}</DialogTitle>
+          <DialogDescription>{tr("catalog:addUniqueDigitalLicensesToTheSelectedProduct")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           <div className="space-y-1.5">
-            <Label>Целевой товар / услуга</Label>
+            <Label>{tr("catalog:targetProductService")}</Label>
             <ServiceSelect
               services={services}
               value={selectedServiceId}
               onChange={setSelectedServiceId}
-              placeholder="Выберите товар"
+              placeholder={tr("catalog:selectAProduct")}
             />
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label>Список ключей (по одному на строку)</Label>
-              <span className="text-xs text-muted-foreground font-mono">
-                Строк: {keysCount}
+              <Label>{tr("catalog:listOfKeysOnePerLine")}</Label>
+              <span className="text-xs text-muted-foreground font-mono">{tr("catalog:lines2")} {keysCount}
               </span>
             </div>
             <Textarea
@@ -212,20 +211,17 @@ function ImportKeysModal({
               size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <FileUp className="size-4" /> Загрузить файл (.txt, .csv)
-            </Button>
+              <FileUp className="size-4" /> {tr("catalog:uploadFileTxtCsv")}</Button>
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Отмена
-          </Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>{tr("common:cancel")}</Button>
           <Button
             disabled={!selectedServiceId || keysCount === 0 || importMutation.isPending}
             onClick={() => importMutation.mutate()}
           >
-            {importMutation.isPending ? "Импорт…" : `Импортировать ${keysCount} ключей`}
+            {importMutation.isPending ? tr("catalog:importing") : tr("catalog:importKeys", { arg0: keysCount })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -234,6 +230,7 @@ function ImportKeysModal({
 }
 
 export function ServiceKeysPage() {
+  const { t: tr } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { can } = useAuth()
   const canReveal = can("ownersec.servicekeys.read")
@@ -274,11 +271,11 @@ export function ServiceKeysPage() {
       ).data
     },
     onSuccess: (data) => {
-      toastSuccess(`Порог малого остатка изменен на ${data.threshold} шт.`)
+      toastSuccess(tr("catalog:lowStockThresholdChangedToPcs", { arg0: data.threshold }))
       setEditingThreshold(false)
       void qc.invalidateQueries({ queryKey: ["admin-service-keys-overview"] })
     },
-    onError: (e) => toastError("Не удалось обновить порог", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:failedToUpdateTheThreshold"), getErrorDetail(e)),
   })
 
 
@@ -305,11 +302,11 @@ export function ServiceKeysPage() {
   const removeKey = useMutation({
     mutationFn: async (keyId: number) => api.delete(`/v1/admin/service-keys/${keyId}`),
     onSuccess: () => {
-      toastSuccess("Ключ удален из пула")
+      toastSuccess(tr("catalog:keyRemovedFromThePool"))
       void qc.invalidateQueries({ queryKey: ["admin-global-service-keys"] })
       void qc.invalidateQueries({ queryKey: ["admin-service-keys-overview"] })
     },
-    onError: (e) => toastError("Не удалось удалить ключ", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:failedToDeleteTheKey"), getErrorDetail(e)),
   })
 
   const revealKey = async (keyId: number) => {
@@ -325,7 +322,7 @@ export function ServiceKeysPage() {
       const res = await api.get<{ value: string }>(`/v1/admin/service-keys/${keyId}/reveal`)
       setRevealed((prev) => ({ ...prev, [keyId]: res.data.value }))
     } catch (e) {
-      toastError("Не удалось раскрыть значение ключа", getErrorDetail(e))
+      toastError(tr("catalog:failedToRevealTheKeyValue"), getErrorDetail(e))
     }
   }
 
@@ -350,17 +347,14 @@ export function ServiceKeysPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <KeyRound className="size-6 text-primary" /> Инвентарь цифровых ключей
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Единый пул лицензий и ключей для услуг SaviorBill с автовыдачей при оплате.
-          </p>
+            <KeyRound className="size-6 text-primary" /> {tr("catalog:digitalKeyInventory")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("catalog:aSinglePoolOfLicensesAndKeysFor")}</p>
         </div>
 
         <div className="flex items-center flex-wrap gap-2">
           {/* Настройка порога алертов */}
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg border border-border/80 bg-muted/40 text-xs">
-            <span className="text-muted-foreground">Порог «Мало»:</span>
+            <span className="text-muted-foreground">{tr("catalog:lowThreshold")}</span>
             {editingThreshold ? (
               <div className="flex items-center gap-1">
                 <Input
@@ -390,9 +384,7 @@ export function ServiceKeysPage() {
                     if (!isNaN(num) && num > 0) updateThresholdMutation.mutate(num)
                   }}
                   disabled={updateThresholdMutation.isPending}
-                >
-                  OK
-                </Button>
+                >{tr("catalog:ok")}</Button>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -410,10 +402,9 @@ export function ServiceKeysPage() {
                 type="button"
                 className="font-bold text-amber-500 hover:underline cursor-pointer flex items-center gap-1"
                 onClick={() => setEditingThreshold(true)}
-                title="Нажмите, чтобы изменить порог"
+                title={tr("catalog:clickToChangeTheThreshold")}
               >
-                &lt; {overview?.threshold ?? 5} шт. ✎
-              </button>
+                &lt; {overview?.threshold ?? 5} {tr("catalog:pcs2")}</button>
             )}
           </div>
 
@@ -425,13 +416,11 @@ export function ServiceKeysPage() {
               void refetchKeys()
             }}
           >
-            <RefreshCw className="size-4" /> Обновить
-          </Button>
+            <RefreshCw className="size-4" /> {tr("common:refresh")}</Button>
 
           {canCreate && (
             <Button size="sm" onClick={() => openImportForService()}>
-              <Plus className="size-4" /> Импортировать ключи
-            </Button>
+              <Plus className="size-4" /> {tr("catalog:importKeys2")}</Button>
           )}
         </div>
       </div>
@@ -441,9 +430,7 @@ export function ServiceKeysPage() {
         {/* Доступно */}
         <Card className="bg-card/70 border-border/80 shadow-2xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Доступно к выдаче
-            </CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{tr("catalog:availableToIssue")}</CardTitle>
             <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
               <CheckCircle2 className="size-4" />
             </div>
@@ -452,18 +439,14 @@ export function ServiceKeysPage() {
             <div className="text-2xl font-bold text-foreground">
               {isOverviewLoading ? "…" : overview?.total_available ?? 0}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Активных лицензий готовы к мгновенной выдаче
-            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{tr("catalog:activeLicensesReadyForInstantDelivery")}</p>
           </CardContent>
         </Card>
 
         {/* Выдано */}
         <Card className="bg-card/70 border-border/80 shadow-2xs">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Выдано покупателям
-            </CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{tr("catalog:issuedToBuyers")}</CardTitle>
             <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
               <Package className="size-4" />
             </div>
@@ -472,9 +455,7 @@ export function ServiceKeysPage() {
             <div className="text-2xl font-bold text-foreground">
               {isOverviewLoading ? "…" : overview?.total_used ?? 0}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Успешно привязаны к оплаченным заказам
-            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{tr("catalog:linkedToPaidOrders")}</p>
           </CardContent>
         </Card>
 
@@ -489,9 +470,7 @@ export function ServiceKeysPage() {
           }}
         >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Заканчиваются (&lt; {overview?.threshold ?? 5} шт.)
-            </CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{tr("catalog:runningLow")} {overview?.threshold ?? 5} {tr("catalog:pcs")}</CardTitle>
             <div className="size-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500">
               <AlertTriangle className="size-4" />
             </div>
@@ -500,9 +479,7 @@ export function ServiceKeysPage() {
             <div className="text-2xl font-bold text-amber-500">
               {isOverviewLoading ? "…" : overview?.low_stock_count ?? 0}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Товаров требуют скорого пополнения
-            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{tr("catalog:productsNeedRestockingSoon")}</p>
           </CardContent>
         </Card>
 
@@ -517,9 +494,7 @@ export function ServiceKeysPage() {
           }}
         >
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              Закончились (0 шт.)
-            </CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{tr("catalog:outOfStock0Pcs")}</CardTitle>
             <div className="size-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
               <XCircle className="size-4" />
             </div>
@@ -528,9 +503,7 @@ export function ServiceKeysPage() {
             <div className="text-2xl font-bold text-red-500">
               {isOverviewLoading ? "…" : overview?.out_of_stock_count ?? 0}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Продажи этих товаров временно остановлены
-            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">{tr("catalog:salesOfTheseProductsAreTemporarilyStopped")}</p>
           </CardContent>
         </Card>
       </div>
@@ -549,48 +522,40 @@ export function ServiceKeysPage() {
       >
         <TabsList className="bg-muted/50 p-1">
           <TabsTrigger value="overview" className="gap-2">
-            <Package className="size-4" /> Товары и остатки
-          </TabsTrigger>
+            <Package className="size-4" /> {tr("catalog:productsAndStock")}</TabsTrigger>
           <TabsTrigger value="keys" className="gap-2">
-            <KeyRound className="size-4" /> Журнал ключей
-          </TabsTrigger>
+            <KeyRound className="size-4" /> {tr("catalog:keyLog")}</TabsTrigger>
         </TabsList>
 
         {/* Вкладка 1: Остатки по товарам */}
         <TabsContent value="overview" className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">
-                Состояние запасов цифровых ключей по товарам
-              </CardTitle>
+              <CardTitle className="text-base font-semibold">{tr("catalog:digitalKeyStockByProduct")}</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Товар / Услуга</TableHead>
-                    <TableHead>Категория</TableHead>
-                    <TableHead>Цена</TableHead>
-                    <TableHead>Остаток</TableHead>
-                    <TableHead>Выдано</TableHead>
-                    <TableHead>Всего</TableHead>
-                    <TableHead>Статус</TableHead>
-                    <TableHead className="text-right">Действия</TableHead>
+                    <TableHead>{tr("catalog:productService")}</TableHead>
+                    <TableHead>{tr("common:category")}</TableHead>
+                    <TableHead>{tr("common:price")}</TableHead>
+                    <TableHead>{tr("common:remaining")}</TableHead>
+                    <TableHead>{tr("catalog:issued")}</TableHead>
+                    <TableHead>{tr("catalog:total")}</TableHead>
+                    <TableHead>{tr("common:status")}</TableHead>
+                    <TableHead className="text-right">{tr("common:actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isOverviewLoading && (
                     <TableRow>
-                      <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                        Загрузка запасов…
-                      </TableCell>
+                      <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">{tr("catalog:loadingStock")}</TableCell>
                     </TableRow>
                   )}
                   {!isOverviewLoading && (overview?.items?.length ?? 0) === 0 && (
                     <TableRow>
-                      <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                        Нет товаров с типом выдачи «Ключи». Создайте товар в каталоге.
-                      </TableCell>
+                      <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">{tr("catalog:noProductsWithTheKeysDeliveryTypeCreate")}</TableCell>
                     </TableRow>
                   )}
                   {overview?.items?.map((item) => (
@@ -638,16 +603,14 @@ export function ServiceKeysPage() {
                       <TableCell>
                         {item.stock_status === "out_of_stock" ? (
                           <Badge variant="destructive" className="text-[10px] gap-1">
-                            <span className="size-1.5 rounded-full bg-red-400" /> Закончились
-                          </Badge>
+                            <span className="size-1.5 rounded-full bg-red-400" /> {tr("catalog:outOfStock")}</Badge>
                         ) : item.stock_status === "low" ? (
                           <Badge variant="outline" className="text-[10px] gap-1 border-amber-500/40 text-amber-500 bg-amber-500/10">
-                            <span className="size-1.5 rounded-full bg-amber-500" /> Мало (&lt; {overview?.threshold ?? 5})
+                            <span className="size-1.5 rounded-full bg-amber-500" /> {tr("catalog:low")} {overview?.threshold ?? 5})
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="text-[10px] gap-1 border-emerald-500/40 text-emerald-500 bg-emerald-500/10">
-                            <span className="size-1.5 rounded-full bg-emerald-500" /> В наличии
-                          </Badge>
+                            <span className="size-1.5 rounded-full bg-emerald-500" /> {tr("catalog:inStock")}</Badge>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
@@ -657,9 +620,7 @@ export function ServiceKeysPage() {
                             size="sm"
                             className="text-xs h-8"
                             onClick={() => setFilterService(String(item.service_id))}
-                          >
-                            Ключи
-                          </Button>
+                          >{tr("common:keys2")}</Button>
                           {canCreate && (
                             <Button
                               variant="outline"
@@ -667,8 +628,7 @@ export function ServiceKeysPage() {
                               className="text-xs h-8 gap-1"
                               onClick={() => openImportForService(item.service_id)}
                             >
-                              <Plus className="size-3.5" /> Пополнить
-                            </Button>
+                              <Plus className="size-3.5" /> {tr("catalog:topUp")}</Button>
                           )}
                         </div>
                       </TableCell>
@@ -685,9 +645,7 @@ export function ServiceKeysPage() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle className="text-base font-semibold">
-                  Журнал ключей
-                </CardTitle>
+                <CardTitle className="text-base font-semibold">{tr("catalog:keyLog")}</CardTitle>
 
                 {/* Панель фильтров */}
                 <div className="flex flex-wrap items-center gap-2">
@@ -704,10 +662,10 @@ export function ServiceKeysPage() {
                     }}
                   >
                     <SelectTrigger className="w-[180px] h-8 text-xs">
-                      <SelectValue placeholder="Все товары" />
+                      <SelectValue placeholder={tr("catalog:allProducts")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Все товары</SelectItem>
+                      <SelectItem value="all">{tr("catalog:allProducts")}</SelectItem>
                       {overview?.items.map((i) => (
                         <SelectItem key={i.service_id} value={String(i.service_id)}>
                           {i.service_name}
@@ -729,12 +687,12 @@ export function ServiceKeysPage() {
                     }}
                   >
                     <SelectTrigger className="w-[140px] h-8 text-xs">
-                      <SelectValue placeholder="Все статусы" />
+                      <SelectValue placeholder={tr("common:allStatuses")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Все статусы</SelectItem>
-                      <SelectItem value="available">Только свободные</SelectItem>
-                      <SelectItem value="used">Только выданные</SelectItem>
+                      <SelectItem value="all">{tr("common:allStatuses")}</SelectItem>
+                      <SelectItem value="available">{tr("catalog:availableOnly")}</SelectItem>
+                      <SelectItem value="used">{tr("catalog:issuedOnly")}</SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -742,7 +700,7 @@ export function ServiceKeysPage() {
                   <div className="relative">
                     <Search className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
                     <Input
-                      placeholder="№ Заказа…"
+                      placeholder={tr("catalog:orderNo")}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="pl-8 h-8 text-xs w-[120px]"
@@ -755,28 +713,24 @@ export function ServiceKeysPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-16">ID</TableHead>
-                    <TableHead>Товар / Услуга</TableHead>
-                    <TableHead>Значение ключа</TableHead>
-                    <TableHead>Статус</TableHead>
-                    <TableHead>Заказ</TableHead>
-                    <TableHead>Добавлен</TableHead>
-                    <TableHead className="text-right">Действия</TableHead>
+                    <TableHead className="w-16">{tr("common:id")}</TableHead>
+                    <TableHead>{tr("catalog:productService")}</TableHead>
+                    <TableHead>{tr("catalog:keyValue")}</TableHead>
+                    <TableHead>{tr("common:status")}</TableHead>
+                    <TableHead>{tr("catalog:order")}</TableHead>
+                    <TableHead>{tr("common:added")}</TableHead>
+                    <TableHead className="text-right">{tr("common:actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isKeysLoading && (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                        Загрузка ключей…
-                      </TableCell>
+                      <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("catalog:loadingKeys")}</TableCell>
                     </TableRow>
                   )}
                   {!isKeysLoading && (keysPage?.items?.length ?? 0) === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                        Ключей с выбранными фильтрами не найдено.
-                      </TableCell>
+                      <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("catalog:noKeysMatchTheSelectedFilters")}</TableCell>
                     </TableRow>
                   )}
                   {keysPage?.items?.map((k) => (
@@ -789,7 +743,7 @@ export function ServiceKeysPage() {
                           to={`/services/${k.service_id}`}
                           className="font-medium text-foreground hover:text-primary transition-colors text-xs hover:underline"
                         >
-                          {k.service_name || `Услуга #${k.service_id}`}
+                          {k.service_name || tr("common:service2", { arg0: k.service_id })}
                         </Link>
                       </TableCell>
                       <TableCell className="font-mono text-xs">
@@ -805,13 +759,9 @@ export function ServiceKeysPage() {
                       </TableCell>
                       <TableCell>
                         {k.is_used ? (
-                          <Badge variant="outline" className="text-[10px]">
-                            выдан
-                          </Badge>
+                          <Badge variant="outline" className="text-[10px]">{tr("catalog:issued2")}</Badge>
                         ) : (
-                          <Badge className="text-[10px] bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/20">
-                            свободен
-                          </Badge>
+                          <Badge className="text-[10px] bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/20">{tr("catalog:free")}</Badge>
                         )}
                       </TableCell>
                       <TableCell>
@@ -819,15 +769,14 @@ export function ServiceKeysPage() {
                           <Link
                             to={`/orders?id=${k.order_id}`}
                             className="font-mono text-xs text-primary hover:underline"
-                          >
-                            Заказ #{k.order_id}
+                          >{tr("common:order")}{k.order_id}
                           </Link>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {new Date(k.created_at).toLocaleString()}
+                        {formatLocal(new Date(k.created_at), "dateTime")}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -836,7 +785,7 @@ export function ServiceKeysPage() {
                               variant="ghost"
                               size="icon"
                               className="size-8"
-                              title={revealed[k.id] ? "Скрыть" : "Показать значение"}
+                              title={revealed[k.id] ? tr("common:hide") : tr("common:showValue")}
                               onClick={() => revealKey(k.id)}
                             >
                               {revealed[k.id] ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -847,7 +796,7 @@ export function ServiceKeysPage() {
                               variant="ghost"
                               size="icon"
                               className="size-8 text-destructive hover:bg-destructive/10"
-                              title="Удалить ключ"
+                              title={tr("catalog:deleteKey")}
                               onClick={() => removeKey.mutate(k.id)}
                             >
                               <Trash2 className="size-4" />

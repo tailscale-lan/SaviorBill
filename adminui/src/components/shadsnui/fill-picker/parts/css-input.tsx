@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -13,6 +14,7 @@ export interface CssInputProps
 
 export const CssInput = React.forwardRef<HTMLInputElement, CssInputProps>(
   function CssInput({ className, ...rest }, ref) {
+  const { t: tr } = useTranslation()
     const { formatted, setFromString } = useColorPickerContext();
     // Sync draft when canonical value changes externally (slider drags etc.)
     // via in-render adjustment — no useEffect needed.
@@ -39,7 +41,7 @@ export const CssInput = React.forwardRef<HTMLInputElement, CssInputProps>(
           ref={ref}
           value={draft}
           aria-invalid={error || undefined}
-          aria-label="Color value"
+          aria-label={tr("shadsnui:colorValue")}
           onChange={(e) => {
             setDraft(e.target.value);
             setError(false);

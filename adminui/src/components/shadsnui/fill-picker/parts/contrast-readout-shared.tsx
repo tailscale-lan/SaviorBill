@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 // Tooltip-agnostic internals of ContrastReadout, shared by the Radix shell
@@ -157,11 +158,12 @@ export function WcagBody({
   showValue: boolean;
   showBadges: boolean;
 }) {
+  const { t: tr } = useTranslation()
   return (
     <>
       {(showLabel || showValue) && (
         <div className="flex items-center gap-1.5">
-          {showLabel && <span className="text-muted-foreground">WCAG</span>}
+          {showLabel && <span className="text-muted-foreground">{tr("shadsnui:wcag")}</span>}
           {showValue && (
             <span className="font-mono font-medium">{wcag.toFixed(2)}:1</span>
           )}
@@ -169,8 +171,8 @@ export function WcagBody({
       )}
       {showBadges && (
         <div className="flex items-center gap-1">
-          <Badge ok={aa}>AA</Badge>
-          <Badge ok={aaa}>AAA</Badge>
+          <Badge ok={aa}>{tr("shadsnui:aa")}</Badge>
+          <Badge ok={aaa}>{tr("shadsnui:aaa")}</Badge>
         </div>
       )}
     </>
@@ -188,14 +190,15 @@ export function ApcaBody({
   showValue: boolean;
   showBadges: boolean;
 }) {
+  const { t: tr } = useTranslation()
   const level = apcaLevel(lc);
   return (
     <>
       {(showLabel || showValue) && (
         <div className="flex items-center gap-1.5">
-          {showLabel && <span className="text-muted-foreground">APCA</span>}
+          {showLabel && <span className="text-muted-foreground">{tr("shadsnui:apca")}</span>}
           {showValue && (
-            <span className="font-mono font-medium">Lc {lc.toFixed(1)}</span>
+            <span className="font-mono font-medium">{tr("shadsnui:lc")} {lc.toFixed(1)}</span>
           )}
         </div>
       )}

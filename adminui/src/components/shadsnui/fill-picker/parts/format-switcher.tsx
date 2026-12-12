@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -17,13 +18,14 @@ export const FormatSwitcher = React.forwardRef<
   HTMLButtonElement,
   FormatSwitcherProps
 >(function FormatSwitcher({ formats: formatsProp, className }, ref) {
+  const { t: tr } = useTranslation()
   const { format, setFormat, formats: ctxFormats } = useColorPickerContext();
   const formats = formatsProp ?? ctxFormats;
 
   return (
     <FieldSelect
       ref={ref}
-      aria-label="Color format"
+      aria-label={tr("shadsnui:colorFormat")}
       value={format}
       onValueChange={(v) => setFormat(v as ColorFormat)}
       className="w-full uppercase"

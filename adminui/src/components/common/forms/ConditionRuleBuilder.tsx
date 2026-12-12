@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useEffect, useRef } from "react"
 import { Plus, Trash2, Code2, SlidersHorizontal, Sparkles } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -28,32 +30,32 @@ interface ConditionRuleBuilderProps {
 // Популярные поля в контексте различных событий
 const SUGGESTED_FIELDS_BY_EVENT: Record<string, { path: string; label: string; example: string }[]> = {
   "payment.paid": [
-    { path: "payment.target", label: "Цель платежа (service / topup)", example: "service" },
-    { path: "payment.currency", label: "Валюта платежа", example: "RUB" },
-    { path: "payment.provider_slug", label: "Платёжная система", example: "yookassa" },
-    { path: "payment.amount", label: "Сумма платежа", example: "1000" },
+    { path: "payment.target", get label() { return translate("common:paymentTargetServiceTopup") }, example: "service" },
+    { path: "payment.currency", get label() { return translate("common:paymentCurrency") }, example: "RUB" },
+    { path: "payment.provider_slug", get label() { return translate("common:paymentSystem") }, example: "yookassa" },
+    { path: "payment.amount", get label() { return translate("common:paymentAmount") }, example: "1000" },
   ],
   "payment.refunded": [
-    { path: "payment.target", label: "Цель платежа", example: "service" },
-    { path: "payment.currency", label: "Валюта", example: "RUB" },
+    { path: "payment.target", get label() { return translate("common:paymentTarget") }, example: "service" },
+    { path: "payment.currency", get label() { return translate("common:currency") }, example: "RUB" },
   ],
   "order.created": [
-    { path: "order.service_id", label: "ID услуги", example: "1" },
-    { path: "order.currency", label: "Валюта заказа", example: "RUB" },
-    { path: "order.status", label: "Статус заказа", example: "pending" },
+    { path: "order.service_id", get label() { return translate("common:serviceID") }, example: "1" },
+    { path: "order.currency", get label() { return translate("common:orderCurrency") }, example: "RUB" },
+    { path: "order.status", get label() { return translate("common:orderStatus") }, example: "pending" },
   ],
   "service.delivered": [
-    { path: "service.id", label: "ID услуги", example: "1" },
-    { path: "delivery_type", label: "Тип доставки", example: "key" },
+    { path: "service.id", get label() { return translate("common:serviceID") }, example: "1" },
+    { path: "delivery_type", get label() { return translate("common:deliveryType") }, example: "key" },
   ],
   "service.keys.low": [
-    { path: "service_id", label: "ID услуги", example: "1" },
+    { path: "service_id", get label() { return translate("common:serviceID") }, example: "1" },
   ],
   "service.keys.empty": [
-    { path: "service_id", label: "ID услуги", example: "1" },
+    { path: "service_id", get label() { return translate("common:serviceID") }, example: "1" },
   ],
   "user.registered": [
-    { path: "user.is_verified", label: "Email подтверждён", example: "false" },
+    { path: "user.is_verified", get label() { return translate("common:emailConfirmed") }, example: "false" },
   ],
 }
 
@@ -63,6 +65,7 @@ export function ConditionRuleBuilder({
   onChange,
   readOnly = false,
 }: ConditionRuleBuilderProps) {
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<"visual" | "json">("visual")
   const [jsonText, setJsonText] = useState("")
   const [jsonError, setJsonError] = useState<string | null>(null)
@@ -172,7 +175,7 @@ export function ConditionRuleBuilder({
     try {
       const parsed = JSON.parse(text)
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        setJsonError("Условия должны быть объектом { \"путь.поля\": \"значение\" }")
+        setJsonError(tr("common:conditionsMustBeAnObjectFieldPathValue"))
         return
       }
       setJsonError(null)
@@ -190,14 +193,14 @@ export function ConditionRuleBuilder({
       setRules(nextRules)
       onChange(parsed, text)
     } catch (e) {
-      setJsonError(e instanceof Error ? e.message : "Некорректный JSON")
+      setJsonError(e instanceof Error ? e.message : tr("common:invalidJSON"))
     }
   }
 
   const currentSuggestions = (event && SUGGESTED_FIELDS_BY_EVENT[event]) || [
-    { path: "payment.target", label: "Цель платежа", example: "service" },
-    { path: "payment.currency", label: "Валюта", example: "RUB" },
-    { path: "order.service_id", label: "ID услуги", example: "1" },
+    { path: "payment.target", label: tr("common:paymentTarget"), example: "service" },
+    { path: "payment.currency", label: tr("common:currency"), example: "RUB" },
+    { path: "order.service_id", label: tr("common:serviceID"), example: "1" },
   ]
 
   return (
@@ -205,10 +208,8 @@ export function ConditionRuleBuilder({
       {/* Шапка */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <div>
-          <h4 className="text-sm font-semibold tracking-tight">Условия срабатывания (Контекст)</h4>
-          <p className="text-xs text-muted-foreground">
-            Триггер выполнится только если все указанные условия совпадут с данными события
-          </p>
+          <h4 className="text-sm font-semibold tracking-tight">{tr("common:triggerConditionsContext")}</h4>
+          <p className="text-xs text-muted-foreground">{tr("common:theTriggerRunsOnlyIfAllTheConditions")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -218,7 +219,7 @@ export function ConditionRuleBuilder({
                 render={
                   <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5 cursor-pointer">
                     <Sparkles className="size-3.5 text-amber-500" />
-                    <span>Добавить поле...</span>
+                    <span>{tr("common:addField")}</span>
                   </Button>
                 }
               />
@@ -248,7 +249,7 @@ export function ConditionRuleBuilder({
               }`}
             >
               <SlidersHorizontal className="size-3" />
-              <span>Правила</span>
+              <span>{tr("common:rules")}</span>
             </button>
             <button
               type="button"
@@ -260,7 +261,7 @@ export function ConditionRuleBuilder({
               }`}
             >
               <Code2 className="size-3" />
-              <span>JSON</span>
+              <span>{tr("common:json")}</span>
             </button>
           </div>
         </div>
@@ -271,9 +272,7 @@ export function ConditionRuleBuilder({
         <div className="space-y-2.5">
           {rules.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border/80 py-6 text-center">
-              <p className="text-xs text-muted-foreground mb-1">
-                Условия не заданы — триггер будет срабатывать на все события этого типа.
-              </p>
+              <p className="text-xs text-muted-foreground mb-1">{tr("common:noConditionsSetTheTriggerFiresOnAll")}</p>
               {!readOnly && (
                 <Button
                   type="button"
@@ -283,7 +282,7 @@ export function ConditionRuleBuilder({
                   className="h-7 text-xs gap-1.5 mt-2 cursor-pointer"
                 >
                   <Plus className="size-3.5" />
-                  <span>Добавить условие фильтрации</span>
+                  <span>{tr("common:addFilterCondition")}</span>
                 </Button>
               )}
             </div>
@@ -295,14 +294,12 @@ export function ConditionRuleBuilder({
                   className="group flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-border/60 bg-muted/20 p-2 transition-colors hover:border-border"
                 >
                   <div className="w-full sm:w-5/12">
-                    <Label className="text-[10px] text-muted-foreground block mb-0.5 sm:hidden">
-                      Точечный путь к полю
-                    </Label>
+                    <Label className="text-[10px] text-muted-foreground block mb-0.5 sm:hidden">{tr("common:dotPathToTheField")}</Label>
                     <Input
                       value={rule.path}
                       disabled={readOnly}
                       onChange={(e) => handleRuleChange(rule.id, "path", e.target.value)}
-                      placeholder="payment.currency"
+                      placeholder={tr("common:paymentCurrency2")}
                       className="h-8 font-mono text-xs"
                     />
                   </div>
@@ -320,18 +317,14 @@ export function ConditionRuleBuilder({
                           variant={rule.value === "true" ? "default" : "outline"}
                           className="h-8 text-xs px-3"
                           onClick={() => handleRuleChange(rule.id, "value", "true")}
-                        >
-                          true (Да)
-                        </Button>
+                        >{tr("common:trueYes")}</Button>
                         <Button
                           type="button"
                           size="sm"
                           variant={rule.value === "false" ? "default" : "outline"}
                           className="h-8 text-xs px-3"
                           onClick={() => handleRuleChange(rule.id, "value", "false")}
-                        >
-                          false (Нет)
-                        </Button>
+                        >{tr("common:falseNo")}</Button>
                       </div>
                     ) : (
                       <Input
@@ -339,7 +332,7 @@ export function ConditionRuleBuilder({
                         value={rule.value}
                         disabled={readOnly}
                         onChange={(e) => handleRuleChange(rule.id, "value", e.target.value)}
-                        placeholder="значение"
+                        placeholder={tr("common:value")}
                         className="h-8 text-xs font-mono"
                       />
                     )}
@@ -351,7 +344,7 @@ export function ConditionRuleBuilder({
                         size="icon"
                         onClick={() => handleRemoveRule(rule.id)}
                         className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
-                        title="Удалить правило"
+                        title={tr("common:deleteRule")}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -369,7 +362,7 @@ export function ConditionRuleBuilder({
                   className="h-7 text-xs gap-1.5 mt-1 cursor-pointer"
                 >
                   <Plus className="size-3.5" />
-                  <span>Добавить условие</span>
+                  <span>{tr("common:addCondition")}</span>
                 </Button>
               )}
             </div>
@@ -386,13 +379,12 @@ export function ConditionRuleBuilder({
             onChange={(e) => handleJsonChange(e.target.value)}
             rows={6}
             className="font-mono text-xs bg-muted/20 resize-y"
-            placeholder='{"payment.target": "service"}'
+            placeholder={tr("common:paymentTargetService")}
           />
           {jsonError ? (
             <p className="text-xs text-destructive font-medium">{jsonError}</p>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
-              Формат: JSON-объект совпадений вида <code>{"{\"path.to.field\": \"expected_value\"}"}</code>.
+            <p className="text-[11px] text-muted-foreground">{tr("common:formatAJSONObjectOfMatchesLike")} <code>{"{\"path.to.field\": \"expected_value\"}"}</code>.
             </p>
           )}
         </div>

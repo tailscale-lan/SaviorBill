@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { ShieldOff, Ticket } from "lucide-react"
 
@@ -22,6 +24,7 @@ interface Page<T> {
 /** Активированные пользователем промокоды — видно только в чужом (админском)
  * просмотре профиля, требует `users.read`. */
 export function ProfilePromocodesSection({ userId }: { userId?: number }) {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const allowed = can("users.read")
 
@@ -42,8 +45,8 @@ export function ProfilePromocodesSection({ userId }: { userId?: number }) {
         <EmptyMedia>
           <ShieldOff className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Недостаточно прав</EmptyTitle>
-        <EmptyDescription>Нужно право users.read.</EmptyDescription>
+        <EmptyTitle>{tr("profile:insufficientPermissions")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:requiresTheUsersReadPermission")}</EmptyDescription>
       </Empty>
     )
   }
@@ -63,15 +66,15 @@ export function ProfilePromocodesSection({ userId }: { userId?: number }) {
         <EmptyMedia>
           <Ticket className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Промокоды не активировались</EmptyTitle>
-        <EmptyDescription>Здесь появится история активаций.</EmptyDescription>
+        <EmptyTitle>{tr("profile:noPromoCodesActivated")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:activationHistoryWillAppearHere")}</EmptyDescription>
       </Empty>
     )
   }
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">Всего активаций: {data.total}</p>
+      <p className="text-xs text-muted-foreground">{tr("profile:totalActivations")} {data.total}</p>
       {data.items.map((p) => (
         <div
           key={p.id}
@@ -80,11 +83,11 @@ export function ProfilePromocodesSection({ userId }: { userId?: number }) {
           <div>
             <p className="font-mono font-medium">{p.code}</p>
             {p.order_id && (
-              <p className="text-xs text-muted-foreground">Заказ #{p.order_id}</p>
+              <p className="text-xs text-muted-foreground">{tr("common:order")}{p.order_id}</p>
             )}
           </div>
           <span className="text-xs text-muted-foreground">
-            {new Date(p.created_at).toLocaleString("ru-RU")}
+            {formatLocal(new Date(p.created_at), "dateTime")}
           </span>
         </div>
       ))}

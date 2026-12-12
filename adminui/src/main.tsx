@@ -1,3 +1,5 @@
+import { initI18n } from "./i18n"
+import { LanguageProvider } from "./i18n/Provider"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -7,23 +9,27 @@ import App from "./App.tsx"
 import { AuthProvider } from "@/hooks/use-auth"
 import { setupSaviorUI } from "@/lib/savior-ui-kit"
 
-setupSaviorUI()
+void initI18n().then(() => {
+  setupSaviorUI()
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: 1,
+        refetchOnWindowFocus: false,
+      },
     },
-  },
-})
+  })
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </QueryClientProvider>
-  </StrictMode>
-)
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </LanguageProvider>
+      </QueryClientProvider>
+    </StrictMode>
+  )
+})

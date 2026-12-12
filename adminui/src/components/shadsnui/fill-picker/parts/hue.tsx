@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -14,6 +15,7 @@ export const Hue = React.forwardRef<HTMLDivElement, HueProps>(function Hue(
   { orientation = "horizontal", className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const { color, format, setColor } = useColorPickerContext();
 
   // Slider tracks the active format's hue scale so the position matches the
@@ -100,7 +102,7 @@ export const Hue = React.forwardRef<HTMLDivElement, HueProps>(function Hue(
       ref={trackRef}
       data-slot="color-picker-hue"
       role="slider"
-      aria-label="Hue"
+      aria-label={tr("shadsnui:hue")}
       aria-valuemin={0}
       aria-valuemax={360}
       aria-valuenow={Math.round(displayedHue)}

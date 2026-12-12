@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -12,6 +13,7 @@ export interface LightnessProps
 
 export const Lightness = React.forwardRef<HTMLDivElement, LightnessProps>(
   function Lightness({ orientation = "horizontal", className, ...rest }, ref) {
+  const { t: tr } = useTranslation()
     const { color, setComponent } = useColorPickerContext();
     const trackRef = React.useRef<HTMLDivElement | null>(null);
     React.useImperativeHandle(ref, () => trackRef.current as HTMLDivElement);
@@ -91,7 +93,7 @@ export const Lightness = React.forwardRef<HTMLDivElement, LightnessProps>(
         ref={trackRef}
         data-slot="color-picker-lightness"
         role="slider"
-        aria-label="Lightness"
+        aria-label={tr("shadsnui:lightness")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(color.l * 100)}

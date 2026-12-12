@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Check, Coins, Copy, Gift, Send, Share2, Sparkles, UserRound, UsersRound } from "lucide-react"
@@ -33,7 +35,7 @@ interface AccountBrief {
 
 function fmtDate(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString("ru-RU", {
+    return formatLocal(new Date(iso), "date", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -50,6 +52,7 @@ export function ProfileReferralsSection({
   mode: "own" | "view" | "create"
   userId?: number
 }) {
+  const { t: tr } = useTranslation()
   const [codeCopied, setCodeCopied] = useState(false)
   const { symbol } = useInstanceCurrency()
 
@@ -77,13 +80,13 @@ export function ProfileReferralsSection({
     if (!refCode) return
     void navigator.clipboard.writeText(refCode)
     setCodeCopied(true)
-    toastSuccess("Реферальный код скопирован")
+    toastSuccess(tr("profile:referralCodeCopied"))
     setTimeout(() => setCodeCopied(false), 2000)
   }
 
   function handleShareTg() {
     if (!refCode) return
-    const text = `Используй мой реферальный код при регистрации: ${refCode}`
+    const text = tr("profile:useMyReferralCodeWhenYouSignUp", { arg0: refCode })
     window.open(
       `https://t.me/share/url?url=${encodeURIComponent(window.location.origin)}&text=${encodeURIComponent(text)}`,
       "_blank",
@@ -92,7 +95,7 @@ export function ProfileReferralsSection({
 
   function handleShareVk() {
     if (!refCode) return
-    const text = `Реферальный код для регистрации: ${refCode}`
+    const text = tr("profile:referralCodeForSignUp", { arg0: refCode })
     window.open(
       `https://vk.com/share.php?comment=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.origin)}`,
       "_blank",
@@ -102,8 +105,8 @@ export function ProfileReferralsSection({
   function handleShareNative() {
     if (!refCode || typeof navigator.share !== "function") return
     void navigator.share({
-      title: "Реферальный код",
-      text: `Мой реферальный код: ${refCode}`,
+      title: tr("profile:referralCode"),
+      text: tr("profile:myReferralCode", { arg0: refCode }),
     })
   }
 
@@ -117,10 +120,8 @@ export function ProfileReferralsSection({
               <Gift className="size-5" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold tracking-tight">Приведи друга</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Приглашайте друзей и получайте бонусы на баланс за их регистрацию и покупки.
-              </p>
+              <h3 className="text-base font-bold tracking-tight">{tr("profile:referAFriend")}</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">{tr("profile:inviteFriendsAndGetBalanceBonusesForTheir")}</p>
             </div>
           </div>
 
@@ -128,20 +129,18 @@ export function ProfileReferralsSection({
           <div className="grid gap-2 rounded-xl bg-muted/30 p-3 sm:grid-cols-2">
             <div className="flex items-center gap-2 text-xs text-foreground/90">
               <Sparkles className="size-3.5 shrink-0 text-primary" />
-              <span>Бонус другу при регистрации по вашему коду</span>
+              <span>{tr("profile:bonusForAFriendWhoSignsUpWith")}</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-foreground/90">
               <Coins className="size-3.5 shrink-0 text-emerald-500" />
-              <span>Отчисления на бонусный баланс с покупок реферала</span>
+              <span>{tr("profile:bonusBalanceCommissionFromTheReferralSPurchases")}</span>
             </div>
           </div>
 
           {/* Блок «Ваш код» + «Поделиться» */}
           <div className="space-y-3 pt-1">
             <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Ваш код
-              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{tr("profile:yourCode")}</span>
               <div className="flex max-w-sm items-center justify-between rounded-xl border border-border/80 bg-background px-3 py-2 shadow-xs transition focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20">
                 <span className="font-mono text-base font-bold tracking-widest text-foreground select-all">
                   {refCode || "—"}
@@ -153,7 +152,7 @@ export function ProfileReferralsSection({
                   className="size-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={handleCopyCode}
                   disabled={!refCode}
-                  title="Скопировать код"
+                  title={tr("common:copyCode")}
                 >
                   {codeCopied ? (
                     <Check className="size-4 text-emerald-500" />
@@ -167,11 +166,11 @@ export function ProfileReferralsSection({
             {/* Иконки быстрого расшаривания */}
             {refCode && (
               <div className="flex items-center gap-2 pt-0.5">
-                <span className="text-xs text-muted-foreground">Поделиться:</span>
+                <span className="text-xs text-muted-foreground">{tr("profile:share")}</span>
                 <button
                   type="button"
                   onClick={handleShareTg}
-                  title="Поделиться в Telegram"
+                  title={tr("profile:shareOnTelegram")}
                   className="flex size-7 items-center justify-center rounded-full bg-[#229ED9]/15 text-[#229ED9] transition hover:bg-[#229ED9]/30 active:scale-95"
                 >
                   <Send className="size-3.5" />
@@ -179,16 +178,14 @@ export function ProfileReferralsSection({
                 <button
                   type="button"
                   onClick={handleShareVk}
-                  title="Поделиться во ВКонтакте"
+                  title={tr("profile:shareOnVK")}
                   className="flex size-7 items-center justify-center rounded-full bg-[#0077FF]/15 text-[#0077FF] text-[10px] font-black transition hover:bg-[#0077FF]/30 active:scale-95"
-                >
-                  VK
-                </button>
+                >{tr("profile:vk2")}</button>
                 {typeof navigator.share === "function" && (
                   <button
                     type="button"
                     onClick={handleShareNative}
-                    title="Другие приложения"
+                    title={tr("profile:otherApps")}
                     className="flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground transition hover:text-foreground active:scale-95"
                   >
                     <Share2 className="size-3.5" />
@@ -202,26 +199,20 @@ export function ProfileReferralsSection({
 
       {/* 2. Компактная статистика (занимает минимум места) */}
       <div className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Ваша статистика
-        </h4>
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{tr("profile:yourStatistics")}</h4>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col justify-between rounded-xl border bg-card/60 p-3 sm:p-3.5">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Приглашено
-            </span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{tr("profile:invited")}</span>
             <div className="mt-1 flex items-baseline gap-1.5 font-mono">
               <span className="text-xl font-bold tracking-tight text-foreground">
                 {referrals?.length ?? account?.referral_count ?? 0}
               </span>
-              <span className="text-xs font-normal text-muted-foreground">человек</span>
+              <span className="text-xs font-normal text-muted-foreground">{tr("profile:people")}</span>
             </div>
           </div>
 
           <div className="flex flex-col justify-between rounded-xl border bg-card/60 p-3 sm:p-3.5">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Бонусный баланс
-            </span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{tr("profile:bonusBalance")}</span>
             <div className="mt-1 flex items-baseline gap-1.5 font-mono">
               <span className="text-xl font-bold tracking-tight text-emerald-500 dark:text-emerald-400">
                 {account?.bonus_balance ?? "0.00"}
@@ -234,25 +225,18 @@ export function ProfileReferralsSection({
 
       {/* 3. Список приглашённых пользователей с комфортными отступами */}
       <div className="space-y-2.5">
-        <h4 className="text-sm font-semibold tracking-tight">
-          Приглашённые пользователи ({referrals?.length ?? 0})
+        <h4 className="text-sm font-semibold tracking-tight">{tr("profile:invitedUsers")}{referrals?.length ?? 0})
         </h4>
 
         {isLoading ? (
-          <div className="py-8 text-center text-xs text-muted-foreground">
-            Загрузка списка приглашённых…
-          </div>
+          <div className="py-8 text-center text-xs text-muted-foreground">{tr("profile:loadingInvitedUsers")}</div>
         ) : !referrals?.length ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed bg-muted/10 px-8 py-10 text-center sm:px-14">
             <div className="flex size-11 items-center justify-center rounded-full bg-muted/50 text-muted-foreground mb-3">
               <UsersRound className="size-6 opacity-75" />
             </div>
-            <p className="text-sm font-semibold text-foreground">
-              Приглашённых пользователей пока нет
-            </p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground leading-relaxed">
-              Пользователи, зарегистрировавшиеся по вашему реферальному коду, отобразятся здесь.
-            </p>
+            <p className="text-sm font-semibold text-foreground">{tr("profile:noInvitedUsersYet")}</p>
+            <p className="mt-1 max-w-sm text-xs text-muted-foreground leading-relaxed">{tr("profile:usersWhoSignedUpWithYourReferralCode")}</p>
           </div>
         ) : (
           <div className="rounded-xl border bg-card overflow-hidden">
@@ -260,8 +244,8 @@ export function ProfileReferralsSection({
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-12"></TableHead>
-                  <TableHead>Пользователь</TableHead>
-                  <TableHead className="w-36 text-right">Дата регистрации</TableHead>
+                  <TableHead>{tr("common:user")}</TableHead>
+                  <TableHead className="w-36 text-right">{tr("profile:registrationDate")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -278,7 +262,7 @@ export function ProfileReferralsSection({
                     <TableCell className="py-2.5">
                       <div className="flex flex-col">
                         <span className="font-medium text-foreground">{r.login}</span>
-                        <span className="text-[11px] text-muted-foreground">ID: {r.id}</span>
+                        <span className="text-[11px] text-muted-foreground">{tr("profile:id")} {r.id}</span>
                       </div>
                     </TableCell>
                     <TableCell className="py-2.5 text-right font-mono text-xs text-muted-foreground">

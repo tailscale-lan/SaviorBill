@@ -1,0 +1,18 @@
+{
+  "backendUnavailable": "后端不可用",
+  "checkingConnection": "正在检查连接…",
+  "couldNotReachTheSaviorBillAPIServerMaintenance": "无法连接 SaviorBill API 服务器。可能正在维护、系统升级或容器实例重启中。",
+  "error404": "错误 404",
+  "http503ConnectionToTheServerLost": "HTTP 503 · 与服务器的连接已断开",
+  "pageNotFound": "页面不存在",
+  "reconnect": "重新连接",
+  "reloadPage": "刷新页面",
+  "serviceTemporarilyUnavailable": "服务暂时不可用",
+  "technicalDetails": "技术详情",
+  "theRequestedSaviorBillAdminPageWasMovedDeleted": "您访问的 SaviorBill 后台页面已移动、删除或从未存在。",
+  "AUTH_INVALID_CREDENTIALS": "用户名或密码错误",
+  "AUTH_REQUIRED": "需要登录",
+  "AUTH_TOTP_REQUIRED": "请输入两步验证码",
+  "AUTH_TOTP_INVALID": "两步验证码错误",
+  "AUTH_TOTP_SETUP_REQUIRED": "请先设置双重身份验证"
+}

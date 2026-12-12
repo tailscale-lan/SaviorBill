@@ -1,3 +1,6 @@
+import { translate } from "@/i18n"
+import { scriptAction } from "@/lib/script-labels"
+import { useTranslation } from "react-i18next"
 import { useRef, useState, type DragEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
@@ -58,23 +61,16 @@ const ACTIONS_BY_KIND: Record<Kind, { value: string; mandatory?: boolean }[]> = 
 }
 
 const KIND_TITLES: Record<Kind, string> = {
-  service: "Услуга (доставка товара)",
-  payment: "Платёж (провайдер оплаты)",
-  auth: "OAuth (вход через провайдера)",
-  email: "Почта (транспорт отправки email)",
-  trigger: "Триггер (действие по событию)",
-  generic: "Прочее",
+  get service() { return translate("lua:serviceProductDelivery") },
+  get payment() { return translate("lua:paymentPaymentProvider") },
+  get auth() { return translate("lua:oauthSignInWithAProvider") },
+  get email() { return translate("lua:mailEmailTransport") },
+  get trigger() { return translate("lua:triggerActionOnEvent") },
+  get generic() { return translate("lua:other") },
 }
 
 /** Пустой шаблон — один и тот же для всех видов: скрипт сам ветвится по
  * `ctx.action` внутри `handle`, поэтому нет нужды в разных заготовках. */
-const BLANK_TEMPLATE = `return {
-  handle = function(ctx)
-    -- ctx.action, ctx.user, ctx.service/payment/provider/trigger — см. документацию контекста
-    return { public = {} }
-  end,
-}
-`
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,63}$/
 
@@ -93,6 +89,7 @@ export function CreateLuaScriptDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -149,9 +146,9 @@ export function CreateLuaScriptDialog({
       if (Array.isArray(parsed.actions) && parsed.actions.length > 0) {
         setActions(parsed.actions.map(String))
       }
-      toastSuccess(`Манифест ${file.name} загружен`)
+      toastSuccess(tr("lua:manifestLoaded", { arg0: file.name }))
     } catch {
-      toastError("Файл манифеста должен содержать валидный JSON")
+      toastError(tr("lua:theManifestFileMustContainValidJSON"))
     }
   }
 
@@ -180,7 +177,7 @@ export function CreateLuaScriptDialog({
       if (await loadFile(f)) accepted += 1
     }
     if (files.length > 0 && accepted === 0) {
-      toastError("Не найдено подходящих файлов (.lua или .json)")
+      toastError(tr("lua:noSuitableFilesFoundLuaOrJson"))
     }
   }
 
@@ -197,18 +194,18 @@ export function CreateLuaScriptDialog({
       try {
         const parsed = JSON.parse(settingsText || "{}")
         if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("Настройки скрипта должны быть JSON-объектом")
+          throw new Error(tr("lua:scriptSettingsMustBeAJSONObject"))
         }
         settings = parsed as Record<string, unknown>
       } catch {
-        throw new Error("Настройки скрипта должны быть валидным JSON")
+        throw new Error(tr("lua:scriptSettingsMustBeValidJSON"))
       }
 
       if (manifestText) {
         try {
           settings.manifest = JSON.parse(manifestText)
         } catch {
-          throw new Error("Манифест содержит невалидный JSON")
+          throw new Error(tr("lua:theManifestContainsInvalidJSON"))
         }
       }
 
@@ -218,19 +215,19 @@ export function CreateLuaScriptDialog({
           name: name.trim() || undefined,
           kind,
           actions,
-          code: code ?? BLANK_TEMPLATE,
+          code: code ?? tr("lua:returnHandleFunctionCtxCtxActionCtxUser"),
           settings,
         })
       ).data
     },
     onSuccess: (created) => {
-      toastSuccess("Скрипт создан")
+      toastSuccess(tr("lua:scriptCreated"))
       void qc.invalidateQueries({ queryKey: ["admin-lua-scripts"] })
       resetAndClose()
       navigate(`/lua/${created.id}`)
     },
     onError: (err: unknown) => {
-      toastError("Не удалось создать скрипт", getErrorDetail(err))
+      toastError(tr("lua:failedToCreateTheScript"), getErrorDetail(err))
     },
   })
 
@@ -240,31 +237,31 @@ export function CreateLuaScriptDialog({
     <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(v) : resetAndClose())}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Новый Lua-скрипт</DialogTitle>
+          <DialogTitle>{tr("lua:newLuaScript")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <Field>
-            <FieldLabel htmlFor="new-slug">Slug (уникальный идентификатор)</FieldLabel>
+            <FieldLabel htmlFor="new-slug">{tr("lua:slugUniqueIdentifier")}</FieldLabel>
             <Input
               id="new-slug"
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
-              placeholder="my-service-integration"
+              placeholder={tr("lua:myServiceIntegration")}
               className="font-mono text-sm"
             />
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="new-name">Название (опционально)</FieldLabel>
+            <FieldLabel htmlFor="new-name">{tr("common:nameOptional")}</FieldLabel>
             <Input id="new-name" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
 
           <Field>
-            <FieldLabel>Вид скрипта</FieldLabel>
+            <FieldLabel>{tr("lua:scriptKind")}</FieldLabel>
             <Select value={kind} onValueChange={(v) => v && changeKind(v as Kind)}>
               <SelectTrigger className="w-full">
-                <SelectValue />
+                <SelectValue>{KIND_TITLES[kind]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {(Object.keys(KIND_TITLES) as Kind[]).map((k) => (
@@ -278,7 +275,7 @@ export function CreateLuaScriptDialog({
 
           {ACTIONS_BY_KIND[kind].length > 0 && (
             <Field>
-              <FieldLabel>Поддерживаемые действия</FieldLabel>
+              <FieldLabel>{tr("lua:supportedActions")}</FieldLabel>
               <div className="flex flex-wrap gap-3">
                 {ACTIONS_BY_KIND[kind].map((a) => (
                   <label
@@ -293,8 +290,8 @@ export function CreateLuaScriptDialog({
                       disabled={a.mandatory}
                       onCheckedChange={() => toggleAction(a.value, a.mandatory)}
                     />
-                    {a.value}
-                    {a.mandatory && " (обязательно)"}
+                    {scriptAction(a.value, kind)}
+                    {a.mandatory && tr("lua:required")}
                   </label>
                 ))}
               </div>
@@ -303,8 +300,8 @@ export function CreateLuaScriptDialog({
 
           <Field>
             <div className="flex items-center justify-between">
-              <FieldLabel>Файлы скрипта</FieldLabel>
-              <span className="text-[11px] text-muted-foreground">.lua и/или manifest.json</span>
+              <FieldLabel>{tr("lua:scriptFiles")}</FieldLabel>
+              <span className="text-[11px] text-muted-foreground">{tr("lua:luaAndOrManifestJson")}</span>
             </div>
             <div
               className={cn(
@@ -327,8 +324,7 @@ export function CreateLuaScriptDialog({
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-foreground truncate">{fileName}</p>
                           <p className="text-[10px] text-muted-foreground">
-                            {(code ?? "").length} символов — содержимое первой версии
-                          </p>
+                            {(code ?? "").length} {tr("lua:charactersContentOfTheFirstVersion")}</p>
                         </div>
                       </div>
                       <Button
@@ -337,7 +333,7 @@ export function CreateLuaScriptDialog({
                         variant="ghost"
                         className="size-7 shrink-0"
                         onClick={() => { setCode(null); setFileName(null) }}
-                        title="Убрать .lua-файл"
+                        title={tr("lua:removeTheLuaFile")}
                       >
                         <X className="size-3.5" />
                       </Button>
@@ -350,7 +346,7 @@ export function CreateLuaScriptDialog({
                         <FileCode2 className="size-4 text-emerald-500 shrink-0" />
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-foreground truncate">{manifestFileName}</p>
-                          <p className="text-[10px] text-emerald-500 font-medium">Манифест валиден (JSON OK)</p>
+                          <p className="text-[10px] text-emerald-500 font-medium">{tr("lua:theManifestIsValidJSONOK")}</p>
                         </div>
                       </div>
                       <Button
@@ -362,7 +358,7 @@ export function CreateLuaScriptDialog({
                           setManifestText(null)
                           setManifestFileName(null)
                         }}
-                        title="Удалить манифест"
+                        title={tr("lua:deleteManifest")}
                       >
                         <X className="size-3.5" />
                       </Button>
@@ -372,8 +368,8 @@ export function CreateLuaScriptDialog({
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[11px] text-muted-foreground">
                       {!fileName || !manifestFileName
-                        ? "Перетащите или добавьте ещё файл"
-                        : "Оба файла прикреплены"}
+                        ? tr("lua:dragOrAddAnotherFile")
+                        : tr("lua:bothFilesAttached")}
                     </span>
                     <Button
                       type="button"
@@ -381,23 +377,17 @@ export function CreateLuaScriptDialog({
                       variant="outline"
                       onClick={() => fileInputRef.current?.click()}
                     >
-                      {!fileName || !manifestFileName ? "Добавить файл" : "Заменить файлы"}
+                      {!fileName || !manifestFileName ? tr("lua:addFile") : tr("lua:replaceFiles")}
                     </Button>
                   </div>
                 </div>
               ) : (
                 <>
                   <UploadCloud className="size-6 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    Перетащите <span className="font-mono text-xs text-foreground">.lua</span> и/или{" "}
-                    <span className="font-mono text-xs text-foreground">manifest.json</span> сюда
-                  </p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                    Выбрать файлы
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    …или оставьте пустым — откроется чистый шаблон в редакторе
-                  </p>
+                  <p className="text-sm text-muted-foreground">{tr("lua:drag")} <span className="font-mono text-xs text-foreground">{tr("lua:lua")}</span> {tr("lua:andOr")}{" "}
+                    <span className="font-mono text-xs text-foreground">{tr("common:manifestJson")}</span> {tr("lua:here")}</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>{tr("lua:selectFiles")}</Button>
+                  <p className="text-xs text-muted-foreground">{tr("common:orLeaveEmptyToOpenABlankTemplate")}</p>
                 </>
               )}
               <input
@@ -416,7 +406,7 @@ export function CreateLuaScriptDialog({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="new-settings">Настройки скрипта (`ctx.lua.settings`)</FieldLabel>
+            <FieldLabel htmlFor="new-settings">{tr("lua:scriptSettingsCtxLuaSettings")}</FieldLabel>
             <Textarea
               id="new-settings"
               value={settingsText}
@@ -425,22 +415,17 @@ export function CreateLuaScriptDialog({
               className="font-mono text-xs"
               placeholder="{}"
             />
-            <p className="text-xs text-muted-foreground">
-              Общая конфигурация скрипта. Секреты храните в защищенных настройках
-              провайдера, а не в этом JSON.
-            </p>
+            <p className="text-xs text-muted-foreground">{tr("lua:generalScriptConfigurationKeepSecretsInTheProvider")}</p>
           </Field>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={resetAndClose}>
-            Отмена
-          </Button>
+          <Button variant="outline" onClick={resetAndClose}>{tr("common:cancel")}</Button>
           <Button
             disabled={!slugValid || create.isPending}
             onClick={() => create.mutate()}
           >
-            {create.isPending ? "Создание…" : "Создать"}
+            {create.isPending ? tr("common:creating") : tr("common:create")}
           </Button>
         </DialogFooter>
       </DialogContent>

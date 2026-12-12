@@ -1,0 +1,11 @@
+{
+  "actor": "操作人",
+  "administratorActionsWillAppearHere": "管理员的操作会显示在这里。",
+  "auditRecord": "审计记录 #",
+  "empty": "空",
+  "noRecords": "没有记录",
+  "result": "结果",
+  "searchByActionTarget": "按操作或对象搜索…",
+  "target": "对象",
+  "technicalDetailsMeta": "技术详情（meta）"
+}

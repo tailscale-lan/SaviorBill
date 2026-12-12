@@ -1,30 +1,32 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useRef, useMemo, useEffect, type KeyboardEvent } from "react"
 import { Check, Plus, X } from "lucide-react"
 import { Badge } from "@/components/shadsnui/badge"
 
 export const KNOWN_CURRENCIES: Array<{ code: string; name: string }> = [
-  { code: "RUB", name: "Российский рубль" },
-  { code: "USD", name: "Доллар США" },
-  { code: "EUR", name: "Евро" },
+  { code: "RUB", get name() { return translate("common:russianRuble") } },
+  { code: "USD", get name() { return translate("common:usDollar") } },
+  { code: "EUR", get name() { return translate("common:euro") } },
   { code: "USDT", name: "Tether USD" },
   { code: "TON", name: "Toncoin" },
   { code: "BTC", name: "Bitcoin" },
   { code: "ETH", name: "Ethereum" },
-  { code: "CNY", name: "Китайский юань" },
-  { code: "KZT", name: "Казахстанский тенге" },
-  { code: "BYN", name: "Белорусский рубль" },
-  { code: "GBP", name: "Британский фунт" },
-  { code: "TRY", name: "Турецкая лира" },
-  { code: "AED", name: "Дирхам ОАЭ" },
-  { code: "GEL", name: "Грузинский лари" },
-  { code: "AMD", name: "Армянский драм" },
-  { code: "UZS", name: "Узбекский сум" },
-  { code: "UAH", name: "Украинская гривна" },
-  { code: "JPY", name: "Японская иена" },
-  { code: "CHF", name: "Швейцарский франк" },
-  { code: "PLN", name: "Польский злотый" },
-  { code: "INR", name: "Индийская рупия" },
-  { code: "BRL", name: "Бразильский реал" },
+  { code: "CNY", get name() { return translate("common:chineseYuan") } },
+  { code: "KZT", get name() { return translate("common:kazakhstaniTenge") } },
+  { code: "BYN", get name() { return translate("common:belarusianRuble") } },
+  { code: "GBP", get name() { return translate("common:britishPound") } },
+  { code: "TRY", get name() { return translate("common:turkishLira") } },
+  { code: "AED", get name() { return translate("common:uaeDirham") } },
+  { code: "GEL", get name() { return translate("common:georgianLari") } },
+  { code: "AMD", get name() { return translate("common:armenianDram") } },
+  { code: "UZS", get name() { return translate("common:uzbekistaniSom") } },
+  { code: "UAH", get name() { return translate("common:ukrainianHryvnia") } },
+  { code: "JPY", get name() { return translate("common:japaneseYen") } },
+  { code: "CHF", get name() { return translate("common:swissFranc") } },
+  { code: "PLN", get name() { return translate("common:polishZloty") } },
+  { code: "INR", get name() { return translate("common:indianRupee") } },
+  { code: "BRL", get name() { return translate("common:brazilianReal") } },
 ]
 
 export interface CurrencyTagSelectProps {
@@ -38,10 +40,11 @@ export interface CurrencyTagSelectProps {
 export function CurrencyTagSelect({
   value,
   onChange,
-  placeholder = "Выберите или введите валюту...",
+  placeholder = translate("common:selectOrEnterACurrency"),
   disabled = false,
   className = "",
 }: CurrencyTagSelectProps) {
+  const { t: tr } = useTranslation()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const containerRef = useRef<HTMLDivElement>(null)
@@ -172,8 +175,7 @@ export function CurrencyTagSelect({
                 className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left font-medium text-primary hover:bg-accent hover:text-accent-foreground cursor-pointer"
               >
                 <Plus className="size-3.5 shrink-0" />
-                <span>
-                  Добавить &laquo;<strong>{query.trim().toUpperCase()}</strong>&raquo;
+                <span>{tr("common:add")}<strong>{query.trim().toUpperCase()}</strong>&raquo;
                 </span>
               </button>
             )}
@@ -200,9 +202,7 @@ export function CurrencyTagSelect({
             })}
 
             {filteredItems.length === 0 && !canAddCustom && (
-              <p className="px-2 py-3 text-center text-[11px] text-muted-foreground">
-                Ничего не найдено
-              </p>
+              <p className="px-2 py-3 text-center text-[11px] text-muted-foreground">{tr("common:nothingFound")}</p>
             )}
           </div>
         </div>

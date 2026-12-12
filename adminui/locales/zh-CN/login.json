@@ -1,0 +1,23 @@
+{
+  "accessDeniedYourRoleCannotEnterTheAdmin": "拒绝访问：您的角色没有登录后台的权限",
+  "accessOnlyForStaffWithARoleIn": "仅限系统中有角色的员工访问。",
+  "announcement": "公告",
+  "checking": "验证中…",
+  "confirm": "确认",
+  "continueWith": "使用 %{arg0} 继续",
+  "eGA1b2c3d4e5": "例如 a1b2c3d4e5",
+  "enterACodeFromTheApp": "输入应用中的验证码",
+  "enterOneOfTheRecoveryCodes": "请输入一个恢复码。",
+  "enterThe6DigitCodeFromTheAuthenticator": "请输入验证器应用中的 6 位验证码。",
+  "failedToStartOAuthSignIn": "OAuth 登录启动失败",
+  "loginOrEmail": "用户名或邮箱",
+  "orViaOAuth": "或使用 OAuth 登录",
+  "panelSignIn": "登录后台",
+  "recoveryCode": "恢复码",
+  "redirecting": "正在跳转…",
+  "signIn": "登录",
+  "signingIn": "登录中…",
+  "twoFactorAuthentication": "两步验证",
+  "useARecoveryCode": "使用恢复码",
+  "wrongLoginOrPassword": "用户名或密码错误"
+}

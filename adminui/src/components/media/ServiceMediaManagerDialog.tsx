@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useRef, useEffect, type DragEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
@@ -82,10 +84,10 @@ interface ServiceMediaManagerDialogProps {
 }
 
 const PRESET_PLACEMENTS: { value: string; label: string }[] = [
-  { value: "card", label: "Карточка" },
-  { value: "banner", label: "Баннер" },
-  { value: "preview", label: "Превью" },
-  { value: "gallery", label: "Медиа" },
+  { value: "card", get label() { return translate("media:card") } },
+  { value: "banner", get label() { return translate("media:banner") } },
+  { value: "preview", get label() { return translate("common:preview2") } },
+  { value: "gallery", get label() { return translate("common:media") } },
 ]
 
 function SortableAttachmentItem({
@@ -107,6 +109,7 @@ function SortableAttachmentItem({
   onCustomTagActiveChange: (active: boolean) => void
   setTagMapValue: (val: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const {
     attributes,
     listeners,
@@ -154,7 +157,7 @@ function SortableAttachmentItem({
         <button
           type="button"
           className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 touch-none shrink-0"
-          title="Перетащите для изменения порядка"
+          title={tr("media:dragToReorder")}
           {...attributes}
           {...listeners}
         >
@@ -174,9 +177,7 @@ function SortableAttachmentItem({
             }}
           />
           {att.kind === "video" && (
-            <div className="absolute right-1 bottom-1 rounded bg-black/70 px-1 py-0.5 text-[9px] text-white font-mono">
-              video
-            </div>
+            <div className="absolute right-1 bottom-1 rounded bg-black/70 px-1 py-0.5 text-[9px] text-white font-mono">{tr("media:video")}</div>
           )}
         </div>
 
@@ -211,7 +212,7 @@ function SortableAttachmentItem({
                     onChangePlacement(currentTag.trim())
                   }
                 }}
-                placeholder="свой тег (до 16 симв)"
+                placeholder={tr("media:customTagUpTo16Chars")}
                 className="h-8 w-32 font-mono text-xs"
                 autoFocus
               />
@@ -223,7 +224,7 @@ function SortableAttachmentItem({
                   onCustomTagActiveChange(false)
                   onChangePlacement("gallery")
                 }}
-                title="Вернуть пресеты"
+                title={tr("media:restorePresets")}
               >
                 <X className="size-3.5" />
               </Button>
@@ -250,8 +251,7 @@ function SortableAttachmentItem({
                 ))}
                 <SelectItem value="__custom__" className="text-xs text-primary font-medium">
                   <span className="flex items-center gap-1.5">
-                    <Tag className="size-3" /> Свой тег…
-                  </span>
+                    <Tag className="size-3" /> {tr("media:customTag")}</span>
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -264,7 +264,7 @@ function SortableAttachmentItem({
               variant="ghost"
               className="size-8 text-muted-foreground hover:text-foreground hover:bg-muted"
               onClick={onOpenDetails}
-              title="Подробнее (превью и обложка)"
+              title={tr("media:morePreviewAndCover")}
             >
               <SlidersHorizontal className="size-3.5" />
             </Button>
@@ -276,7 +276,7 @@ function SortableAttachmentItem({
             variant="ghost"
             className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             onClick={onDelete}
-            title="Удалить файл"
+            title={tr("common:deleteFile")}
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -294,6 +294,7 @@ export function ServiceMediaManagerDialog({
   attachments,
   onRefresh,
 }: ServiceMediaManagerDialogProps) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -346,7 +347,7 @@ export function ServiceMediaManagerDialog({
       void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
     },
     onError: (e: unknown) => {
-      toastError("Ошибка прикрепления медиа", getErrorDetail(e))
+      toastError(tr("media:errorAttachingMedia"), getErrorDetail(e))
     },
   })
 
@@ -375,10 +376,10 @@ export function ServiceMediaManagerDialog({
             mediaId: resolvedId,
             tag: job.tag ?? selectedPlacement ?? "gallery",
           })
-          toastSuccess(`Файл «${job.fileName}» добавлен к услуге`)
+          toastSuccess(tr("media:fileAddedToTheService", { arg0: job.fileName }))
         }
       } catch (e: unknown) {
-        toastError("Не удалось прикрепить файл к услуге", getErrorDetail(e))
+        toastError(tr("media:failedToAttachTheFileToTheService"), getErrorDetail(e))
       }
     },
   })
@@ -390,10 +391,10 @@ export function ServiceMediaManagerDialog({
     onSuccess: () => {
       onRefresh()
       void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
-      toastSuccess("Файл удалён из услуги")
+      toastSuccess(tr("media:fileRemovedFromTheService"))
     },
     onError: (e: unknown) => {
-      toastError("Ошибка удаления", getErrorDetail(e))
+      toastError(tr("media:deleteError"), getErrorDetail(e))
     },
   })
 
@@ -402,11 +403,11 @@ export function ServiceMediaManagerDialog({
     setTagMap((prev) => ({ ...prev, [attId]: newTag }))
     try {
       await api.patch(`/v1/admin/services/${serviceId}/attachments/${attId}`, { tag: newTag })
-      toastSuccess("Назначение медиа сохранено")
+      toastSuccess(tr("media:mediaPlacementSaved"))
       onRefresh()
       void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
     } catch (e: unknown) {
-      toastError("Ошибка обновления тега", getErrorDetail(e))
+      toastError(tr("media:errorUpdatingTheTag"), getErrorDetail(e))
     }
   }
 
@@ -428,11 +429,11 @@ export function ServiceMediaManagerDialog({
           api.patch(`/v1/admin/services/${serviceId}/attachments/${att.id}`, { position: pos })
         )
       )
-      toastSuccess("Порядок медиа сохранён")
+      toastSuccess(tr("media:mediaOrderSaved"))
       onRefresh()
       void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
     } catch (e: unknown) {
-      toastError("Ошибка сохранения порядка", getErrorDetail(e))
+      toastError(tr("media:errorSavingTheOrder"), getErrorDetail(e))
     }
   }
 
@@ -450,9 +451,9 @@ export function ServiceMediaManagerDialog({
     try {
       const tagToUse = config?.tag || selectedPlacement || "gallery"
       await uploadFile(file, config, tagToUse)
-      toastSuccess(`Файл «${file.name}» поставлен в очередь конвертации`)
+      toastSuccess(tr("media:fileQueuedForConversion", { arg0: file.name }))
     } catch (e: unknown) {
-      toastError("Ошибка загрузки", getErrorDetail(e))
+      toastError(tr("media:uploadError"), getErrorDetail(e))
     } finally {
       setPendingFile(null)
       setConfigModalOpen(false)
@@ -482,12 +483,10 @@ export function ServiceMediaManagerDialog({
         <DialogContent className="w-full max-w-2xl sm:max-w-2xl p-0 overflow-hidden shadow-2xl border-border/80 h-[680px] flex flex-col">
           {/* Header */}
           <DialogHeader className="px-6 pt-5 pb-3 border-b border-border/60">
-            <DialogTitle className="text-lg font-semibold truncate">
-              Медиа для {serviceName}
+            <DialogTitle className="text-lg font-semibold truncate">{tr("media:mediaFor")} {serviceName}
             </DialogTitle>
             <p className="text-xs text-muted-foreground">
-              {localAttachments.length} {localAttachments.length === 1 ? "файл" : "файлов"} · Изменения сохраняются автоматически
-            </p>
+              {tr("media:files", { count: localAttachments.length })} {tr("media:changesAreSavedAutomatically")}</p>
           </DialogHeader>
 
           {/* Body */}
@@ -525,14 +524,10 @@ export function ServiceMediaManagerDialog({
               </div>
 
               <div className="text-sm">
-                <span className="font-semibold text-foreground">Перетащите файлы сюда или </span>
-                <span className="font-semibold text-primary underline underline-offset-4 hover:text-primary/80">
-                  выберите
-                </span>
+                <span className="font-semibold text-foreground">{tr("media:dragFilesHereOr")} </span>
+                <span className="font-semibold text-primary underline underline-offset-4 hover:text-primary/80">{tr("media:select3")}</span>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Изображения (JPG, PNG, WebP, GIF, SVG) и видео (MP4, WebM)
-              </p>
+              <p className="text-xs text-muted-foreground">{tr("media:imagesJPGPNGWebPGIFSVGAndVideo")}</p>
 
               <div className="pt-1">
                 <Button
@@ -546,7 +541,7 @@ export function ServiceMediaManagerDialog({
                   }}
                 >
                   <Upload className="size-3" />
-                  <span>Выбрать из медиатеки</span>
+                  <span>{tr("media:selectFromMediaLibrary")}</span>
                 </Button>
               </div>
             </div>
@@ -561,9 +556,7 @@ export function ServiceMediaManagerDialog({
             {/* Attached Items List с Dnd-kit сортировкой */}
             <div className="space-y-2.5">
               {localAttachments.length === 0 ? (
-                <div className="py-8 text-center text-xs text-muted-foreground/60 italic">
-                  К этой услуге пока не прикреплено ни одного медиафайла
-                </div>
+                <div className="py-8 text-center text-xs text-muted-foreground/60 italic">{tr("media:noMediaFilesAttachedToThisServiceYet")}</div>
               ) : (
                 <DndContext
                   sensors={sensors}

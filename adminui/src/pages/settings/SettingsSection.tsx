@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Info, Loader2, Plus, X } from "lucide-react"
@@ -122,6 +123,7 @@ function RatesEditor({
   onChange: (next: string) => void
   disabled?: boolean
 }) {
+  const { t: tr } = useTranslation()
   const [rows, setRows] = useState<RateRow[]>(() => parseRates(value))
 
   const broken =
@@ -144,9 +146,7 @@ function RatesEditor({
   if (broken) {
     return (
       <div className="space-y-2">
-        <p className="text-xs text-destructive">
-          Значение не является JSON. Почините через Raw settings.
-        </p>
+        <p className="text-xs text-destructive">{tr("settings:theValueIsNotJSONFixItVia")}</p>
         <Input value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className="font-mono text-xs" />
       </div>
     )
@@ -164,7 +164,7 @@ function RatesEditor({
               next[i] = { ...r, code }
               update(next)
             }}
-            placeholder="Валюта"
+            placeholder={tr("common:currency")}
           />
           <Input
             value={r.rate}
@@ -198,13 +198,10 @@ function RatesEditor({
           variant="outline"
           onClick={() => update([...rows, { code: "", rate: "" }])}
         >
-          <Plus className="size-4" /> Добавить валюту
-        </Button>
+          <Plus className="size-4" /> {tr("settings:addCurrency")}</Button>
       )}
       {rows.length === 0 && (
-        <p className="text-xs text-muted-foreground">
-          Курсов нет — оплата в другой валюте будет отклонена.
-        </p>
+        <p className="text-xs text-muted-foreground">{tr("settings:noRatesPaymentsInAnotherCurrencyWillBe")}</p>
       )}
     </div>
   )
@@ -219,6 +216,7 @@ function FieldControl({
   value: string
   onChange: (next: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const kind = spec.kind ?? "text"
 
   if (kind === "switch") {
@@ -248,7 +246,7 @@ function FieldControl({
     return (
       <Select value={value || undefined} onValueChange={(v) => v && onChange(v)} disabled={spec.disabled}>
         <SelectTrigger className="w-full">
-          <SelectValue placeholder={spec.placeholder ?? "Не задано"} />
+          <SelectValue placeholder={spec.placeholder ?? tr("settings:notSet")} />
         </SelectTrigger>
         <SelectContent>
           {spec.options?.map((o) => (
@@ -310,6 +308,7 @@ export function SettingsSection({
   actions?: ReactNode | ((current: Record<string, string>) => ReactNode)
   className?: string
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit")
@@ -349,11 +348,11 @@ export function SettingsSection({
       }
     },
     onSuccess: async () => {
-      toastSuccess(`«${title}» сохранено`)
+      toastSuccess(tr("settings:saved", { arg0: title }))
       reset()
       await qc.invalidateQueries({ queryKey: ["admin-settings-all"] })
     },
-    onError: () => toastError(`Не удалось сохранить «${title}»`),
+    onError: () => toastError(tr("settings:failedToSave2", { arg0: title })),
   })
 
   if (isLoading) {
@@ -419,17 +418,13 @@ export function SettingsSection({
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              {dirty && canEdit ? `Изменено полей: ${changedKeys.length}` : footerNote}
+              {dirty && canEdit ? tr("settings:fieldsChanged2", { arg0: changedKeys.length }) : footerNote}
             </span>
             {dirty && canEdit && (
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="ghost" onClick={reset} disabled={save.isPending}>
-                  Отменить
-                </Button>
+                <Button size="sm" variant="ghost" onClick={reset} disabled={save.isPending}>{tr("common:cancel2")}</Button>
                 <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
-                  {save.isPending && <Loader2 className="size-4 animate-spin" />}
-                  Сохранить
-                </Button>
+                  {save.isPending && <Loader2 className="size-4 animate-spin" />}{tr("common:save")}</Button>
               </div>
             )}
           </div>

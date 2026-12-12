@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
@@ -24,13 +26,14 @@ interface RateLimitRule {
 }
 
 const KIND_LABEL: Record<string, string> = {
-  default: "По умолчанию",
-  auth: "Аутентификация",
-  mail: "Почта",
-  sensitive: "Чувствительные операции",
+  get default() { return translate("settings:default") },
+  get auth() { return translate("settings:authentication") },
+  get mail() { return translate("common:mail") },
+  get sensitive() { return translate("settings:sensitiveOperations") },
 }
 
 export function RateLimitSettings() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit")
@@ -52,9 +55,9 @@ export function RateLimitSettings() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-ratelimits"] })
-      toastSuccess("Лимит обновлён")
+      toastSuccess(tr("settings:limitUpdated"))
     },
-    onError: () => toastError("Не удалось обновить лимит"),
+    onError: () => toastError(tr("settings:failedToUpdateTheLimit")),
   })
 
   const reset = useMutation({
@@ -63,38 +66,33 @@ export function RateLimitSettings() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-ratelimits"] })
-      toastSuccess("Сброшено к значению из окружения")
+      toastSuccess(tr("settings:resetToTheEnvironmentValue"))
     },
-    onError: () => toastError("Не удалось сбросить лимит"),
+    onError: () => toastError(tr("settings:failedToResetTheLimit")),
   })
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Rate limiting</h2>
-        <p className="text-sm text-muted-foreground">
-          Переопределения хранятся в таблице settings и применяются немедленно, без
-          перезапуска сервиса. Без переопределения действует значение из окружения (ENV).
-        </p>
+        <h2 className="text-lg font-semibold">{tr("settings:rateLimiting")}</h2>
+        <p className="text-sm text-muted-foreground">{tr("settings:overridesAreStoredInTheSettingsTableAnd")}</p>
       </div>
 
       <div className="rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Категория</TableHead>
-              <TableHead>Запросов</TableHead>
-              <TableHead>Окно (сек)</TableHead>
-              <TableHead>Источник</TableHead>
+              <TableHead>{tr("common:category")}</TableHead>
+              <TableHead>{tr("settings:requests")}</TableHead>
+              <TableHead>{tr("settings:windowS")}</TableHead>
+              <TableHead>{tr("settings:source3")}</TableHead>
               <TableHead className="w-48" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка…
-                </TableCell>
+                <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">{tr("common:loading2")}</TableCell>
               </TableRow>
             )}
             {data?.map((r) => {
@@ -134,16 +132,14 @@ export function RateLimitSettings() {
                   </TableCell>
                   <TableCell>
                     {r.overridden ? (
-                      <Badge variant="outline">переопределено</Badge>
+                      <Badge variant="outline">{tr("settings:overridden")}</Badge>
                     ) : (
-                      <Badge variant="secondary">ENV</Badge>
+                      <Badge variant="secondary">{tr("settings:env")}</Badge>
                     )}
                   </TableCell>
                   <TableCell className="flex gap-2">
                     {canEdit && (
-                      <Button size="sm" onClick={() => save.mutate(r.kind)} disabled={save.isPending}>
-                        Сохранить
-                      </Button>
+                      <Button size="sm" onClick={() => save.mutate(r.kind)} disabled={save.isPending}>{tr("common:save")}</Button>
                     )}
                     {canEdit && r.overridden && (
                       <Button
@@ -151,12 +147,10 @@ export function RateLimitSettings() {
                         variant="outline"
                         onClick={() => reset.mutate(r.kind)}
                         disabled={reset.isPending}
-                      >
-                        Сбросить
-                      </Button>
+                      >{tr("common:reset")}</Button>
                     )}
                     {!canEdit && (
-                      <span className="text-xs text-muted-foreground self-center">Только чтение</span>
+                      <span className="text-xs text-muted-foreground self-center">{tr("settings:readOnly")}</span>
                     )}
                   </TableCell>
                 </TableRow>

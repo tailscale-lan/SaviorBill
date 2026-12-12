@@ -1,0 +1,22 @@
+{
+  "amount": "金额",
+  "balanceTopUp": "余额充值",
+  "checkStatus": "查询状态",
+  "conversionRate": "换算汇率",
+  "failedToCheckThePayment": "支付查询失败",
+  "failedToIssueTheRefund": "退款失败",
+  "goToPayment": "前往支付",
+  "noPaymentsFound": "没有找到支付记录",
+  "payment": "支付 #",
+  "paymentLink": "支付链接",
+  "paymentStatusUpdated": "支付状态已更新",
+  "provider": "支付渠道",
+  "providerID": "渠道订单号",
+  "providerResponsePrivateData": "渠道响应（private_data）",
+  "purpose": "用途",
+  "refund": "退款",
+  "refundIssued": "退款已提交",
+  "searchByProviderExternalID": "按渠道或外部单号搜索…",
+  "servicePayment": "购买商品",
+  "userPaymentsWillAppearHere": "用户的支付记录会显示在这里。"
+}

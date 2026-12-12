@@ -1,0 +1,22 @@
+{
+  "amount": "Сумма",
+  "balanceTopUp": "пополнение баланса",
+  "checkStatus": "Проверить статус",
+  "conversionRate": "Курс конвертации",
+  "failedToCheckThePayment": "Не удалось проверить платёж",
+  "failedToIssueTheRefund": "Не удалось оформить возврат",
+  "goToPayment": "Перейти к оплате",
+  "noPaymentsFound": "Платежей не найдено",
+  "payment": "Платёж #",
+  "paymentLink": "Ссылка на оплату",
+  "paymentStatusUpdated": "Статус платежа обновлён",
+  "provider": "Провайдер",
+  "providerID": "ID у провайдера",
+  "providerResponsePrivateData": "Ответ провайдера (private_data)",
+  "purpose": "Назначение",
+  "refund": "Возврат",
+  "refundIssued": "Возврат оформлен",
+  "searchByProviderExternalID": "Поиск по провайдеру/внешнему ID…",
+  "servicePayment": "оплата услуги",
+  "userPaymentsWillAppearHere": "Здесь появятся платежи пользователей."
+}

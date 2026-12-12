@@ -1,3 +1,5 @@
+import { getLocale, formatDateTime } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -15,6 +17,7 @@ interface PluginMeta {
 }
 
 export function PluginHostPage() {
+  const { t: tr } = useTranslation()
   const { slug } = useParams<{ slug: string }>()
   const navigate = useNavigate()
   const { me } = useAuth()
@@ -43,7 +46,7 @@ export function PluginHostPage() {
 
     const adminUi = currentPlugin.admin_ui
     if (!adminUi?.entry) {
-      setMountError(`Плагин '${slug}' не имеет декларации интерфейса admin_ui.entry`)
+      setMountError(tr("plugins:pluginHasNoAdminUiEntryInterfaceDeclaration", { arg0: slug }))
       setIsMounting(false)
       return
     }
@@ -75,6 +78,8 @@ export function PluginHostPage() {
             api,
             account: me,
             navigate,
+            locale: getLocale(),
+            formatDateTime,
             plugin: currentPlugin,
           })
         } else if (module.default) {
@@ -82,10 +87,10 @@ export function PluginHostPage() {
           const ReactDOM = await import("react-dom/client")
           const React = await import("react")
           const root = ReactDOM.createRoot(containerRef.current)
-          root.render(React.createElement(module.default, { api, account: me, navigate, plugin: currentPlugin }))
+          root.render(React.createElement(module.default, { api, account: me, navigate, locale: getLocale(), formatDateTime, plugin: currentPlugin }))
           unmountFn = () => root.unmount()
         } else {
-          throw new Error("Модуль плагина должен экспортировать функцию 'mount' или дефолтный компонент")
+          throw new Error(tr("plugins:thePluginModuleMustExportAMountFunction"))
         }
 
         setIsMounting(false)
@@ -109,13 +114,12 @@ export function PluginHostPage() {
         }
       }
     }
-  }, [slug, currentPlugin, isPluginsLoading, me, navigate])
+  }, [tr, slug, currentPlugin, isPluginsLoading, me, navigate])
 
   if (isPluginsLoading) {
     return (
       <div className="flex items-center justify-center py-20 text-xs text-muted-foreground gap-2">
-        <Loader2 className="size-4 animate-spin" /> Загрузка манифеста плагина...
-      </div>
+        <Loader2 className="size-4 animate-spin" /> {tr("plugins:loadingPluginManifest")}</div>
     )
   }
 
@@ -123,10 +127,9 @@ export function PluginHostPage() {
     return (
       <div className="p-6 max-w-lg mx-auto text-center space-y-4">
         <AlertCircle className="size-10 text-muted-foreground mx-auto" />
-        <h2 className="text-sm font-semibold">Плагин '{slug}' не найден или отключен</h2>
+        <h2 className="text-sm font-semibold">{tr("plugins:plugin")}{slug}{tr("plugins:notFoundOrDisabled")}</h2>
         <Button variant="outline" size="sm" onClick={() => navigate("/settings/plugins")}>
-          <ArrowLeft className="size-3.5 mr-1" /> К списку плагинов
-        </Button>
+          <ArrowLeft className="size-3.5 mr-1" /> {tr("plugins:toThePluginList")}</Button>
       </div>
     )
   }
@@ -137,21 +140,18 @@ export function PluginHostPage() {
         <Card className="border-destructive/40 bg-destructive/10">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-destructive flex items-center gap-2">
-              <AlertCircle className="size-4" /> Ошибка загрузки интерфейса плагина
-            </CardTitle>
+              <AlertCircle className="size-4" /> {tr("plugins:errorLoadingThePluginInterface")}</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-destructive/90 space-y-2">
             <p>{mountError}</p>
-            <Button variant="outline" size="xs" onClick={() => navigate("/settings/plugins")}>
-              В настройки плагинов
-            </Button>
+            <Button variant="outline" size="xs" onClick={() => navigate("/settings/plugins")}>{tr("plugins:toPluginSettings")}</Button>
           </CardContent>
         </Card>
       )}
 
       {isMounting && !mountError && (
         <div className="flex items-center justify-center py-20 text-xs text-muted-foreground gap-2">
-          <Loader2 className="size-4 animate-spin text-primary" /> Монтирование микро-фронтенда {currentPlugin.name}...
+          <Loader2 className="size-4 animate-spin text-primary" /> {tr("plugins:mountingTheMicroFrontend")} {currentPlugin.name}...
         </div>
       )}
 

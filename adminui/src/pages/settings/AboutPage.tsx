@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { GitBranch, Heart, Copy, Check, Calendar } from "lucide-react"
@@ -8,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadsnui/t
 import { formatAppVersion } from "@/lib/version"
 
 function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
+  const { t: tr } = useTranslation()
   return (
     <svg
       viewBox="0 0 1024 1024"
@@ -16,7 +18,7 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
       role="img"
       {...props}
     >
-      <title>GitHub</title>
+      <title>{tr("settings:github")}</title>
       <path
         fillRule="evenodd"
         clipRule="evenodd"
@@ -29,6 +31,7 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 function ForgejoIcon(props: React.SVGProps<SVGSVGElement>) {
+  const { t: tr } = useTranslation()
   return (
     <svg
       role="img"
@@ -39,7 +42,7 @@ function ForgejoIcon(props: React.SVGProps<SVGSVGElement>) {
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
-      <title>Forgejo</title>
+      <title>{tr("settings:forgejo")}</title>
       <path d="M16.7773 0c1.6018 0 2.9004 1.2986 2.9004 2.9005s-1.2986 2.9004-2.9004 2.9004c-1.0854 0-2.0315-.596-2.5288-1.4787H12.91c-2.3322 0-4.2272 1.8718-4.2649 4.195l-.0007 2.1175a7.0759 7.0759 0 0 1 4.148-1.4205l.1176-.001 1.3385.0002c.4973-.8827 1.4434-1.4788 2.5288-1.4788 1.6018 0 2.9004 1.2986 2.9004 2.9005s-1.2986 2.9004-2.9004 2.9004c-1.0854 0-2.0315-.596-2.5288-1.4787H12.91c-2.3322 0-4.2272 1.8718-4.2649 4.195l-.0007 2.319c.8827.4973 1.4788 1.4434 1.4788 2.5287 0 1.602-1.2986 2.9005-2.9005 2.9005-1.6018 0-2.9004-1.2986-2.9004-2.9005 0-1.0853.596-2.0314 1.4788-2.5287l-.0002-9.9831c0-3.887 3.1195-7.0453 6.9915-7.108l.1176-.001h1.3385C14.7458.5962 15.692 0 16.7773 0ZM7.2227 19.9052c-.6596 0-1.1943.5347-1.1943 1.1943s.5347 1.1943 1.1943 1.1943 1.1944-.5347 1.1944-1.1943-.5348-1.1943-1.1944-1.1943Zm9.5546-10.4644c-.6596 0-1.1944.5347-1.1944 1.1943s.5348 1.1943 1.1944 1.1943c.6596 0 1.1943-.5347 1.1943-1.1943s-.5347-1.1943-1.1943-1.1943Zm0-7.7346c-.6596 0-1.1944.5347-1.1944 1.1943s.5348 1.1943 1.1944 1.1943c.6596 0 1.1943-.5347 1.1943-1.1943s-.5347-1.1943-1.1943-1.1943Z" />
     </svg>
   )
@@ -69,6 +72,7 @@ function formatBuildDate(rawDate: string): string {
 }
 
 export function AboutPage() {
+  const { t: tr } = useTranslation()
   const [copiedVersion, setCopiedVersion] = useState(false)
   const [copiedCommit, setCopiedCommit] = useState(false)
 
@@ -209,7 +213,7 @@ export function AboutPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[10px] font-medium text-amber-500 hover:bg-amber-500/20 hover:text-amber-400 transition-colors flex items-center gap-1"
-                title={`Доступна новая версия (${latestRelease.prerelease ? "nightly" : "latest"}): ${latestRelease.tag_name}`}
+                title={tr("settings:aNewVersionIsAvailable", { arg0: latestRelease.prerelease ? "nightly" : "latest", arg1: latestRelease.tag_name })}
               >
                 <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
                 <span>{latestRelease.tag_name} ↗</span>
@@ -217,25 +221,19 @@ export function AboutPage() {
             ) : isNightly ? (
               <span
                 className="rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[10px] font-medium text-amber-500 flex items-center gap-1"
-                title="Установлена сборка канала nightly (включая pre-release)"
+                title={tr("settings:theNightlyChannelBuildIsInstalledIncludingPre")}
               >
-                <span className="size-1.5 rounded-full bg-amber-500" />
-                nightly
-              </span>
+                <span className="size-1.5 rounded-full bg-amber-500" />{tr("common:nightly")}</span>
             ) : (
               <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-500 flex items-center gap-1">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-                latest
-              </span>
+                <span className="size-1.5 rounded-full bg-emerald-500" />{tr("settings:latest")}</span>
             )}
           </div>
 
           {/* Хеш сборки (чистый компактный чип) */}
           {versionInfo.isExtended && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/30 border border-border/70 max-w-full">
-              <span className="text-[10px] uppercase font-semibold text-muted-foreground/60 tracking-wider shrink-0">
-                Сборка:
-              </span>
+              <span className="text-[10px] uppercase font-semibold text-muted-foreground/60 tracking-wider shrink-0">{tr("settings:build")}</span>
               <span
                 className="font-mono text-[11px] text-muted-foreground truncate max-w-[220px] sm:max-w-[280px] select-all"
                 title={versionInfo.full}
@@ -246,8 +244,8 @@ export function AboutPage() {
                 type="button"
                 onClick={handleCopyVersion}
                 className="text-muted-foreground/60 hover:text-foreground transition-colors p-0.5 shrink-0 cursor-pointer"
-                title="Скопировать строку сборки"
-                aria-label="Скопировать версию"
+                title={tr("settings:copyBuildString")}
+                aria-label={tr("settings:copyVersion")}
               >
                 {copiedVersion ? (
                   <Check className="size-3 text-emerald-500" />
@@ -259,13 +257,11 @@ export function AboutPage() {
           )}
 
           {/* Описание проекта */}
-          <p className="text-xs text-muted-foreground leading-relaxed max-w-sm text-balance">
-            Событийная биллинг-система с изолированным исполнением через Lua, мультивалютным учётом и автоматизацией цифровых сервисов.
-          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed max-w-sm text-balance">{tr("settings:anEventDrivenBillingSystemWithIsolatedLua")}</p>
 
           {hasUpdate && latestRelease && (
             <div className="flex items-center gap-1.5 text-[11px] text-amber-500/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1">
-              <span>Доступно обновление:</span>
+              <span>{tr("settings:updateAvailable")}</span>
               <a
                 href={latestRelease.html_url}
                 target="_blank"
@@ -285,13 +281,13 @@ export function AboutPage() {
                 render={
                   <div className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/30 px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground">
                     <GitBranch className="size-3.5 text-primary shrink-0" />
-                    <span className="text-muted-foreground/70">Commit:</span>
+                    <span className="text-muted-foreground/70">{tr("settings:commit")}</span>
                     <span className="font-semibold text-foreground">{shortCommit}</span>
                     <button
                       type="button"
                       onClick={handleCopyCommit}
                       className="ml-0.5 text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer"
-                      aria-label="Скопировать хеш коммита"
+                      aria-label={tr("settings:copyCommitHash")}
                     >
                       {copiedCommit ? (
                         <Check className="size-3 text-emerald-500" />
@@ -304,8 +300,8 @@ export function AboutPage() {
               />
               <TooltipContent>
                 {effectiveCommit !== "undefined"
-                  ? `Полный коммит: ${effectiveCommit}`
-                  : "Хеш коммита"}
+                  ? tr("settings:fullCommit", { arg0: effectiveCommit })
+                  : tr("settings:commitHash")}
               </TooltipContent>
             </Tooltip>
 
@@ -316,13 +312,13 @@ export function AboutPage() {
                   render={
                     <div className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/30 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
                       <Calendar className="size-3.5 text-muted-foreground/70 shrink-0" />
-                      <span className="text-muted-foreground/70">Дата:</span>
+                      <span className="text-muted-foreground/70">{tr("settings:date")}</span>
                       <span className="font-medium text-foreground">{formattedDate}</span>
                     </div>
                   }
                 />
                 <TooltipContent>
-                  {gitDate !== "undefined" ? `Дата сборки: ${gitDate}` : "Дата коммита"}
+                  {gitDate !== "undefined" ? tr("settings:buildDate", { arg0: gitDate }) : tr("settings:commitDate")}
                 </TooltipContent>
               </Tooltip>
             )}
@@ -339,13 +335,13 @@ export function AboutPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground transition-all hover:scale-105 active:scale-95 shadow-xs hover:border-primary/40 cursor-pointer"
-                    aria-label="GitHub репозиторий"
+                    aria-label={tr("settings:githubRepository")}
                   >
                     <GithubIcon className="size-5" />
                   </a>
                 }
               />
-              <TooltipContent>GitHub репозиторий</TooltipContent>
+              <TooltipContent>{tr("settings:githubRepository")}</TooltipContent>
             </Tooltip>
 
             {/* Git Зеркало */}
@@ -357,13 +353,13 @@ export function AboutPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground transition-all hover:scale-105 active:scale-95 shadow-xs hover:border-primary/40 cursor-pointer"
-                    aria-label="Git зеркало (Forgejo)"
+                    aria-label={tr("settings:gitMirrorForgejo")}
                   >
                     <ForgejoIcon className="size-5" />
                   </a>
                 }
               />
-              <TooltipContent>Git зеркало (Forgejo)</TooltipContent>
+              <TooltipContent>{tr("settings:gitMirrorForgejo")}</TooltipContent>
             </Tooltip>
 
             {/* unvi.xyz */}
@@ -375,35 +371,31 @@ export function AboutPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex size-10 items-center justify-center rounded-xl border border-border/80 bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground transition-all hover:scale-105 active:scale-95 shadow-xs hover:border-primary/40 cursor-pointer"
-                    aria-label="Сайт автора"
+                    aria-label={tr("settings:authorSWebsite")}
                   >
                     <img
                       src="/unvi/logo_1x1_128.webp"
-                      alt="UNVI"
+                      alt={tr("settings:unvi")}
                       className="size-5 object-contain rounded"
                     />
                   </a>
                 }
               />
-              <TooltipContent>Сайт автора (unvi.xyz)</TooltipContent>
+              <TooltipContent>{tr("settings:authorSWebsiteUnviXyz")}</TooltipContent>
             </Tooltip>
           </div>
         </div>
       </div>
 
       {/* Внизу страницы */}
-      <div className="text-xs text-muted-foreground text-center py-2 shrink-0">
-        Made with{" "}
-        <Heart className="size-3.5 text-red-500 fill-red-500 inline mx-0.5 animate-pulse" />{" "}
-        by{" "}
+      <div className="text-xs text-muted-foreground text-center py-2 shrink-0">{tr("settings:madeWith")}{" "}
+        <Heart className="size-3.5 text-red-500 fill-red-500 inline mx-0.5 animate-pulse" />{" "}{tr("settings:by")}{" "}
         <a
           href="https://unvi.xyz/"
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-foreground hover:text-primary transition-colors underline decoration-muted-foreground/40 hover:decoration-primary"
-        >
-          Andrey UNVI
-        </a>
+        >{tr("settings:andreyUNVI")}</a>
       </div>
     </div>
   )
