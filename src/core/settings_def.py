@@ -443,7 +443,7 @@ SETTINGS: tuple[SettingDef, ...] = (
     # Валюта инстанса и конвертация зачислений
     SettingDef(
         "billing.currency",
-        None,
+        "BILLING_CURRENCY",
         group="billing",
         desc="Базовая валюта инстанса (ISO-код). Баланс аккаунта ведётся "
         "только в ней; платежи в других валютах конвертируются при зачислении",
@@ -760,6 +760,22 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Ссылка на поддержку в клиентском UI",
     ),
     SettingDef(
+        "ui.client.settings.powered_by",
+        None,
+        type="bool",
+        group="ui",
+        default="false",
+        desc="Показывать «Работает на SaviorBill» в подвале личного кабинета",
+    ),
+    SettingDef(
+        "ui.client.settings.show_version",
+        None,
+        type="bool",
+        group="ui",
+        default="false",
+        desc="Показывать номер версии в подвале личного кабинета",
+    ),
+    SettingDef(
         "ui.client.settings.telegram_channel",
         None,
         group="ui",
@@ -776,6 +792,18 @@ SETTINGS: tuple[SettingDef, ...] = (
         None,
         group="ui",
         desc="Ссылка на Discord в клиентском UI",
+    ),
+    SettingDef(
+        "ui.client.settings.topup_presets",
+        None,
+        group="ui",
+        desc="Суммы быстрого пополнения баланса через запятую, в базовой валюте (пусто — 10, 20, 50, 100, 200, 500)",
+    ),
+    SettingDef(
+        "ui.client.settings.topup_default",
+        None,
+        group="ui",
+        desc="Сумма пополнения, выбранная по умолчанию, в базовой валюте (пусто — 100)",
     ),
     # Rate limiting: переопределения правил по категории (см.
     # dependencies/ratelimit.py). Значение — JSON {"max_hits": N, "window": N}.

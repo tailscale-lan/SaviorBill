@@ -33,6 +33,7 @@
   "theBuyerPaysTheFeeAddedToThe": "手续费由用户承担（创建支付时加到订单金额）",
   "thePaymentProviderArchiveIsEmpty": "支付渠道归档为空。",
   "thePercentageTheGatewayChargesForAcquiringPayment": "网关收取的收单/交易手续费比例。",
+  "theProviderWillBeDeletedPermanentlyIfIt": "支付渠道会被永久删除。如果它已经有支付记录，建议改为归档。",
   "theScriptCreatesPaymentLinksAndVerifiesWebhook": "脚本负责生成支付链接并校验异步通知",
   "theStoreCoversTheFeeTheBuyerPays": "手续费由商家承担（用户按原价支付）",
   "toTheBill": "加到订单",

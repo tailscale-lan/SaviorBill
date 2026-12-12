@@ -33,6 +33,7 @@
   "theBuyerPaysTheFeeAddedToThe": "Комиссию оплачивает покупатель (прибавляется к счёту при создании платежа)",
   "thePaymentProviderArchiveIsEmpty": "Архив платёжных провайдеров пуст.",
   "thePercentageTheGatewayChargesForAcquiringPayment": "Процент, который шлюз взимает за эквайринг/обработку платежа.",
+  "theProviderWillBeDeletedPermanentlyIfIt": "Провайдер будет удалён безвозвратно. Если по нему уже были платежи, лучше отправить его в архив.",
   "theScriptCreatesPaymentLinksAndVerifiesWebhook": "Скрипт формирует ссылки на оплату и проверяет webhook-нотификации",
   "theStoreCoversTheFeeTheBuyerPays": "Комиссию покрывает магазин (покупатель платит ровную сумму без наценки)",
   "toTheBill": "к счёту",
