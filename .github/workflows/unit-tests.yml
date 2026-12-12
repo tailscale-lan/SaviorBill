@@ -35,6 +35,19 @@ jobs:
           PYTHONPATH: src
         run: pytest -q
 
+  # examples/lua 里的易支付脚本，在 LuaWorker 的沙箱 API 上运行。
+  lua-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.4 lua-cjson lua-luaossl
+      - name: Run Lua script tests
+        env:
+          LW_SRC: luaworker/src
+        run: |
+          lua5.4 tests/lua/epay_payment_test.lua
+
   scheduler-unit:
     runs-on: ubuntu-latest
     steps:
