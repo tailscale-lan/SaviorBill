@@ -13,6 +13,10 @@ from dependencies.mail import VerifySvc
 from enums import BaseRole
 from schemas.auth import MePatch
 
+# 邮箱策略：不强制邮箱、不限制后缀、域名未被封禁。
+_SETTINGS = SimpleNamespace(get=AsyncMock(return_value=None), get_bool=AsyncMock(return_value=False))
+_NOT_BANNED = SimpleNamespace(is_banned=AsyncMock(return_value=False))
+
 pytestmark = pytest.mark.unit
 
 
@@ -47,6 +51,8 @@ async def test_patch_me_email_requires_current_password(monkeypatch):
             acc=acc,
             mngr=mngr,
             verify=verify,
+            settings=_SETTINGS,
+            banned_domains=_NOT_BANNED,
         )
 
     assert exc.value.status_code == 401
@@ -77,10 +83,6 @@ async def test_patch_me_email_sends_confirmation_and_clears_verification(monkeyp
         "api.v1.user.me.verify_pass_async", AsyncMock(return_value=True)
     )
     monkeypatch.setattr(
-        "api.v1.user.me.BannedEmailDomainsMngr.is_banned",
-        AsyncMock(return_value=False),
-    )
-    monkeypatch.setattr(
         "api.v1.user.me.UserOauthMngr.list_for_account",
         AsyncMock(return_value=[]),
     )
@@ -99,6 +101,8 @@ async def test_patch_me_email_sends_confirmation_and_clears_verification(monkeyp
         acc=acc,
         mngr=mngr,
         verify=verify,
+        settings=_SETTINGS,
+        banned_domains=_NOT_BANNED,
     )
 
     assert result == "account"
@@ -127,6 +131,8 @@ async def test_patch_me_email_rejects_oauth_only_without_2fa():
             acc=acc,
             mngr=mngr,
             verify=SimpleNamespace(sender=SimpleNamespace(configured=True)),
+            settings=_SETTINGS,
+            banned_domains=_NOT_BANNED,
         )
 
     assert exc.value.status_code == 403

@@ -221,6 +221,7 @@
   "oauth 2fa challenge expired or invalid": "第三方登录的两步验证已过期或无效",
   "oauth-провайдер:{0}": "OAuth 服务商：{0}",
   "only owner can reset 2FA for admin or staff accounts": "只有站长可以为管理员或员工账号重置两步验证",
+  "only owner can set a password for admin or staff accounts": "只有站长可以为管理员或员工账号设置密码",
   "order must be a permutation of current indices": "order 必须是当前索引的一个排列",
   "order not found": "订单不存在",
   "order token is invalid or expired": "订单令牌无效或已过期",
@@ -264,6 +265,8 @@
   "refund is not possible or already in progress": "无法退款或退款正在处理中",
   "refund is only possible for a paid payment": "只有已支付的订单才能退款",
   "registration from this email domain is not allowed": "不允许使用该邮箱域名注册",
+  "email is required": "请填写邮箱",
+  "email domain is not in the allowed list": "不支持该邮箱后缀",
   "registration is disabled": "注册已关闭",
   "renewal grace period has expired": "续费宽限期已过",
   "renewal is fully discounted, renew it via /api/v1/user/services/{id}/renew": "续费已被全额抵扣，请通过 /api/v1/user/services/{id}/renew 续费",
@@ -493,6 +496,9 @@
   "Способ сброса пароля: 'code' (числовой код по email), 'token' (ссылка с временным токеном по email), 'authenticated' (email-сброс выключен, только смена пароля в профиле по старому паролю) или 'disabled' (сброс пароля недоступен вообще)": "密码重置方式：'code'（邮件数字验证码）、'token'（邮件临时链接）、'authenticated'（关闭邮件重置，只能在个人资料中用旧密码修改）或 'disabled'（完全不能重置密码）",
   "Спред при конвертации, % — на столько уменьшается зачисляемая сумма (0 — конвертация по курсу без наценки)": "换算点差（%）：入账金额按此比例减少（0 表示按汇率不加价）",
   "Ссылка на Discord в клиентском UI": "用户端的 Discord 链接",
+  "Email обязателен при регистрации; логин подбирается по email и пользователю не показывается": "注册时邮箱必填；登录名按邮箱自动生成，不向用户展示",
+  "Разрешённые домены email через запятую, в порядке показа в форме (пусто — любые)": "允许的邮箱后缀，逗号分隔，按表单下拉顺序（留空不限制）",
+  "Отправлять код подтверждения email сразу после регистрации": "注册后立即发送邮箱验证码",
   "Ссылка на Telegram-канал в клиентском UI": "用户端的 Telegram 频道链接",
   "Ссылка на Telegram-чат в клиентском UI": "用户端的 Telegram 群组链接",
   "Ссылка на поддержку в клиентском UI": "用户端的客服链接",
@@ -577,5 +583,6 @@
   "Что делать с подтверждённым платежом, если услуга не найдена: balance (зачислить на баланс), review (ручной разбор) или refund (вернуть через провайдера; при недоступности — fallback)": "已确认付款但找不到对应服务时的处理方式：balance（记入余额）、review（人工处理）或 refund（原路退款，不可用时按兜底方式）",
   "Что делать, если к моменту выдачи ключей не осталось: balance, review или refund": "发放时密钥已用完的处理方式：balance、review 或 refund",
   "Запуск остановлен: мастер-ключ шифрования не подходит к данным в базе. Ключ потерян (и был создан новый) или подменён. Восстановите прежний файл ключа (по умолчанию data-private/secret.key) из резервной копии и запустите сервис снова. Данные в базе не изменены; не удаляйте их и не создавайте ключ заново.": "启动已中止：主密钥与数据库中的加密数据不匹配。密钥可能已丢失（系统随后生成了新密钥）或被替换。请从备份恢复原来的密钥文件（默认 data-private/secret.key）后重新启动。数据库中的数据没有被改动，请不要删除数据，也不要重新生成密钥。",
-  "invalid identifier: {0}": "标识符无效：{0}"
+  "invalid identifier: {0}": "标识符无效：{0}",
+  "use the profile password change for your own account": "修改自己的密码请在个人资料中操作"
 }

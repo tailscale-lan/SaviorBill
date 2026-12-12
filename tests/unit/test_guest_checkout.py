@@ -78,7 +78,8 @@ class _FakeSettings:
         self._d = settings_dict or {}
 
     async def get(self, key: str, default: str | None = None) -> str | None:
-        return str(self._d.get(key, default))
+        v = self._d.get(key, default)
+        return None if v is None else str(v)
 
     async def get_int(self, key: str, default: int | None = None) -> int:
         return int(self._d.get(key, default))
