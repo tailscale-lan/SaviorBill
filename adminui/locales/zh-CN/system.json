@@ -225,5 +225,13 @@
   "suspiciousActivity": "可疑活动",
   "taskReady": "就绪",
   "all": "全部",
-  "failedToLoadTaskLog": "加载任务日志失败。"
+  "failedToLoadTaskLog": "加载任务日志失败。",
+  "pluginGuardDenied": "插件拦截",
+  "captchaRequired": "请先完成人机验证",
+  "captchaFailed": "人机验证未通过，请重试",
+  "guardUnavailable": "安全检查暂时不可用",
+  "networkRegistrationsLimit": "该网络注册次数过多，请稍后再试",
+  "registeredEmail": "该邮箱已注册",
+  "promoAlreadyUsed": "此设备已使用过该优惠码",
+  "selfReferral": "邀请人与买家疑似为同一人"
 }

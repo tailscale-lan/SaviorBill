@@ -3,6 +3,7 @@ import { useMemo } from "react"
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 
+import { usePlugins } from "@/lib/plugin-ui"
 import { api } from "@/api/api.ts"
 import { useAuth } from "@/hooks/use-auth"
 import { useBranding } from "@/hooks/use-branding"
@@ -45,19 +46,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/shadsnui/t
 import { ErrorBoundary } from "@/components/common/ErrorBoundary"
 import { formatAppVersion } from "@/lib/version"
 
-interface PluginNavItemMeta {
-  slug: string
-  name: string
-  status: string
-  admin_ui?: {
-    nav?: {
-      title?: string
-      icon?: string
-      required_perm?: string
-    }
-  }
-}
-
 export function DashboardLayout() {
   const { t: tr } = useTranslation()
   const { can } = useAuth()
@@ -89,11 +77,7 @@ export function DashboardLayout() {
     health?.release_channel === "nightly" ||
     /-(rc|alpha|beta|nightly)/i.test(versionInfo.full)
 
-  const { data: plugins = [] } = useQuery<PluginNavItemMeta[]>({
-    queryKey: ["admin", "plugins"],
-    queryFn: async () => (await api.get("/v1/admin/plugins")).data,
-    staleTime: 60_000,
-  })
+  const { data: plugins = [] } = usePlugins()
   const operations = useAdminOperationsFeed(can("operations.read"))
 
   const dynamicNavGroups = useMemo(() => {

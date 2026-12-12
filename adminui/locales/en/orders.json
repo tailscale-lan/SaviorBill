@@ -36,5 +36,10 @@
   "failedToRetryDelivery": "Failed to retry delivery",
   "retryDelivery": "Retry delivery",
   "checkCreation": "Check provisioning",
-  "orderCreatedDeliveryQueued": "Order created, delivery queued"
+  "orderCreatedDeliveryQueued": "Order created, delivery queued",
+  "actionDone": "Action completed",
+  "actionFailed": "Failed to perform the action",
+  "retryScheduled": "Delivery retry scheduled",
+  "retryFailed": "Failed to retry delivery",
+  "checkProvisioning": "Check provisioning"
 }

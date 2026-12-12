@@ -1,0 +1,15 @@
+{
+  "Тестовый плагин": "Test plugin",
+  "Тестовый демонстрационный плагин для проверки движка расширений": "Demo plugin for testing the extension system",
+  "Просмотр тестового плагина": "View the test plugin",
+  "Управление тестовым плагином": "Manage the test plugin",
+  "Параметры тестового плагина": "Test plugin settings",
+  "Тестовая конфигурация для демонстрации формы настроек": "Sample configuration for the settings form",
+  "Тестовый режим": "Test mode",
+  "Тестовый адрес API": "Test API URL",
+  "Уровень логирования": "Log level",
+  "Debug": "Debug",
+  "Info": "Info",
+  "Warning": "Warning",
+  "Тест-плагин": "Test plugin"
+}

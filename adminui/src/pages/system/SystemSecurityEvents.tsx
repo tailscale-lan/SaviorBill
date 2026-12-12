@@ -1,6 +1,6 @@
 import { formatLocal, translate } from "@/i18n"
 import { useTranslation } from "react-i18next"
-import { securityText } from "@/lib/monitoring-text"
+import { guardReason, securityText } from "@/lib/monitoring-text"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -70,6 +70,7 @@ interface BannedIpItem {
 }
 
 const ACTION_BADGES: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  plugin_guard_denied: { get label() { return translate("system:pluginGuardDenied") }, variant: "destructive" },
   rate_limit_exceeded: { get label() { return translate("system:rateLimitExceeded") }, variant: "destructive" },
   rate_limited: { get label() { return translate("system:rateLimitExceeded") }, variant: "destructive" },
   ip_guard_rate_limited: { get label() { return translate("system:ipGuardExceeded") }, variant: "destructive" },
@@ -82,6 +83,8 @@ const ACTION_BADGES: Record<string, { label: string; variant: "default" | "secon
 
 export function SystemSecurityEvents() {
   const { t: tr } = useTranslation()
+  const eventReason = (ev: { action: string; reason: string }) =>
+    ev.action === "plugin_guard_denied" ? guardReason(ev.reason, tr) : securityText(ev.reason, tr, ACTION_BADGES)
   const { can } = useAuth()
   const qc = useQueryClient()
   const canManage = can("system.security.manage") || can("settings.security.edit") || can("system")
@@ -167,7 +170,7 @@ export function SystemSecurityEvents() {
       ev.action.toLowerCase().includes(q) ||
       ev.reason.toLowerCase().includes(q) ||
       ev.details?.toLowerCase().includes(q) ||
-      securityText(ev.reason, tr, ACTION_BADGES).toLowerCase().includes(q) ||
+      eventReason(ev).toLowerCase().includes(q) ||
       securityText(ev.details, tr).toLowerCase().includes(q) ||
       ACTION_BADGES[ev.action]?.label.toLowerCase().includes(q) ||
       ev.scope.toLowerCase().includes(q) ||
@@ -306,7 +309,7 @@ export function SystemSecurityEvents() {
                         <code className="text-[10px] text-muted-foreground">{ev.kind}</code>
                       </TableCell>
                       <TableCell>
-                        <div className="text-sm font-medium">{securityText(ev.reason, tr, ACTION_BADGES)}</div>
+                        <div className="text-sm font-medium">{eventReason(ev)}</div>
                         {ev.details && (
                           <div className="text-xs text-muted-foreground line-clamp-1">{securityText(ev.details, tr)}</div>
                         )}

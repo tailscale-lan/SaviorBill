@@ -81,6 +81,14 @@ class LoginGuard:
             headers={"Retry-After": str(retry_after)},
         )
 
+    async def failures(self, login: str, ip: str) -> int:
+        """当前登录名在该 IP 上的连续失败次数（给插件判断是否要人机验证）。"""
+        try:
+            return int(await self.vk.get(f"{_PAIR_PREFIX}{ip}:{login}") or 0)
+        except VALKEY_ERRORS as exc:
+            note_degraded("login_guard", exc)
+            return 0
+
     async def record_fail(self, login: str, ip: str) -> None:
         """Учесть неудачную попытку по логину, IP и их паре."""
         try:
