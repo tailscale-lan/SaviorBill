@@ -29,6 +29,7 @@ from models import Base
 from enums import Delivery, PriceType, UsvcStatus
 from models.service_catalogs import ServiceCatalogsModel
 from models.system_scripts import SystemScriptsModel
+from schemas.manifest import script_missing_settings
 from utils.datetime_utils import utc_now
 
 # Статусы выданных услуг, которые считаются "активными" (не завершёнными) —
@@ -208,6 +209,11 @@ class ServiceMngr:
                     status.HTTP_409_CONFLICT,
                     "service fulfillment script is not available",
                 )
+            if script_missing_settings(script.settings):
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    "service fulfillment script is not configured",
+                )
         return svc
 
     async def _validate_catalog(self, catalog_id: int | None) -> None:
@@ -236,6 +242,18 @@ class ServiceMngr:
         if not script.is_active:
             raise HTTPException(
                 status.HTTP_400_BAD_REQUEST, "lua_script_id: script is inactive"
+            )
+
+    async def _require_configured_script(self, delivery: str | None, lua_script_id: int | None) -> None:
+        """409，如果要上架的服务绑定的脚本还缺必填设置（manifest.required_settings）。"""
+        if delivery != Delivery.LUA or lua_script_id is None:
+            return
+        script = await self.s.get(SystemScriptsModel, lua_script_id)
+        missing = script_missing_settings(script.settings) if script is not None else []
+        if missing:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"service script is not configured, fill in its settings first: {', '.join(missing)}",
             )
 
     async def _active_orders_warning(self, service_id: int) -> list[str]:
@@ -295,6 +313,8 @@ class ServiceMngr:
         delivery = data.get("delivery", Delivery.KEY)
         lua_script_id = data.get("lua_script_id")
         await self._validate_lua_script(delivery, lua_script_id)
+        if data.get("is_active", True):
+            await self._require_configured_script(delivery, lua_script_id)
         if "pricing_config" in data and isinstance(data["pricing_config"], dict):
             # Манифест не хранится в pricing_config услуги — источник истины
             # скрипт, а в settings услуги лежит снимок для runtime.
@@ -327,6 +347,12 @@ class ServiceMngr:
             delivery = data.get("delivery", svc.delivery)
             lua_script_id = data.get("lua_script_id", svc.lua_script_id)
             await self._validate_lua_script(delivery, lua_script_id)
+        activating = data.get("is_active") is True and not svc.is_active
+        rebinding = svc.is_active and data.get("is_active") is not False and "lua_script_id" in data
+        if activating or rebinding:
+            await self._require_configured_script(
+                data.get("delivery", svc.delivery), data.get("lua_script_id", svc.lua_script_id)
+            )
         if "pricing_config" in data and data["pricing_config"] is not None:
             if isinstance(data["pricing_config"], dict):
                 data["pricing_config"].pop("manifest", None)

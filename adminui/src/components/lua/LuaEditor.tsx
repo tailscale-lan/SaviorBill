@@ -65,6 +65,8 @@ export interface LuaEditorProps {
   scriptName?: string | null
   initialCode: string
   initialSettings: Record<string, unknown>
+  /** 清单 required_settings 里还没填的脚本设置（服务端计算），非空时脚本待配置。 */
+  missingSettings?: string[]
   /** Текущая версия скрипта (для подсветки в списке версий). */
   currentVersion: number
   /** Счётчик оптимистичной блокировки — присылается назад при PATCH/activate;
@@ -101,6 +103,7 @@ export function LuaEditor({
   scriptName,
   initialCode,
   initialSettings,
+  missingSettings = [],
   currentVersion,
   lockVersion,
   canEdit,
@@ -552,6 +555,22 @@ export function LuaEditor({
               <History className="size-4" /> {tr("lua:versions")}</Button>
           </div>
         </div>
+
+        {missingSettings.length > 0 && (
+          <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/50 p-3 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">{tr("lua:setupRequired")}</p>
+              <p className="text-muted-foreground">
+                {tr("lua:setupRequiredHint", { keys: missingSettings.join(", ") })}
+              </p>
+            </div>
+            {canEdit && (
+              <Button size="sm" variant="outline" className="shrink-0" onClick={() => setSettingsOpen(true)}>
+                <Settings2 className="size-4" /> {tr("lua:fillInSettings")}
+              </Button>
+            )}
+          </div>
+        )}
 
         {isPaymentScript && showPaymentNotice && (
           <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">

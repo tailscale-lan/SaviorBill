@@ -47,7 +47,7 @@ def test_recheck_delay_uses_config() -> None:
         session=AsyncMock(),
         bus=MagicMock(),
         box=MagicMock(),
-        cfg=SimpleNamespace(BILLING_PAY_RECHECK_AFTER=42),
+        cfg=SimpleNamespace(BILLING_PAY_RECHECK_AFTER=42, PUBLIC_URL=""),
     )
     assert mngr._recheck_after_seconds() == 42
 
@@ -63,7 +63,7 @@ def test_recheck_delay_uses_admin_setting_override() -> None:
         session=AsyncMock(),
         bus=MagicMock(),
         box=MagicMock(),
-        cfg=SimpleNamespace(BILLING_PAY_RECHECK_AFTER=900),
+        cfg=SimpleNamespace(BILLING_PAY_RECHECK_AFTER=900, PUBLIC_URL=""),
         recheck_after_sec=120,
     )
     assert mngr._recheck_after_seconds() == 120
