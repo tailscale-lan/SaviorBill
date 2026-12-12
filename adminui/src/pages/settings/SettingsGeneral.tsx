@@ -192,6 +192,12 @@ export function SettingsGeneral() {
             suffix: "%",
             hint: tr("settings:creditedToTheInviterSBonusBalanceFrom"),
           },
+          {
+            key: "referral.require_verified",
+            label: tr("settings:verifiedUsersOnly"),
+            kind: "switch",
+            hint: tr("settings:noBonusUntilTheInvitedUserVerifiesTheir"),
+          },
         ]}
       />
 
