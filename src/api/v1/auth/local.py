@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 
@@ -13,6 +15,7 @@ from dependencies.auth import (
     get_token_svc,
 )
 from dependencies.login_guard import LoginGuard, client_ip, get_login_guard
+from dependencies.mail import VerifySvc, get_verify_svc
 from dependencies.ratelimit import LimitKind, rate_limit
 from dependencies.sec import make_secbox
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
@@ -29,8 +32,12 @@ from security.sec.pwd import (
     needs_rehash,
     verify_pass_async,
 )
+from services.email_policy import check_email_domain
 from services.twofa import TotpSvc
 from utils.degrade import VALKEY_ERRORS, note_degraded
+
+
+log = logging.getLogger("saviorbill.auth")
 
 
 def _cfg(request: Request):
@@ -59,7 +66,9 @@ def _resolve_refresh_token(request: Request, body_token: str | None) -> str:
     summary="Register local account",
     description=(
         "Creates a local account and returns access and refresh tokens. If "
-        "`ref_code` matches an existing user, the new account is linked as referred."
+        "`ref_code` matches an existing user, the new account is linked as referred. "
+        "Without `login` the login is generated from the email; a verification "
+        "code is sent to the email when `auth.verify.send_on_register` is on."
     ),
     dependencies=[Depends(rate_limit("auth.register", LimitKind.AUTH))],
 )
@@ -72,24 +81,29 @@ async def register(
     tokens: TokenSvc = Depends(get_token_svc),
     triggers: TriggerDispatcher = Depends(get_dispatcher),
     settings: SystemSettingsMngr = Depends(get_settings_mngr),
+    verify: VerifySvc = Depends(get_verify_svc),
 ) -> TokenPair:
     """Создать локальный аккаунт и сразу выдать токены."""
     if not await settings.get_bool("auth.registration_enabled", default=True):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "registration is disabled"
         )
-    if body.email and await banned_domains.is_banned(body.email):
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "registration from this email domain is not allowed"
-        )
+    if not body.email and (
+        body.login is None
+        or await settings.get_bool("auth.registration.email_required", default=False)
+    ):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "email is required")
+    if body.email:
+        await check_email_domain(body.email, settings, banned_domains)
     # Единое сообщение (не раскрывает, что именно занято — логин или email).
-    if await mngr.by_login(body.login) or (
+    if (body.login and await mngr.by_login(body.login)) or (
         body.email and await mngr.by_email(body.email)
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, "account already exists")
 
+    login = body.login or await mngr.login_from_email(body.email)
     acc = await mngr.create(
-        body.login, await hash_pass_async(body.password), body.email, ref_by=body.ref_code
+        login, await hash_pass_async(body.password), body.email, ref_by=body.ref_code
     )
     try:
         await mngr.s.commit()
@@ -117,7 +131,24 @@ async def register(
         refresh_token=pair.refresh_token,
         request=request,
     )
+    pair.verification_sent = await _send_verification(acc, verify, settings)
     return pair
+
+
+async def _send_verification(
+    acc, verify: VerifySvc, settings: SystemSettingsMngr
+) -> bool:
+    """注册后发邮箱验证码；发不出去不影响注册，用户之后可以在个人中心重发。"""
+    if not acc.email or not verify.sender.configured:
+        return False
+    if not await settings.get_bool("auth.verify.send_on_register", default=True):
+        return False
+    try:
+        await verify.request_email(acc)
+    except Exception:  # noqa: BLE001 — 邮件是尽力而为，账号已创建
+        log.exception("verification mail after registration failed (acc=%s)", acc.id)
+        return False
+    return True
 
 
 @router.post(
