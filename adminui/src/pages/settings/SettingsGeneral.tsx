@@ -157,6 +157,25 @@ export function SettingsGeneral() {
       />
 
       <SettingsSection
+        title={tr("common:balanceTopUp")}
+        description={tr("settings:amountsInTheBaseCurrencySeparatedByCommas")}
+        fields={[
+          {
+            key: "ui.client.settings.topup_presets",
+            label: tr("settings:quickTopUpAmounts"),
+            kind: "text",
+            placeholder: "10, 20, 50, 100, 200, 500",
+          },
+          {
+            key: "ui.client.settings.topup_default",
+            label: tr("settings:defaultAmount"),
+            kind: "number",
+            placeholder: "100",
+          },
+        ]}
+      />
+
+      <SettingsSection
         title={tr("common:orders")}
         description={tr("settings:whatToDoIfServiceDeliveryFails")}
         fields={[
