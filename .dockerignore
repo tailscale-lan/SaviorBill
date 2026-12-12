@@ -28,7 +28,9 @@ data-private
 **/.env.*
 examples
 !examples/plugins/epay
+!examples/plugins/remnawave
 !examples/lua/payments/epay_payment.lua
+!examples/lua/services/remnawave_vpn.lua
 
 # Другие сервисы собираются из своих контекстов.
 # adminui и vendor не исключаем: adminui/Dockerfile собирается из корневого
