@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -69,6 +70,7 @@ export function MediaPickerDialog({
   onOpenChange: (v: boolean) => void
   onSelect: (media: MediaPickerItem) => void
 }) {
+  const { t: tr } = useTranslation()
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [detailMedia, setDetailMedia] = useState<PreviewGalleryMedia | null>(null)
@@ -105,9 +107,7 @@ export function MediaPickerDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="w-full max-w-3xl p-0 overflow-hidden shadow-2xl border-border/80 h-[640px] flex flex-col">
           <DialogHeader className="px-6 pt-5 pb-3 border-b border-border/60">
-            <DialogTitle className="text-base font-semibold">
-              Выбрать медиа из медиатеки
-            </DialogTitle>
+            <DialogTitle className="text-base font-semibold">{tr("media:selectMediaFromTheMediaLibrary")}</DialogTitle>
           </DialogHeader>
 
           {/* Search bar */}
@@ -117,7 +117,7 @@ export function MediaPickerDialog({
               <Input
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Поиск по названию или токену…"
+                placeholder={tr("media:searchByNameOrToken")}
                 className="pl-9 text-xs h-9 bg-muted/20"
                 autoFocus
               />
@@ -130,27 +130,25 @@ export function MediaPickerDialog({
               <Table>
                 <TableHeader>
                   <TableRow className="h-8 hover:bg-transparent">
-                    <TableHead className="w-14 text-[11px]">Файл</TableHead>
-                    <TableHead className="min-w-[180px] text-[11px]">Название / Токен</TableHead>
-                    <TableHead className="w-24 text-[11px]">Тип</TableHead>
-                    <TableHead className="w-28 text-[11px]">Тег</TableHead>
-                    <TableHead className="w-32 text-right pr-4 text-[11px]">Действие</TableHead>
+                    <TableHead className="w-14 text-[11px]">{tr("media:file")}</TableHead>
+                    <TableHead className="min-w-[180px] text-[11px]">{tr("media:nameToken")}</TableHead>
+                    <TableHead className="w-24 text-[11px]">{tr("common:type")}</TableHead>
+                    <TableHead className="w-28 text-[11px]">{tr("media:tag")}</TableHead>
+                    <TableHead className="w-32 text-right pr-4 text-[11px]">{tr("common:action")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {isLoading && (
                     <TableRow>
                       <TableCell colSpan={5} className="py-12 text-center text-xs text-muted-foreground">
-                        <Loader2 className="size-5 animate-spin mx-auto mb-2 text-primary" />
-                        Загрузка медиафайлов…
-                      </TableCell>
+                        <Loader2 className="size-5 animate-spin mx-auto mb-2 text-primary" />{tr("media:loadingMediaFiles")}</TableCell>
                     </TableRow>
                   )}
 
                   {!isLoading && items.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} className="py-12 text-center text-xs text-muted-foreground">
-                        {search ? "Ничего не найдено по текущему запросу." : "В медиатеке пока нет файлов."}
+                        {search ? tr("common:nothingFoundForTheCurrentQuery") : tr("media:noFilesInTheMediaLibraryYet")}
                       </TableCell>
                     </TableRow>
                   )}
@@ -183,9 +181,7 @@ export function MediaPickerDialog({
                                 }}
                               />
                               {m.kind === "video" && (
-                                <div className="absolute right-0.5 bottom-0.5 rounded bg-black/70 px-1 py-0.2 text-[8px] text-white font-mono">
-                                  video
-                                </div>
+                                <div className="absolute right-0.5 bottom-0.5 rounded bg-black/70 px-1 py-0.2 text-[8px] text-white font-mono">{tr("media:video")}</div>
                               )}
                             </div>
                           </TableCell>
@@ -245,7 +241,7 @@ export function MediaPickerDialog({
                                       meta: m.meta ?? {},
                                     })
                                   }
-                                  title="Подробнее (превью и обложка)"
+                                  title={tr("media:morePreviewAndCover")}
                                 >
                                   <SlidersHorizontal className="size-3.5" />
                                 </Button>
@@ -258,9 +254,7 @@ export function MediaPickerDialog({
                                   onSelect(m)
                                   onOpenChange(false)
                                 }}
-                              >
-                                Выбрать
-                              </Button>
+                              >{tr("media:select")}</Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -273,9 +267,7 @@ export function MediaPickerDialog({
 
           {/* Pagination Footer */}
           <div className="px-6 py-3 bg-muted/20 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              Показано {items.length} из {total} файлов (по 10 на страницу)
-            </span>
+            <span>{tr("media:shown")} {items.length} {tr("common:of")} {total} {tr("media:files10PerPage")}</span>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
@@ -284,8 +276,7 @@ export function MediaPickerDialog({
                 disabled={page <= 1 || isLoading}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                <ChevronLeft className="size-3.5" /> Назад
-              </Button>
+                <ChevronLeft className="size-3.5" /> {tr("common:back")}</Button>
               <span className="text-xs font-mono font-medium text-foreground">
                 {page} / {totalPages}
               </span>
@@ -295,8 +286,7 @@ export function MediaPickerDialog({
                 className="h-7 text-xs px-2 gap-1"
                 disabled={page >= totalPages || isLoading}
                 onClick={() => setPage((p) => p + 1)}
-              >
-                Вперёд <ChevronRight className="size-3.5" />
+              >{tr("media:forward")} <ChevronRight className="size-3.5" />
               </Button>
             </div>
           </div>

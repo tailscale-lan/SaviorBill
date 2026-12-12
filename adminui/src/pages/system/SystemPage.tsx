@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo } from "react"
 import { Navigate, Route, Routes } from "react-router-dom"
 import {
@@ -39,78 +41,78 @@ const SYSTEM_TABS: SystemTabDef[] = [
   // Группа 1: Обзор
   {
     path: "overview",
-    title: "Обзор",
+    get title() { return translate("common:overview") },
     to: "/system/overview",
     icon: <Activity className="size-4" />,
     element: <SystemOverview />,
-    group: "Обзор",
+    get group() { return translate("common:overview") },
     anyPerm: ["system.stats.read", "system.stats", "system"],
   },
   {
     path: "instances",
-    title: "Инстансы",
+    get title() { return translate("common:instances") },
     to: "/system/instances",
     icon: <Server className="size-4" />,
     element: <SystemInstances />,
-    group: "Обзор",
+    get group() { return translate("common:overview") },
     anyPerm: ["system.stats.read", "system.stats", "system"],
   },
   {
     path: "cache",
-    title: "Кэш",
+    get title() { return translate("system:cache") },
     to: "/system/cache",
     icon: <Database className="size-4" />,
     element: <SystemCache />,
-    group: "Обзор",
+    get group() { return translate("common:overview") },
     anyPerm: ["system.cache.read", "system.cache.manage", "system.cache", "system"],
   },
 
   // Группа 2: Безопасность
   {
     path: "security-events",
-    title: "Безопасность",
+    get title() { return translate("common:security") },
     to: "/system/security-events",
     icon: <ShieldAlert className="size-4" />,
     element: <SystemSecurityEvents />,
-    group: "Безопасность",
+    get group() { return translate("common:security") },
     anyPerm: ["system.security.read", "system.security.manage", "system.security", "system"],
   },
   {
     path: "error-logs",
-    title: "Журнал ошибок",
+    get title() { return translate("system:errorLog") },
     to: "/system/error-logs",
     icon: <Bug className="size-4" />,
     element: <SystemErrorLogs />,
-    group: "Безопасность",
+    get group() { return translate("common:security") },
     anyPerm: ["system.errors.read", "system.errors", "system"],
   },
   {
     path: "audit",
-    title: "Аудит",
+    get title() { return translate("common:audit") },
     to: "/system/audit",
     icon: <FileClock className="size-4" />,
     element: <AuditPage embedded />,
-    group: "Безопасность",
+    get group() { return translate("common:security") },
     anyPerm: ["audit.read", "audit"],
   },
 
   // Группа 3: Задачи
   {
     path: "tasks",
-    title: "Задачи",
+    get title() { return translate("common:tasks") },
     to: "/system/tasks",
     icon: <ListTodo className="size-4" />,
     element: <SystemTasks />,
-    group: "Задачи",
+    get group() { return translate("common:tasks") },
     anyPerm: ["system.tasks.summary.read", "system.tasks.tail.read", "system.tasks", "system"],
   },
   {
     path: "tasks/archive",
-    title: "Архив",
+    get title() { return translate("common:archive") },
     to: "/system/tasks/archive",
     icon: <Clock className="size-4" />,
     element: <SystemTasksArchive />,
-    group: "Задачи",
+    get group() { return translate("common:tasks") },
     anyPerm: ["system.tasks.summary.read", "system.tasks.tail.read", "system.tasks", "system"],
   },
   {
@@ -119,8 +121,8 @@ const SYSTEM_TABS: SystemTabDef[] = [
     to: "/system/dlq",
     icon: <AlertTriangle className="size-4" />,
     element: <SystemDlq />,
-    group: "Задачи",
-    hint: "Очередь Dead Letter Queue: отложенные задачи, завершившиеся ошибкой после всех повторных попыток",
+    get group() { return translate("common:tasks") },
+    get hint() { return translate("system:deadLetterQueueDeferredTasksThatFailedAfter") },
     anyPerm: ["system.tasks.dlq.read", "system.tasks.dlq.retry", "system.tasks.dlq", "system"],
   },
 ]
@@ -128,6 +130,7 @@ const SYSTEM_TABS: SystemTabDef[] = [
 /** /system — мониторинг инстансов/потребления, кэша, безопасности и фоновых очередей задач.
  * Вкладки фильтруются строго по правам пользователя, с автоматическим редиректом на первую доступную. */
 export function SystemPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
 
   const visibleTabs = useMemo(() => {
@@ -137,21 +140,14 @@ export function SystemPage() {
     })
   }, [can])
 
-  const tabItems = useMemo(() => {
-    return visibleTabs.map((tab) => ({
-      title: tab.title,
-      to: tab.to,
-      icon: tab.icon,
-      group: tab.group,
-      hint: tab.hint,
-    }))
-  }, [visibleTabs])
+  // The getters resolve labels in the active language on each render.
+  const tabItems = visibleTabs.map(({ title, to, icon, group, hint }) => ({
+    title, to, icon, group, hint,
+  }))
 
   if (visibleTabs.length === 0) {
     return (
-      <div className="py-12 text-center text-muted-foreground">
-        У вас нет прав для просмотра разделов мониторинга системы.
-      </div>
+      <div className="py-12 text-center text-muted-foreground">{tr("system:youDoNotHavePermissionToViewThe")}</div>
     )
   }
 
@@ -160,10 +156,8 @@ export function SystemPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Система</h1>
-        <p className="text-sm text-muted-foreground">
-          Управление инстансами, мониторинг кэша Valkey, журнал безопасности и фоновые очереди задач.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{tr("common:system")}</h1>
+        <p className="text-sm text-muted-foreground">{tr("system:instanceManagementValkeyCacheMonitoringSecurityLogAnd")}</p>
       </div>
 
       <SectionTabs items={tabItems}>

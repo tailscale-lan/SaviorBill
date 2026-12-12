@@ -1,0 +1,23 @@
+{
+  "accessDeniedYourRoleCannotEnterTheAdmin": "Access denied: your role cannot enter the admin panel",
+  "accessOnlyForStaffWithARoleIn": "Access only for staff with a role in the system.",
+  "announcement": "Announcement",
+  "checking": "Checking…",
+  "confirm": "Confirm",
+  "continueWith": "Continue with %{arg0}",
+  "eGA1b2c3d4e5": "e.g. a1b2c3d4e5",
+  "enterACodeFromTheApp": "Enter a code from the app",
+  "enterOneOfTheRecoveryCodes": "Enter one of the recovery codes.",
+  "enterThe6DigitCodeFromTheAuthenticator": "Enter the 6-digit code from the authenticator app.",
+  "failedToStartOAuthSignIn": "Failed to start OAuth sign-in",
+  "loginOrEmail": "Login or email",
+  "orViaOAuth": "or via OAuth",
+  "panelSignIn": "Panel sign-in",
+  "recoveryCode": "Recovery code",
+  "redirecting": "Redirecting…",
+  "signIn": "Sign in",
+  "signingIn": "Signing in…",
+  "twoFactorAuthentication": "Two-factor authentication",
+  "useARecoveryCode": "Use a recovery code",
+  "wrongLoginOrPassword": "Wrong login or password"
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { KeyRound, Loader2, ShieldCheck, ShieldOff } from "lucide-react"
@@ -39,6 +40,7 @@ interface TwoFASetup {
  * запасной вариант для ручного ввода, если не получается отсканировать.
  */
 export function ProfileTwoFASection() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [setup, setSetup] = useState<TwoFASetup | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
@@ -59,7 +61,7 @@ export function ProfileTwoFASection() {
       setConfirmCode("")
       setQrDataUrl(null)
     },
-    onError: () => toastError("Не удалось начать настройку 2FA"),
+    onError: () => toastError(tr("profile:failedToStartThe2FASetup")),
   })
 
   useEffect(() => {
@@ -88,10 +90,10 @@ export function ProfileTwoFASection() {
       setRecoveryCodes(data.recovery_codes)
       setSetup(null)
       setConfirmCode("")
-      toastSuccess("Двухфакторная аутентификация включена")
+      toastSuccess(tr("profile:twoFactorAuthenticationEnabled"))
       void qc.invalidateQueries({ queryKey: ["twofa-status"] })
     },
-    onError: () => toastError("Неверный код — попробуйте ещё раз"),
+    onError: () => toastError(tr("common:wrongCodeTryAgain")),
   })
 
   const disable = useMutation({
@@ -100,12 +102,12 @@ export function ProfileTwoFASection() {
         code: (disableCode || "").trim(),
       }),
     onSuccess: () => {
-      toastSuccess("Двухфакторная аутентификация отключена")
+      toastSuccess(tr("profile:twoFactorAuthenticationDisabled"))
       setDisableOpen(false)
       setDisableCode("")
       void qc.invalidateQueries({ queryKey: ["twofa-status"] })
     },
-    onError: () => toastError("Не удалось отключить 2FA", "проверьте код 2FA или резервный код"),
+    onError: () => toastError(tr("profile:failedToDisable2FA"), tr("profile:checkThe2FACodeOrBackupCode")),
   })
 
   if (isLoading) {
@@ -124,19 +126,15 @@ export function ProfileTwoFASection() {
       <div className="space-y-4">
         <Alert>
           <ShieldCheck className="size-4" />
-          <AlertTitle>Сохраните коды восстановления</AlertTitle>
-          <AlertDescription>
-            Они показываются только один раз. Каждый код можно использовать
-            вместо кода из приложения-аутентификатора один раз (например, при
-            потере телефона).
-          </AlertDescription>
+          <AlertTitle>{tr("profile:saveTheRecoveryCodes")}</AlertTitle>
+          <AlertDescription>{tr("profile:theyAreShownOnlyOnceEachCodeCan")}</AlertDescription>
         </Alert>
         <div className="grid grid-cols-2 gap-2 rounded-md border bg-muted/40 p-3 font-mono text-sm">
           {recoveryCodes.map((code) => (
             <span key={code} className="select-all">{code}</span>
           ))}
         </div>
-        <Button onClick={() => setRecoveryCodes(null)}>Готово, я их сохранил(а)</Button>
+        <Button onClick={() => setRecoveryCodes(null)}>{tr("profile:doneIHaveSavedThem")}</Button>
       </div>
     )
   }
@@ -148,13 +146,10 @@ export function ProfileTwoFASection() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-500" />
             <div className="space-y-0.5">
-              <h4 className="text-sm font-semibold tracking-tight">
-                Двухфакторная аутентификация включена
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                Осталось кодов восстановления: {status.recovery_codes_left}.
+              <h4 className="text-sm font-semibold tracking-tight">{tr("profile:twoFactorAuthenticationEnabled")}</h4>
+              <p className="text-xs text-muted-foreground">{tr("profile:recoveryCodesLeft")} {status.recovery_codes_left}.
                 {status.required &&
-                  " Для вашей роли 2FA обязательна настройкой инстанса — отключить невозможно."}
+                  tr("profile:2faIsMandatoryForYourRoleByInstance")}
               </p>
             </div>
           </div>
@@ -164,24 +159,20 @@ export function ProfileTwoFASection() {
               className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
               onClick={() => setDisableOpen(true)}
             >
-              <ShieldOff className="mr-1.5 size-4" /> Отключить 2FA
-            </Button>
+              <ShieldOff className="mr-1.5 size-4" /> {tr("profile:disable2FA")}</Button>
           )}
         </div>
 
         {!status.required && disableOpen && (
           <div className="space-y-3 rounded-md border p-4">
-            <p className="text-sm text-muted-foreground">
-              Подтвердите паролем (или кодом 2FA/восстановления, если у
-              аккаунта нет пароля).
-            </p>
+            <p className="text-sm text-muted-foreground">{tr("profile:confirmWithYourPasswordOrA2FARecovery")}</p>
             <Field>
-              <FieldLabel htmlFor="disable-code">Код 2FA или резервный код</FieldLabel>
+              <FieldLabel htmlFor="disable-code">{tr("profile:2faCodeOrBackupCode")}</FieldLabel>
               <Input
                 id="disable-code"
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value)}
-                placeholder="000000 или резервный код"
+                placeholder={tr("profile:000000OrABackupCode")}
               />
             </Field>
             <div className="flex gap-2">
@@ -190,10 +181,8 @@ export function ProfileTwoFASection() {
                 disabled={disable.isPending || !disableCode.trim()}
                 onClick={() => disable.mutate()}
               >
-                {disable.isPending && <Loader2 className="size-4 animate-spin" />}
-                Отключить
-              </Button>
-              <Button variant="ghost" onClick={() => setDisableOpen(false)}>Отмена</Button>
+                {disable.isPending && <Loader2 className="size-4 animate-spin" />}{tr("profile:disable")}</Button>
+              <Button variant="ghost" onClick={() => setDisableOpen(false)}>{tr("common:cancel")}</Button>
             </div>
           </div>
         )}
@@ -206,26 +195,23 @@ export function ProfileTwoFASection() {
       <div className="space-y-4">
         <Alert>
           <KeyRound className="size-4" />
-          <AlertTitle>Отсканируйте QR-код в приложении-аутентификаторе</AlertTitle>
-          <AlertDescription>
-            Google Authenticator, Authy, 1Password и т.п. Если сканировать
-            нельзя — введите секрет вручную ниже.
-          </AlertDescription>
+          <AlertTitle>{tr("profile:scanTheQRCodeInTheAuthenticatorApp")}</AlertTitle>
+          <AlertDescription>{tr("profile:googleAuthenticatorAuthy1PasswordEtcIfYouCannot")}</AlertDescription>
         </Alert>
         <div className="flex justify-center rounded-md border bg-white p-4">
           {qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR-код для настройки 2FA" width={220} height={220} />
+            <img src={qrDataUrl} alt={tr("profile:2faSetupQRCode")} width={220} height={220} />
           ) : (
             <Skeleton className="h-[220px] w-[220px]" />
           )}
         </div>
         <Field>
-          <FieldLabel>Секрет (для ручного ввода)</FieldLabel>
+          <FieldLabel>{tr("profile:secretForManualEntry")}</FieldLabel>
           <Input readOnly value={setup.secret} onFocus={(e) => e.currentTarget.select()} className="font-mono" />
         </Field>
         <Separator />
         <Field>
-          <FieldLabel htmlFor="confirm-code">Код из приложения</FieldLabel>
+          <FieldLabel htmlFor="confirm-code">{tr("profile:codeFromTheApp")}</FieldLabel>
           <InputOTP
             id="confirm-code"
             maxLength={6}
@@ -245,17 +231,15 @@ export function ProfileTwoFASection() {
               <InputOTPSlot index={5} />
             </InputOTPGroup>
           </InputOTP>
-          <FieldDescription>Введите текущий код, чтобы подтвердить настройку.</FieldDescription>
+          <FieldDescription>{tr("profile:enterTheCurrentCodeToConfirmTheSetup")}</FieldDescription>
         </Field>
         <div className="flex gap-2">
           <Button
             disabled={confirmCode.length < 6 || confirmSetup.isPending}
             onClick={() => confirmSetup.mutate()}
           >
-            {confirmSetup.isPending && <Loader2 className="size-4 animate-spin" />}
-            Подтвердить и включить
-          </Button>
-          <Button variant="ghost" onClick={() => setSetup(null)}>Отмена</Button>
+            {confirmSetup.isPending && <Loader2 className="size-4 animate-spin" />}{tr("profile:confirmAndEnable")}</Button>
+          <Button variant="ghost" onClick={() => setSetup(null)}>{tr("common:cancel")}</Button>
         </div>
       </div>
     )
@@ -267,13 +251,11 @@ export function ProfileTwoFASection() {
         <div className="flex items-start gap-3">
           <ShieldOff className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
           <div className="space-y-0.5">
-            <h4 className="text-sm font-semibold tracking-tight">
-              Двухфакторная аутентификация отключена
-            </h4>
+            <h4 className="text-sm font-semibold tracking-tight">{tr("profile:twoFactorAuthenticationDisabled")}</h4>
             <p className="text-xs text-muted-foreground">
               {status?.required
-                ? "Для вашей роли она обязательна настройкой инстанса — включите, чтобы не потерять доступ к действиям в админке."
-                : "Дополнительная защита входа кодом из приложения-аутентификатора."}
+                ? tr("profile:itIsMandatoryForYourRoleByInstance2")
+                : tr("profile:extraSignInProtectionWithACodeFrom")}
             </p>
           </div>
         </div>
@@ -282,9 +264,7 @@ export function ProfileTwoFASection() {
           disabled={startSetup.isPending}
           onClick={() => startSetup.mutate()}
         >
-          {startSetup.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-          Включить 2FA
-        </Button>
+          {startSetup.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}{tr("profile:enable2FA")}</Button>
       </div>
     </div>
   )

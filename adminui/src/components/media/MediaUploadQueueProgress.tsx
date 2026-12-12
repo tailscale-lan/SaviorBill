@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import {
   Clock,
@@ -42,6 +43,7 @@ export function MediaUploadQueueProgress({
   className,
   compact = false,
 }: MediaUploadQueueProgressProps) {
+  const { t: tr } = useTranslation()
   const [confirmCancelJob, setConfirmCancelJob] = useState<UploadJob | null>(null)
 
   if (jobs.length === 0) return null
@@ -143,34 +145,33 @@ export function MediaUploadQueueProgress({
                   {job.phase === "uploading" && (
                     <>
                       <Loader2 className="size-3 animate-spin text-primary" />
-                      <span className="text-primary font-medium">Загрузка файла ({job.uploadPct}%)</span>
+                      <span className="text-primary font-medium">{tr("media:uploadingFile")}{job.uploadPct}%)</span>
                     </>
                   )}
                   {job.phase === "queued" && (
                     <>
                       <Clock className="size-3 text-amber-500" />
-                      <span className="text-amber-500 font-medium">В очереди конвертации…</span>
+                      <span className="text-amber-500 font-medium">{tr("media:queuedForConversion")}</span>
                     </>
                   )}
                   {job.phase === "processing" && (
                     <>
                       <Loader2 className="size-3 animate-spin text-sky-500" />
-                      <span className="text-sky-500 font-medium">
-                        Конвертация ({pct}%)
+                      <span className="text-sky-500 font-medium">{tr("media:conversion")}{pct}%)
                       </span>
                     </>
                   )}
                   {job.phase === "done" && (
                     <>
                       <CheckCircle2 className="size-3 text-emerald-500" />
-                      <span className="text-emerald-500 font-medium">Готово</span>
+                      <span className="text-emerald-500 font-medium">{tr("common:done2")}</span>
                     </>
                   )}
                   {job.phase === "error" && (
                     <>
                       <TriangleAlert className="size-3 text-destructive" />
                       <span className="text-destructive font-medium truncate">
-                        {job.error || "Ошибка конвертации"}
+                        {job.error || tr("media:conversionError")}
                       </span>
                     </>
                   )}
@@ -183,8 +184,7 @@ export function MediaUploadQueueProgress({
                 </div>
 
                 {job.phase === "processing" && eta && (
-                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                    Осталось {eta}
+                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{tr("media:left")} {eta}
                   </span>
                 )}
               </div>
@@ -203,7 +203,7 @@ export function MediaUploadQueueProgress({
                   variant="outline"
                   size="icon-xs"
                   onClick={() => onRetry(job.id)}
-                  title="Повторить"
+                  title={tr("common:retry")}
                 >
                   <RotateCcw className="size-3" />
                 </Button>
@@ -222,8 +222,8 @@ export function MediaUploadQueueProgress({
                   }}
                   title={
                     job.phase === "uploading" || job.phase === "queued" || job.phase === "processing"
-                      ? "Отменить задачу"
-                      : "Убрать из списка"
+                      ? tr("common:cancelTask")
+                      : tr("media:removeFromList")
                   }
                   className="hover:text-destructive transition-colors"
                 >
@@ -238,14 +238,11 @@ export function MediaUploadQueueProgress({
       <AlertDialog open={Boolean(confirmCancelJob)} onOpenChange={(open) => !open && setConfirmCancelJob(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отменить задачу конвертации?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("media:cancelTheConversionTask")}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmCancelJob && (
-                <>
-                  Будет остановлен процесс обработки медиа «{confirmCancelJob.fileName}» на сервере.
-                  {confirmCancelJob.workerId && (
-                    <span className="block mt-1 font-mono text-xs">
-                      Выполняющий инстанс: {confirmCancelJob.workerId}
+                <>{tr("media:thisStopsProcessingTheMedia")}{confirmCancelJob.fileName}{tr("media:onTheServer")}{confirmCancelJob.workerId && (
+                    <span className="block mt-1 font-mono text-xs">{tr("common:runningInstance")} {confirmCancelJob.workerId}
                     </span>
                   )}
                 </>
@@ -253,7 +250,7 @@ export function MediaUploadQueueProgress({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Продолжить обработку</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:continueProcessing")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
               onClick={() => {
@@ -262,9 +259,7 @@ export function MediaUploadQueueProgress({
                 }
                 setConfirmCancelJob(null)
               }}
-            >
-              Отменить задачу
-            </AlertDialogAction>
+            >{tr("common:cancelTask")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

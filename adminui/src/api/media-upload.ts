@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import { api } from "@/api/api.ts"
 
 export interface UploadProgress {
@@ -110,7 +111,7 @@ export async function uploadOwnMedia(
   opts: BeginUploadOptions = {},
 ): Promise<{ mediaId: number; token: string }> {
   if (opts.tag === "avatar" && !file.type.startsWith("image/")) {
-    throw new Error("для аватара нужна картинка (jpg/png/webp), не видео")
+    throw new Error(translate("common:theAvatarNeedsAnImageJpgPngWebp"))
   }
 
   const params = buildUploadParams(opts)
@@ -135,7 +136,7 @@ export async function uploadOwnMedia(
     const { data: st } = await api.get<MediaStatusResponse>(`/v1/media/status/${mediaToken}`)
     if (st.state === "ready") break
     if (st.state === "error" || st.state === "failed") {
-      throw new Error(st.error || "не удалось обработать файл")
+      throw new Error(st.error || translate("common:failedToProcessTheFile"))
     }
     await sleep(POLL_INTERVAL_MS)
   }
@@ -146,7 +147,7 @@ export async function uploadOwnMedia(
   })
   const found = page.items.find((m) => m.token === mediaToken)
   if (!found) {
-    throw new Error("файл обработан, но не найден в списке медиа")
+    throw new Error(translate("common:theFileWasProcessedButNotFoundIn"))
   }
   return { mediaId: found.id, token: mediaToken }
 }

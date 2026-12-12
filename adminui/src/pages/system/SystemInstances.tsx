@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { XCircle, Terminal, Activity, Server, Clock, Cpu, HardDrive } from "lucide-react"
@@ -75,18 +77,19 @@ const SERVICE_LABEL: Record<string, string> = {
 function fmtUptime(sec: number): string {
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
-  if (h > 0) return `${h}ч ${m}м`
-  return `${m}м`
+  if (h > 0) return translate("system:hM", { arg0: h, arg1: m })
+  return translate("system:m", { arg0: m })
 }
 
 function fmtDuration(sec: number): string {
   const m = Math.floor(sec / 60)
   const s = Math.floor(sec % 60)
-  if (m > 0) return `${m}м ${s}с`
-  return `${s}с`
+  if (m > 0) return translate("system:mS", { arg0: m, arg1: s })
+  return translate("system:s", { arg0: s })
 }
 
 export function SystemInstances() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [selectedMediaworker, setSelectedMediaworker] = useState<Instance | null>(null)
   const [confirmCancel, setConfirmCancel] = useState<{
@@ -114,49 +117,43 @@ export function SystemInstances() {
       return api.post("/v1/system/instances/media/cancel", { pid, token })
     },
     onSuccess: () => {
-      toastSuccess("Сигнал отмены отправлен")
+      toastSuccess(tr("common:cancelSignalSent"))
       void qc.invalidateQueries({ queryKey: ["system-stats"] })
       setConfirmCancel(null)
     },
     onError: (e: unknown) => {
-      toastError("Ошибка при отправке сигнала отмены", getErrorDetail(e))
+      toastError(tr("system:errorSendingTheCancelSignal"), getErrorDetail(e))
     },
   })
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Инстансы</h2>
-        <p className="text-sm text-muted-foreground">
-          Живые процессы billing/media/lua/scheduler по heartbeat в Valkey. Для инстанса Mediaworker доступен детальный просмотр процессов.
-        </p>
+        <h2 className="text-lg font-semibold">{tr("common:instances")}</h2>
+        <p className="text-sm text-muted-foreground">{tr("system:liveBillingMediaLuaSchedulerProcessesByHeartbeat")}</p>
       </div>
       <div className="rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Сервис</TableHead>
-              <TableHead>Инстанс</TableHead>
-              <TableHead>Статус</TableHead>
-              <TableHead>Uptime</TableHead>
-              <TableHead>CPU</TableHead>
-              <TableHead>RSS</TableHead>
-              <TableHead className="w-[140px] text-right">Подпроцессы</TableHead>
+              <TableHead>{tr("system:service")}</TableHead>
+              <TableHead>{tr("system:instance2")}</TableHead>
+              <TableHead>{tr("common:status")}</TableHead>
+              <TableHead>{tr("system:uptime2")}</TableHead>
+              <TableHead>{tr("system:cpu")}</TableHead>
+              <TableHead>{tr("system:rss")}</TableHead>
+              <TableHead className="w-[140px] text-right">{tr("system:subprocesses")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка…
-                </TableCell>
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("common:loading2")}</TableCell>
               </TableRow>
             )}
             {!isLoading && (data?.instances.length ?? 0) === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                  Нет живых инстансов.
-                </TableCell>
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("system:noLiveInstances")}</TableCell>
               </TableRow>
             )}
             {data?.instances.map((i) => {
@@ -174,7 +171,7 @@ export function SystemInstances() {
                     <div className="flex items-center gap-1.5">
                       {SERVICE_LABEL[i.service] ?? i.service}
                       {i.current_job && (
-                        <span className="flex size-2 rounded-full bg-amber-500 animate-pulse" title="В процессе обработки" />
+                        <span className="flex size-2 rounded-full bg-amber-500 animate-pulse" title={tr("system:processing")} />
                       )}
                     </div>
                   </TableCell>
@@ -186,7 +183,7 @@ export function SystemInstances() {
                   </TableCell>
                   <TableCell>{fmtUptime(i.uptime_sec)}</TableCell>
                   <TableCell>{i.cpu_percent.toFixed(1)}%</TableCell>
-                  <TableCell>{Math.round(i.rss_mb)} МБ</TableCell>
+                  <TableCell>{Math.round(i.rss_mb)} {tr("common:mb2")}</TableCell>
                   <TableCell className="text-right">
                     {isMedia ? (
                       <Button
@@ -201,10 +198,10 @@ export function SystemInstances() {
                         {subCount > 0 ? (
                           <>
                             <Activity className="size-3 text-amber-500 animate-pulse" />
-                            <span>{subCount} шт.</span>
+                            <span>{subCount} {tr("common:pcs")}</span>
                           </>
                         ) : (
-                          <span className="text-muted-foreground">0 шт.</span>
+                          <span className="text-muted-foreground">{tr("system:0Pcs")}</span>
                         )}
                       </Button>
                     ) : (
@@ -227,16 +224,13 @@ export function SystemInstances() {
           <DialogHeader>
             <div className="flex items-center gap-2">
               <Server className="size-5 text-primary" />
-              <DialogTitle className="text-lg">
-                Инстанс Mediaworker: {activeModalInstance?.consumer}
+              <DialogTitle className="text-lg">{tr("system:mediaworkerInstance")} {activeModalInstance?.consumer}
               </DialogTitle>
               <Badge variant={activeModalInstance?.online ? "outline" : "destructive"} className="ml-auto">
                 {activeModalInstance?.online ? "online" : "offline"}
               </Badge>
             </div>
-            <DialogDescription>
-              Конвертация, сжатие и генерация превью медиафайлов через FFmpeg.
-            </DialogDescription>
+            <DialogDescription>{tr("system:mediaConversionCompressionAndPreviewGenerationViaFFmpeg")}</DialogDescription>
           </DialogHeader>
 
           {activeModalInstance && (
@@ -246,7 +240,7 @@ export function SystemInstances() {
                 <div className="rounded-lg border bg-muted/30 p-3 space-y-1">
                   <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
                     <Clock className="size-3.5" />
-                    <span>Время работы (Uptime)</span>
+                    <span>{tr("system:uptime")}</span>
                   </div>
                   <div className="font-mono text-sm font-semibold">
                     {fmtUptime(activeModalInstance.uptime_sec)}
@@ -255,7 +249,7 @@ export function SystemInstances() {
                 <div className="rounded-lg border bg-muted/30 p-3 space-y-1">
                   <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
                     <Cpu className="size-3.5" />
-                    <span>Нагрузка CPU</span>
+                    <span>{tr("system:cpuLoad")}</span>
                   </div>
                   <div className="font-mono text-sm font-semibold">
                     {activeModalInstance.cpu_percent.toFixed(1)}%
@@ -264,11 +258,10 @@ export function SystemInstances() {
                 <div className="rounded-lg border bg-muted/30 p-3 space-y-1">
                   <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
                     <HardDrive className="size-3.5" />
-                    <span>Память (RSS)</span>
+                    <span>{tr("system:memoryRSS")}</span>
                   </div>
                   <div className="font-mono text-sm font-semibold">
-                    {Math.round(activeModalInstance.rss_mb)} МБ
-                  </div>
+                    {Math.round(activeModalInstance.rss_mb)} {tr("common:mb2")}</div>
                 </div>
               </div>
 
@@ -278,13 +271,12 @@ export function SystemInstances() {
                   <div className="space-y-0.5">
                     <div className="font-semibold text-foreground flex items-center gap-2">
                       <span className="flex size-2 rounded-full bg-amber-500 animate-pulse" />
-                      <span>Активная задача: {activeModalInstance.current_job.op}</span>
+                      <span>{tr("system:activeTask")} {activeModalInstance.current_job.op}</span>
                       <Badge variant="outline" className="font-mono text-[10px]">
                         {activeModalInstance.current_job.token}
                       </Badge>
                     </div>
-                    <div className="text-muted-foreground pl-4">
-                      В работе: {fmtDuration(Math.max(0, dataUpdatedAt / 1000 - activeModalInstance.current_job.started_at))}
+                    <div className="text-muted-foreground pl-4">{tr("system:inProgress")} {fmtDuration(Math.max(0, dataUpdatedAt / 1000 - activeModalInstance.current_job.started_at))}
                     </div>
                   </div>
                   <Button
@@ -294,46 +286,41 @@ export function SystemInstances() {
                     onClick={() =>
                       setConfirmCancel({
                         token: activeModalInstance.current_job?.token,
-                        description: `Будет остановлена задача конвертации для токена ${activeModalInstance.current_job?.token}.`,
+                        description: tr("system:thisStopsTheConversionTaskForToken", { arg0: activeModalInstance.current_job?.token }),
                       })
                     }
                     className="gap-1.5 h-8 text-xs"
                   >
                     <XCircle className="size-3.5" />
-                    <span>Отменить конвертацию</span>
+                    <span>{tr("common:cancelConversion")}</span>
                   </Button>
                 </div>
               ) : (
-                <div className="text-xs text-muted-foreground bg-muted/20 border rounded-lg p-3">
-                  Нет активной задачи (воркер находится в режиме ожидания новых задач).
-                </div>
+                <div className="text-xs text-muted-foreground bg-muted/20 border rounded-lg p-3">{tr("system:noActiveTaskTheWorkerIsWaitingFor")}</div>
               )}
 
               {/* Subprocesses */}
               <div className="space-y-2">
                 <div className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
                   <Terminal className="size-3.5 text-muted-foreground" />
-                  <span>
-                    Подпроцессы FFmpeg / FFprobe ({activeModalInstance.subprocesses?.length ?? 0})
+                  <span>{tr("system:ffmpegFFprobeSubprocesses")}{activeModalInstance.subprocesses?.length ?? 0})
                   </span>
                 </div>
 
                 {(activeModalInstance.subprocesses?.length ?? 0) === 0 ? (
-                  <div className="text-xs text-muted-foreground italic py-3 text-center border rounded-lg bg-background">
-                    Нет активных дочерних процессов (FFmpeg/FFprobe). Воркер находится в режиме ожидания.
-                  </div>
+                  <div className="text-xs text-muted-foreground italic py-3 text-center border rounded-lg bg-background">{tr("system:noActiveChildProcessesFFmpegFFprobeTheWorker")}</div>
                 ) : (
                   <div className="rounded-lg border bg-background overflow-hidden">
                     <Table>
                       <TableHeader>
                         <TableRow className="text-xs">
-                          <TableHead className="w-[70px]">PID</TableHead>
-                          <TableHead className="w-[90px]">Процесс</TableHead>
-                          <TableHead>Команда и параметры</TableHead>
-                          <TableHead className="w-[60px]">CPU</TableHead>
-                          <TableHead className="w-[80px]">Память</TableHead>
-                          <TableHead className="w-[80px]">Время</TableHead>
-                          <TableHead className="w-[100px] text-right">Действие</TableHead>
+                          <TableHead className="w-[70px]">{tr("system:pid")}</TableHead>
+                          <TableHead className="w-[90px]">{tr("system:process")}</TableHead>
+                          <TableHead>{tr("system:commandAndParameters")}</TableHead>
+                          <TableHead className="w-[60px]">{tr("system:cpu")}</TableHead>
+                          <TableHead className="w-[80px]">{tr("system:memory")}</TableHead>
+                          <TableHead className="w-[80px]">{tr("common:time")}</TableHead>
+                          <TableHead className="w-[100px] text-right">{tr("common:action")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -348,7 +335,7 @@ export function SystemInstances() {
                               {sub.cmdline}
                             </TableCell>
                             <TableCell>{sub.cpu_percent.toFixed(1)}%</TableCell>
-                            <TableCell>{sub.rss_mb.toFixed(1)} МБ</TableCell>
+                            <TableCell>{sub.rss_mb.toFixed(1)} {tr("common:mb2")}</TableCell>
                             <TableCell>{fmtDuration(sub.running_sec)}</TableCell>
                             <TableCell className="text-right">
                               <Button
@@ -359,13 +346,13 @@ export function SystemInstances() {
                                   setConfirmCancel({
                                     pid: sub.pid,
                                     token: activeModalInstance.current_job?.token,
-                                    description: `Будет принудительно завершён подпроцесс PID ${sub.pid} (${sub.name}).`,
+                                    description: tr("system:theSubprocessPIDWillBeTerminated", { arg0: sub.pid, arg1: sub.name }),
                                   })
                                 }
                                 className="h-7 px-2 text-[11px] gap-1 font-sans"
                               >
                                 <XCircle className="size-3" />
-                                <span>Отменить</span>
+                                <span>{tr("common:cancel2")}</span>
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -384,11 +371,11 @@ export function SystemInstances() {
       <AlertDialog open={Boolean(confirmCancel)} onOpenChange={(open) => !open && setConfirmCancel(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Подтверждение отмены</AlertDialogTitle>
+            <AlertDialogTitle>{tr("system:cancellationConfirmation")}</AlertDialogTitle>
             <AlertDialogDescription>{confirmCancel?.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Закрыть</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:close")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
               disabled={cancelMutation.isPending}
@@ -400,9 +387,7 @@ export function SystemInstances() {
                   })
                 }
               }}
-            >
-              Подтвердить отмену
-            </AlertDialogAction>
+            >{tr("system:confirmCancellation")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

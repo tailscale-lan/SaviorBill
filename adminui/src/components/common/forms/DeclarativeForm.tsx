@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import { Code2, SlidersHorizontal, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -55,6 +56,7 @@ export function DeclarativeForm({
   readOnly = false,
   className = "",
 }: DeclarativeFormProps) {
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<"visual" | "json">("visual")
   const [jsonText, setJsonText] = useState("{}")
   const [jsonError, setJsonError] = useState<string | null>(null)
@@ -151,7 +153,7 @@ export function DeclarativeForm({
     try {
       const parsed = JSON.parse(text)
       if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-        setJsonError("JSON должен быть объектом { ... }")
+        setJsonError(tr("common:jsonMustBeAnObject"))
         return
       }
       setJsonError(null)
@@ -166,7 +168,7 @@ export function DeclarativeForm({
       }
       onChange(parsed, text)
     } catch (e) {
-      setJsonError(e instanceof Error ? e.message : "Некорректный JSON")
+      setJsonError(e instanceof Error ? e.message : tr("common:invalidJSON"))
     }
   }
 
@@ -178,7 +180,7 @@ export function DeclarativeForm({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <div>
           <h4 className="text-sm font-semibold tracking-tight">
-            {schema?.title || "Конфигурация параметров"}
+            {schema?.title || tr("common:parameterConfiguration")}
           </h4>
           {schema?.description && (
             <p className="text-xs text-muted-foreground">{schema.description}</p>
@@ -196,7 +198,7 @@ export function DeclarativeForm({
             }`}
           >
             <SlidersHorizontal className="size-3" />
-            <span>Форма</span>
+            <span>{tr("common:form")}</span>
           </button>
           <button
             type="button"
@@ -208,7 +210,7 @@ export function DeclarativeForm({
             }`}
           >
             <Code2 className="size-3" />
-            <span>JSON</span>
+            <span>{tr("common:json")}</span>
           </button>
         </div>
       </div>
@@ -267,7 +269,7 @@ export function DeclarativeForm({
                     {field.type === "boolean" && (
                       <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-1.5">
                         <span className="text-xs text-muted-foreground">
-                          {curVal ? "Включено" : "Выключено"}
+                          {curVal ? tr("common:on") : tr("common:off")}
                         </span>
                         <Switch
                           checked={Boolean(curVal)}
@@ -285,7 +287,7 @@ export function DeclarativeForm({
                         onValueChange={(val) => handleFieldChange(field.key, val)}
                       >
                         <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder={field.placeholder || "Выберите значение"} />
+                          <SelectValue placeholder={field.placeholder || tr("common:selectAValue")} />
                         </SelectTrigger>
                         <SelectContent>
                           {field.options?.map((opt) => (
@@ -322,7 +324,7 @@ export function DeclarativeForm({
                           value={String(curVal)}
                           disabled={readOnly}
                           onChange={(e) => handleFieldChange(field.key, e.target.value)}
-                          placeholder="#ffffff"
+                          placeholder={tr("common:ffffff")}
                           className="h-8 font-mono text-xs flex-1"
                         />
                       </div>
@@ -352,9 +354,7 @@ export function DeclarativeForm({
             <div className="space-y-2">
               {genericPairs.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border/80 py-6 text-center">
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Параметры не заданы (пустой объект)
-                  </p>
+                  <p className="text-xs text-muted-foreground mb-2">{tr("common:noParametersSetEmptyObject")}</p>
                   {!readOnly && (
                     <Button
                       type="button"
@@ -364,7 +364,7 @@ export function DeclarativeForm({
                       className="h-7 text-xs gap-1.5 cursor-pointer"
                     >
                       <Plus className="size-3.5" />
-                      <span>Добавить параметр</span>
+                      <span>{tr("common:addParameter")}</span>
                     </Button>
                   )}
                 </div>
@@ -380,7 +380,7 @@ export function DeclarativeForm({
                           value={p.key}
                           disabled={readOnly}
                           onChange={(e) => handleGenericPairChange(p.id, "key", e.target.value)}
-                          placeholder="ключ"
+                          placeholder={tr("common:key")}
                           className="h-8 font-mono text-xs"
                         />
                       </div>
@@ -389,7 +389,7 @@ export function DeclarativeForm({
                           value={p.value}
                           disabled={readOnly}
                           onChange={(e) => handleGenericPairChange(p.id, "value", e.target.value)}
-                          placeholder="значение"
+                          placeholder={tr("common:value")}
                           className="h-8 font-mono text-xs"
                         />
                       </div>
@@ -416,7 +416,7 @@ export function DeclarativeForm({
                       className="h-7 text-xs gap-1.5 mt-1 cursor-pointer"
                     >
                       <Plus className="size-3.5" />
-                      <span>Добавить параметр</span>
+                      <span>{tr("common:addParameter")}</span>
                     </Button>
                   )}
                 </div>
@@ -440,9 +440,7 @@ export function DeclarativeForm({
           {jsonError ? (
             <p className="text-xs text-destructive font-medium">{jsonError}</p>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
-              Прямой ввод JSON конфигурации. Корректные поля моментально обновляют форму.
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("common:directJSONConfigurationInputValidFieldsUpdateThe")}</p>
           )}
         </div>
       )}

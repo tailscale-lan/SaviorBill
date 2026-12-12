@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -5,10 +6,11 @@ import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+  const { t: tr } = useTranslation()
   return (
     <nav
       role="navigation"
-      aria-label="pagination"
+      aria-label={tr("shadsnui:pagination")}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
@@ -67,9 +69,10 @@ function PaginationPrevious({
   text = "Previous",
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const { t: tr } = useTranslation()
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={tr("shadsnui:goToPreviousPage")}
       size="default"
       className={cn("pl-1.5!", className)}
       {...props}
@@ -85,9 +88,10 @@ function PaginationNext({
   text = "Next",
   ...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+  const { t: tr } = useTranslation()
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={tr("shadsnui:goToNextPage")}
       size="default"
       className={cn("pr-1.5!", className)}
       {...props}
@@ -102,6 +106,7 @@ function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const { t: tr } = useTranslation()
   return (
     <span
       aria-hidden
@@ -114,7 +119,7 @@ function PaginationEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More pages</span>
+      <span className="sr-only">{tr("shadsnui:morePages")}</span>
     </span>
   )
 }

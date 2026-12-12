@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
 
@@ -44,6 +45,7 @@ const DEFAULT_CONVERT_SETTINGS: MediaDialogDefaultSettings = {
 }
 
 export function MediaSettingsPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit") || can("media.edit")
   const { data, isLoading } = useAdminUiSettings()
@@ -95,9 +97,9 @@ export function MediaSettingsPage() {
         },
       })
       setSavedModalEnabled(modalEnabled)
-      toastSuccess("Настройка модального окна сохранена")
+      toastSuccess(tr("settings:dialogSettingSaved"))
     } catch (e: unknown) {
-      toastError("Не удалось сохранить настройку", getErrorDetail(e))
+      toastError(tr("settings:failedToSaveTheSetting"), getErrorDetail(e))
     }
   }
 
@@ -114,9 +116,9 @@ export function MediaSettingsPage() {
         },
       })
       setSavedDefaults(defaults)
-      toastSuccess("Параметры конвертации по умолчанию сохранены")
+      toastSuccess(tr("settings:defaultConversionParametersSaved"))
     } catch (e: unknown) {
-      toastError("Не удалось сохранить параметры", getErrorDetail(e))
+      toastError(tr("settings:failedToSaveTheParameters"), getErrorDetail(e))
     }
   }
 
@@ -129,20 +131,14 @@ export function MediaSettingsPage() {
       {/* Блок 1: Модальное окно загрузки медиа */}
       <Card className="mb-4 break-inside-avoid flex flex-col">
         <CardHeader>
-          <CardTitle>Модальное окно загрузки медиа</CardTitle>
-          <CardDescription>
-            Управление отображением диалога параметров конвертации при загрузке видео и GIF.
-          </CardDescription>
+          <CardTitle>{tr("settings:mediaUploadDialog")}</CardTitle>
+          <CardDescription>{tr("settings:controlsWhetherTheConversionParametersDialogIsShown")}</CardDescription>
         </CardHeader>
         <CardContent className="divide-y">
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label htmlFor="modal-toggle" className="flex items-center gap-1.5 font-normal">
-                Показывать модальное окно настроек
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                При отключении видео и GIF будут сразу конвертироваться с параметрами по умолчанию.
-              </p>
+              <Label htmlFor="modal-toggle" className="flex items-center gap-1.5 font-normal">{tr("settings:showTheSettingsDialog")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:whenDisabledVideosAndGIFsAreConvertedRight")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0 flex justify-end">
               <Switch
@@ -157,24 +153,20 @@ export function MediaSettingsPage() {
         {canEdit && isModalDirty && (
           <CardFooter className="flex-col items-stretch gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Изменено полей: 1</span>
+              <span className="text-xs text-muted-foreground">{tr("settings:fieldsChanged1")}</span>
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={handleResetModal}
                   disabled={updateMutation.isPending}
-                >
-                  Отменить
-                </Button>
+                >{tr("common:cancel2")}</Button>
                 <Button
                   size="sm"
                   onClick={handleSaveModal}
                   disabled={updateMutation.isPending}
                 >
-                  {updateMutation.isPending && <Loader2 className="size-4 animate-spin" />}
-                  Сохранить
-                </Button>
+                  {updateMutation.isPending && <Loader2 className="size-4 animate-spin" />}{tr("common:save")}</Button>
               </div>
             </div>
           </CardFooter>
@@ -184,21 +176,15 @@ export function MediaSettingsPage() {
       {/* Блок 2: Параметры конвертации по умолчанию */}
       <Card className="mb-4 break-inside-avoid flex flex-col">
         <CardHeader>
-          <CardTitle>Параметры конвертации по умолчанию</CardTitle>
-          <CardDescription>
-            Начальные значения для диалога загрузки или параметры для фоновой автоматической конвертации.
-          </CardDescription>
+          <CardTitle>{tr("settings:defaultConversionParameters")}</CardTitle>
+          <CardDescription>{tr("settings:initialValuesForTheUploadDialogOrParameters")}</CardDescription>
         </CardHeader>
         <CardContent className="divide-y">
           {/* GIF format */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Формат для GIF
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Формат при загрузке анимированных GIF.
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:gifFormat")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:formatForUploadedAnimatedGIFs")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -209,9 +195,9 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="gif">Оставить GIF (исходная анимация)</SelectItem>
-                  <SelectItem value="webm">WebM (эффективное видео)</SelectItem>
-                  <SelectItem value="webp">WebP (статичное изображение)</SelectItem>
+                  <SelectItem value="gif">{tr("settings:keepGIFOriginalAnimation")}</SelectItem>
+                  <SelectItem value="webm">{tr("settings:webmEfficientVideo")}</SelectItem>
+                  <SelectItem value="webp">{tr("settings:webpStaticImage")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -220,12 +206,8 @@ export function MediaSettingsPage() {
           {/* Video format */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Формат видео
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Основной формат сохранения видеофайлов.
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:videoFormat")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:mainFormatForSavingVideoFiles")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -236,9 +218,9 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="original">Оригинал (без пережатия / copy)</SelectItem>
-                  <SelectItem value="webm">WebM (VP9)</SelectItem>
-                  <SelectItem value="mp4">MP4 (H.264)</SelectItem>
+                  <SelectItem value="original">{tr("settings:originalNoReEncodingCopy")}</SelectItem>
+                  <SelectItem value="webm">{tr("settings:webmVP9")}</SelectItem>
+                  <SelectItem value="mp4">{tr("settings:mp4H264")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -247,12 +229,8 @@ export function MediaSettingsPage() {
           {/* Poster scale */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Разрешение постера
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Разрешение генерируемой обложки видео.
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:posterResolution")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:resolutionOfTheGeneratedVideoCover")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -263,12 +241,12 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="original">Оригинальное (до 4K/8K)</SelectItem>
-                  <SelectItem value="2160p">2160p (4K UHD)</SelectItem>
-                  <SelectItem value="1440p">1440p (2K QHD)</SelectItem>
-                  <SelectItem value="1080p">1080p (Full HD)</SelectItem>
-                  <SelectItem value="720p">720p (HD)</SelectItem>
-                  <SelectItem value="480p">480p (SD)</SelectItem>
+                  <SelectItem value="original">{tr("settings:originalUpTo4K8K")}</SelectItem>
+                  <SelectItem value="2160p">{tr("common:2160p4KUHD")}</SelectItem>
+                  <SelectItem value="1440p">{tr("common:1440p2KQHD")}</SelectItem>
+                  <SelectItem value="1080p">{tr("common:1080pFullHD")}</SelectItem>
+                  <SelectItem value="720p">{tr("common:720pHD")}</SelectItem>
+                  <SelectItem value="480p">{tr("common:480pSD")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -277,12 +255,8 @@ export function MediaSettingsPage() {
           {/* Video scale */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Разрешение видео
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Ограничение максимального разрешения видео.
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("common:videoResolution")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:limitOnTheMaximumVideoResolution")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -293,12 +267,12 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="original">Оригинальное (без масштабирования)</SelectItem>
-                  <SelectItem value="2160p">2160p (4K UHD)</SelectItem>
-                  <SelectItem value="1440p">1440p (2K QHD)</SelectItem>
-                  <SelectItem value="1080p">1080p (Full HD)</SelectItem>
-                  <SelectItem value="720p">720p (HD)</SelectItem>
-                  <SelectItem value="480p">480p (SD)</SelectItem>
+                  <SelectItem value="original">{tr("settings:originalNoScaling")}</SelectItem>
+                  <SelectItem value="2160p">{tr("common:2160p4KUHD")}</SelectItem>
+                  <SelectItem value="1440p">{tr("common:1440p2KQHD")}</SelectItem>
+                  <SelectItem value="1080p">{tr("common:1080pFullHD")}</SelectItem>
+                  <SelectItem value="720p">{tr("common:720pHD")}</SelectItem>
+                  <SelectItem value="480p">{tr("common:480pSD")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -307,12 +281,8 @@ export function MediaSettingsPage() {
           {/* Video codec */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Видеокодек
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Кодек для пережатия видеодорожки.
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:videoCodec")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:codecForReEncodingTheVideoTrack")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -323,9 +293,9 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="libvpx-vp9">VP9 (libvpx-vp9)</SelectItem>
-                  <SelectItem value="libx264">H.264 (libx264)</SelectItem>
-                  <SelectItem value="copy">Копировать без сжатия (copy)</SelectItem>
+                  <SelectItem value="libvpx-vp9">{tr("settings:vp9LibvpxVp9")}</SelectItem>
+                  <SelectItem value="libx264">{tr("settings:h264Libx264")}</SelectItem>
+                  <SelectItem value="copy">{tr("settings:copyWithoutCompressionCopy")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -334,12 +304,8 @@ export function MediaSettingsPage() {
           {/* Audio codec */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Аудиокодек
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Кодек для звуковой дорожки.
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:audioCodec")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:codecForTheAudioTrack")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -350,10 +316,10 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="libopus">Opus (libopus)</SelectItem>
-                  <SelectItem value="aac">AAC (aac)</SelectItem>
-                  <SelectItem value="copy">Копировать поток (copy)</SelectItem>
-                  <SelectItem value="none">Без звука (удалить аудио)</SelectItem>
+                  <SelectItem value="libopus">{tr("settings:opusLibopus")}</SelectItem>
+                  <SelectItem value="aac">{tr("settings:aacAac")}</SelectItem>
+                  <SelectItem value="copy">{tr("settings:copyStreamCopy")}</SelectItem>
+                  <SelectItem value="none">{tr("settings:noSoundRemoveAudio")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -362,12 +328,8 @@ export function MediaSettingsPage() {
           {/* Video preset */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Пресет кодирования x264
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Скорость сжатия видеопотока (влияет на нагрузку процессора).
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:x264EncodingPreset")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:videoStreamCompressionSpeedAffectsCPULoad")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -378,13 +340,13 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ultrafast">ultrafast (минимальная нагрузка)</SelectItem>
-                  <SelectItem value="superfast">superfast</SelectItem>
-                  <SelectItem value="veryfast">veryfast (рекомендуется)</SelectItem>
-                  <SelectItem value="faster">faster</SelectItem>
-                  <SelectItem value="fast">fast</SelectItem>
-                  <SelectItem value="medium">medium (баланс)</SelectItem>
-                  <SelectItem value="slow">slow (высокая плотность)</SelectItem>
+                  <SelectItem value="ultrafast">{tr("settings:ultrafastMinimalLoad")}</SelectItem>
+                  <SelectItem value="superfast">{tr("common:superfast")}</SelectItem>
+                  <SelectItem value="veryfast">{tr("common:veryfastRecommended")}</SelectItem>
+                  <SelectItem value="faster">{tr("common:faster")}</SelectItem>
+                  <SelectItem value="fast">{tr("common:fast")}</SelectItem>
+                  <SelectItem value="medium">{tr("common:mediumBalanced")}</SelectItem>
+                  <SelectItem value="slow">{tr("settings:slowHighDensity")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -393,12 +355,8 @@ export function MediaSettingsPage() {
           {/* Audio bitrate */}
           <div className="flex items-center justify-between gap-6 py-3 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <Label className="flex items-center gap-1.5 font-normal">
-                Битрейт аудио
-              </Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Качество сжатия аудиодорожки (AAC/Opus).
-              </p>
+              <Label className="flex items-center gap-1.5 font-normal">{tr("settings:audioBitrate")}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:audioTrackCompressionQualityAACOpus")}</p>
             </div>
             <div className="w-full max-w-56 shrink-0">
               <Select
@@ -409,12 +367,12 @@ export function MediaSettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="64k">64 kbps (речь/минимальный)</SelectItem>
-                  <SelectItem value="96k">96 kbps</SelectItem>
-                  <SelectItem value="128k">128 kbps (стандарт)</SelectItem>
-                  <SelectItem value="192k">192 kbps (высокое качество)</SelectItem>
-                  <SelectItem value="256k">256 kbps</SelectItem>
-                  <SelectItem value="320k">320 kbps (максимальное)</SelectItem>
+                  <SelectItem value="64k">{tr("settings:64KbpsSpeechMinimum")}</SelectItem>
+                  <SelectItem value="96k">{tr("common:96Kbps")}</SelectItem>
+                  <SelectItem value="128k">{tr("common:128KbpsStandard")}</SelectItem>
+                  <SelectItem value="192k">{tr("settings:192KbpsHighQuality")}</SelectItem>
+                  <SelectItem value="256k">{tr("common:256Kbps")}</SelectItem>
+                  <SelectItem value="320k">{tr("settings:320KbpsMaximum")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -424,15 +382,10 @@ export function MediaSettingsPage() {
           <div className="space-y-2 py-3 first:pt-0 last:pb-0">
             <div className="flex items-center justify-between">
               <div>
-                <Label className="flex items-center gap-1.5 font-normal">
-                  Качество сжатия (CRF)
-                </Label>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Баланс между размером и качеством (меньше — выше качество, больше — меньше размер).
-                </p>
+                <Label className="flex items-center gap-1.5 font-normal">{tr("settings:compressionQualityCRF")}</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">{tr("settings:balanceBetweenSizeAndQualityLowerIsBetter")}</p>
               </div>
-              <Badge variant="outline" className="font-mono text-xs">
-                CRF {defaults.crf}
+              <Badge variant="outline" className="font-mono text-xs">{tr("settings:crf")} {defaults.crf}
               </Badge>
             </div>
             <div className="pt-2">
@@ -447,9 +400,9 @@ export function MediaSettingsPage() {
                 }}
               />
               <div className="flex justify-between text-[10px] text-muted-foreground pt-1.5">
-                <span>18 (максимальное качество)</span>
-                <span>28 (баланс)</span>
-                <span>38 (максимальное сжатие)</span>
+                <span>{tr("settings:18BestQuality")}</span>
+                <span>{tr("settings:28Balanced")}</span>
+                <span>{tr("settings:38MaximumCompression")}</span>
               </div>
             </div>
           </div>
@@ -458,8 +411,7 @@ export function MediaSettingsPage() {
         {canEdit && isDefaultsDirty && (
           <CardFooter className="flex-col items-stretch gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                Изменено полей: {changedDefaultKeys.length}
+              <span className="text-xs text-muted-foreground">{tr("settings:fieldsChanged")} {changedDefaultKeys.length}
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -467,17 +419,13 @@ export function MediaSettingsPage() {
                   variant="ghost"
                   onClick={handleResetDefaults}
                   disabled={updateMutation.isPending}
-                >
-                  Отменить
-                </Button>
+                >{tr("common:cancel2")}</Button>
                 <Button
                   size="sm"
                   onClick={handleSaveDefaults}
                   disabled={updateMutation.isPending}
                 >
-                  {updateMutation.isPending && <Loader2 className="size-4 animate-spin" />}
-                  Сохранить
-                </Button>
+                  {updateMutation.isPending && <Loader2 className="size-4 animate-spin" />}{tr("common:save")}</Button>
               </div>
             </div>
           </CardFooter>
@@ -486,58 +434,58 @@ export function MediaSettingsPage() {
 
       {/* Блок 3: Ограничения медиа (перенесено из /settings/general) */}
       <SettingsSection
-        title="Ограничения медиа"
-        description="Ограничения на загрузку и хранение файлов пользователями."
+        title={tr("settings:mediaLimits")}
+        description={tr("settings:limitsOnFileUploadsAndStorageByUsers")}
         fields={[
           {
             key: "media.convert_timeout_sec",
-            label: "Таймаут конвертации FFmpeg",
+            label: tr("settings:ffmpegConversionTimeout"),
             kind: "number",
-            suffix: "сек",
+            suffix: tr("settings:s"),
             placeholder: "1800",
-            hint: "Максимальное время выполнения конвертации FFmpeg. 0 — отключить таймаут (ждать завершения даже огромных видео). По умолчанию 1800 сек.",
+            hint: tr("settings:maximumFFmpegConversionTime0DisablesTheTimeout"),
           },
           {
             key: "media.quota.image_bytes",
-            label: "Квота хранения (фото)",
+            label: tr("settings:storageQuotaPhoto"),
             kind: "number",
-            suffix: "байт",
+            suffix: tr("settings:bytes"),
             placeholder: "52428800",
-            hint: "Суммарный объём файлов аккаунта без права media.upload.video. По умолчанию 50 MiB.",
+            hint: tr("settings:totalFileSizeOfAnAccountWithoutThe"),
           },
           {
             key: "media.quota.video_bytes",
-            label: "Квота хранения (видео)",
+            label: tr("settings:storageQuotaVideo"),
             kind: "number",
-            suffix: "байт",
+            suffix: tr("settings:bytes"),
             placeholder: "2147483648",
-            hint: "То же для аккаунтов с правом media.upload.video. По умолчанию 2 GiB.",
+            hint: tr("settings:theSameForAccountsWithTheMediaUpload"),
           },
           {
             key: "media.small_max_bytes",
-            label: "Размер файла (фото)",
+            label: tr("settings:fileSizePhoto"),
             kind: "number",
-            suffix: "байт",
-            hint: "Потолок для одной загрузки без права media.upload.video.",
+            suffix: tr("settings:bytes"),
+            hint: tr("settings:capForASingleUploadWithoutTheMedia"),
           },
           {
             key: "media.max_bytes",
-            label: "Размер файла (видео)",
+            label: tr("settings:fileSizeVideo"),
             kind: "number",
-            suffix: "байт",
-            hint: "Потолок для одной загрузки с правом media.upload.video.",
+            suffix: tr("settings:bytes"),
+            hint: tr("settings:capForASingleUploadWithTheMedia"),
           },
           {
             key: "media.uploads_per_hour",
-            label: "Загрузок в час",
+            label: tr("settings:uploadsPerHour"),
             kind: "number",
-            hint: "Не применяется к аккаунтам с правом media.upload.video.",
+            hint: tr("settings:doesNotApplyToAccountsWithTheMedia"),
           },
           {
             key: "user.media.limit",
-            label: "Файлов на аккаунт",
+            label: tr("settings:filesPerAccount"),
             kind: "number",
-            hint: "Жёсткий отказ при превышении — старые файлы не удаляются автоматически.",
+            hint: tr("settings:hardRefusalWhenExceededOldFilesAreNot"),
           },
         ]}
       />

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
@@ -164,6 +165,7 @@ export function MediaPreviewGallery({
   queryKey: unknown[]
   onClose: () => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const thumbInputRef = useRef<HTMLInputElement>(null)
   const previewInputRef = useRef<HTMLInputElement>(null)
@@ -262,10 +264,10 @@ export function MediaPreviewGallery({
   return (
     <div className="flex h-full flex-col gap-4">
       <div className="flex items-center gap-2">
-        <Button type="button" size="icon-sm" variant="ghost" onClick={onClose} aria-label="Назад к списку медиа">
+        <Button type="button" size="icon-sm" variant="ghost" onClick={onClose} aria-label={tr("profile:backToTheMediaList")}>
           <ArrowLeft className="size-4" />
         </Button>
-        <span className="text-sm font-medium">Подробности файла</span>
+        <span className="text-sm font-medium">{tr("profile:fileDetails")}</span>
       </div>
 
       <div className="flex-1 overflow-y-auto pr-1">
@@ -289,7 +291,7 @@ export function MediaPreviewGallery({
             )}
           </div>
           <div className="flex flex-1 flex-col gap-1">
-            <span className="text-sm font-medium">Обложка (thumb)</span>
+            <span className="text-sm font-medium">{tr("profile:coverThumb")}</span>
             <input
               ref={thumbInputRef}
               type="file"
@@ -310,9 +312,7 @@ export function MediaPreviewGallery({
               disabled={replaceThumb.isPending}
               onClick={() => thumbInputRef.current?.click()}
               className="w-fit"
-            >
-              Заменить кадром со своего устройства
-            </Button>
+            >{tr("profile:replaceWithAFrameFromYourDevice")}</Button>
           </div>
         </div>
 
@@ -325,11 +325,11 @@ export function MediaPreviewGallery({
               </div>
             ))}
             <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">Размер</span>
+              <span className="text-muted-foreground">{tr("common:size")}</span>
               <span className="font-medium">{fmtSize(media.size)}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">Загружено</span>
+              <span className="text-muted-foreground">{tr("profile:uploaded")}</span>
               <span className="font-medium">{fmtDateTime(media.created_at)}</span>
             </div>
           </div>
@@ -337,7 +337,7 @@ export function MediaPreviewGallery({
 
         <div className="mt-4 flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Превью ({localOrder.length})</span>
+            <span className="text-sm font-medium">{tr("profile:preview")}{localOrder.length})</span>
             <input
               ref={previewInputRef}
               type="file"
@@ -358,9 +358,7 @@ export function MediaPreviewGallery({
                 variant="outline"
                 disabled={addPreview.isPending}
                 onClick={() => previewInputRef.current?.click()}
-              >
-                Загрузить кадр
-              </Button>
+              >{tr("profile:uploadFrame")}</Button>
               <Button
                 type="button"
                 size="sm"
@@ -368,16 +366,12 @@ export function MediaPreviewGallery({
                 disabled={addPreview.isPending}
                 onClick={() => addPreview.mutate(undefined)}
               >
-                {addPreview.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
-                Случайный кадр
-              </Button>
+                {addPreview.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}{tr("profile:randomFrame")}</Button>
             </div>
           </div>
 
           {localOrder.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
-              Пока нет превью — добавьте кадр вручную или случайным выбором.
-            </p>
+            <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">{tr("profile:noPreviewYetAddAFrameManuallyOr")}</p>
           ) : (
             <DndContext
               sensors={sensors}
@@ -401,7 +395,7 @@ export function MediaPreviewGallery({
               </SortableContext>
             </DndContext>
           )}
-          <p className="text-[11px] text-muted-foreground">Перетаскивайте кадры, чтобы изменить порядок.</p>
+          <p className="text-[11px] text-muted-foreground">{tr("profile:dragFramesToChangeTheOrder")}</p>
         </div>
       </div>
     </div>

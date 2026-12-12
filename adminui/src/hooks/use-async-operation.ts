@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react"
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query"
 
 import { api } from "@/api/api.ts"
+import { translate } from "@/i18n"
 
 export interface AsyncOperationJob {
   id: number
@@ -46,6 +47,43 @@ export const OPERATION_STATUS_VARIANT: Record<
   failed: "destructive",
   cancelled: "outline",
   review: "destructive",
+}
+
+const OPERATION_STATUS_KEYS: Record<string, string> = {
+  pending: "operations:jobStatusPending",
+  processing: "operations:jobStatusProcessing",
+  succeeded: "operations:jobStatusSucceeded",
+  failed: "operations:jobStatusFailed",
+  cancelled: "operations:jobStatusCancelled",
+  review: "operations:jobStatusReview",
+}
+
+/** 操作状态的显示文字；未知状态原样显示。 */
+export function operationStatusLabel(status: string): string {
+  const key = OPERATION_STATUS_KEYS[status]
+  return key ? translate(key) : status
+}
+
+const OPERATION_KIND_KEYS: Record<string, string> = {
+  "payment.create": "operations:kindPaymentCreate",
+  "payment.recheck": "operations:handledRecheck",
+  "payment.refund": "operations:handledRefund",
+  "payment.refund_to_balance": "operations:handledRefundToBalance",
+  "payment.fulfill": "operations:kindPaymentFulfill",
+  "service.create": "operations:kindServiceCreate",
+  "service.action": "operations:kindServiceAction",
+  "service.renew": "catalog:serviceRenewal",
+  "service.upgrade": "operations:targetUpgrade",
+  "service.auto_renew": "operations:kindServiceAutoRenew",
+  "service.retry": "settings:deliveryRetry",
+  "service.apply_config": "operations:kindServiceApplyConfig",
+  "promo.redeem_service": "operations:kindPromoRedeemService",
+}
+
+/** 操作类型（kind）的显示文字；未知类型原样显示。 */
+export function operationKindLabel(kind: string): string {
+  const key = OPERATION_KIND_KEYS[kind]
+  return key ? translate(key) : kind
 }
 
 /**

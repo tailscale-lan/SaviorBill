@@ -1,3 +1,5 @@
+import { getLocale, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, useRef, useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Check, ChevronDown, Folder, FolderOpen, Search, X } from "lucide-react"
@@ -48,12 +50,13 @@ export function CatalogTreeSelect({
   catalogs: propCatalogs,
   excludeId,
   allowRoot = true,
-  rootLabel = "— Без каталога (корневой уровень) —",
-  placeholder = "Без каталога (корневой уровень)",
+  rootLabel = translate("common:noCatalogRootLevel"),
+  placeholder = translate("common:noCatalogRootLevel2"),
   disabled = false,
   hasError = false,
   className = "",
 }: CatalogTreeSelectProps) {
+  const { t: tr } = useTranslation()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -120,7 +123,7 @@ export function CatalogTreeSelect({
     function traverse(parentId: number | null, depth: number, prefix: string) {
       const pKey = parentId === null ? "root" : String(parentId)
       const children = byParent[pKey] || []
-      children.sort((a, b) => a.name.localeCompare(b.name, "ru"))
+      children.sort((a, b) => a.name.localeCompare(b.name, getLocale()))
 
       for (const child of children) {
         const fullPath = prefix ? `${prefix} / ${child.name}` : child.name
@@ -196,7 +199,7 @@ export function CatalogTreeSelect({
                 onChange(null, null)
               }}
               className="p-0.5 hover:text-foreground rounded cursor-pointer transition-colors"
-              title="Очистить каталог"
+              title={tr("common:clearCatalog")}
             >
               <X className="size-3" />
             </span>
@@ -221,7 +224,7 @@ export function CatalogTreeSelect({
               ref={searchInputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Поиск по названию каталога или ID…"
+              placeholder={tr("common:searchByCatalogNameOrID")}
               className="h-8 pl-8 text-xs bg-background"
             />
             {search && (
@@ -239,9 +242,7 @@ export function CatalogTreeSelect({
         {/* Древовидный список */}
         <ScrollArea className="max-h-64 overflow-y-auto p-1">
           {isLoading && (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              Загрузка каталогов…
-            </div>
+            <div className="py-6 text-center text-xs text-muted-foreground">{tr("common:loadingCatalogs")}</div>
           )}
 
           {/* Пункт: Без каталога (корневой уровень) */}
@@ -267,9 +268,7 @@ export function CatalogTreeSelect({
           )}
 
           {!isLoading && filteredNodes.length === 0 ? (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              Каталоги не найдены
-            </div>
+            <div className="py-6 text-center text-xs text-muted-foreground">{tr("common:noCatalogsFound")}</div>
           ) : (
             <div className="space-y-0.5">
               {filteredNodes.map((node) => {

@@ -9,6 +9,8 @@ from lifespan import lifespan
 from core.config import AppConfig, APP_NAME, APP_VERSION
 from api.docs import router as docs_router
 from api.health import router as health_router
+from i18n.catalog import set_default_locale, set_locales
+from i18n.middleware import LocalizeMiddleware
 from middleware.request_tracker import RequestTrackerMiddleware
 from security.csrf import CookieCSRFMiddleware
 from telemetry.otel import install_access_log_filter, setup_observability
@@ -110,6 +112,11 @@ if settings.cors_origins_list:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+# 优先使用请求头 X-SB-Locale，其次为 sb_locale cookie 和站点默认值。
+set_locales(settings.LOCALES)
+set_default_locale(settings.DEFAULT_LOCALE)
+app.add_middleware(LocalizeMiddleware, default_locale=settings.DEFAULT_LOCALE)
 
 # Сквозной трекер запросов (Ray ID), защита от атак и логирование ошибок.
 app.add_middleware(RequestTrackerMiddleware)

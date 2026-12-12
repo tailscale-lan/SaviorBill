@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useEffect, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Archive, ArchiveRestore, ExternalLink, KeyRound, Plus, ShieldCheck, Trash2 } from "lucide-react"
@@ -55,6 +56,7 @@ function ProviderFormDialog({
   onOpenChange: (v: boolean) => void
   provider: Provider | null
 }) {
+  const { t: tr } = useTranslation()
   const isEdit = !!provider
   const [slug, setSlug] = useState("")
   const [title, setTitle] = useState("")
@@ -105,21 +107,21 @@ function ProviderFormDialog({
       return api.post("/v1/admin/oauth", { ...body, slug })
     },
     onSuccess: () => {
-      toastSuccess(isEdit ? "Провайдер обновлён" : "Провайдер создан")
+      toastSuccess(isEdit ? tr("common:providerUpdated") : tr("common:providerCreated"))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-oauth-providers"] })
     },
     onError: (e: unknown) =>
       toastError(
-        isEdit ? "Не удалось обновить провайдера" : "Не удалось создать провайдера",
-        (e as Error).message === "invalid json" ? "secrets должен быть корректным JSON" : getErrorDetail(e),
+        isEdit ? tr("common:failedToUpdateTheProvider") : tr("common:failedToCreateTheProvider"),
+        (e as Error).message === "invalid json" ? tr("oauth:secretsMustBeValidJSON") : getErrorDetail(e),
       ),
   })
 
   const tabs: TabDefinition[] = [
     {
       id: "general",
-      label: "Основное",
+      label: tr("common:general"),
       icon: ShieldCheck,
       content: (
         <div className="space-y-4">
@@ -128,7 +130,7 @@ function ProviderFormDialog({
               type="button"
               onClick={() => setPickerOpen(true)}
               className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background hover:border-primary transition-colors cursor-pointer"
-              title="Выбрать иконку из медиаархива"
+              title={tr("common:selectAnIconFromTheMediaArchive")}
             >
               {iconUrl ? (
                 <img src={iconUrl} alt="" className="size-full object-cover" />
@@ -137,10 +139,8 @@ function ProviderFormDialog({
               )}
             </button>
             <div className="space-y-0.5">
-              <p className="text-xs font-medium">Иконка OAuth-провайдера</p>
-              <p className="text-[10px] text-muted-foreground">
-                Отображается на кнопке входа для пользователей
-              </p>
+              <p className="text-xs font-medium">{tr("oauth:oauthProviderIcon")}</p>
+              <p className="text-[10px] text-muted-foreground">{tr("oauth:shownOnTheSignInButtonForUsers")}</p>
               {iconUrl && (
                 <button
                   type="button"
@@ -149,61 +149,59 @@ function ProviderFormDialog({
                     setIconUrl(null)
                   }}
                   className="text-[10px] text-destructive hover:underline cursor-pointer"
-                >
-                  Удалить иконку
-                </button>
+                >{tr("common:deleteIcon")}</button>
               )}
             </div>
           </div>
 
           {!isEdit && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Слаг провайдера (уникальный ключ)</Label>
+              <Label className="text-xs">{tr("common:providerSlugUniqueKey")}</Label>
               <Input
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="google"
+                placeholder={tr("oauth:google")}
                 autoFocus
                 className="font-mono text-xs"
               />
-              <p className="text-[10px] text-muted-foreground">Используется в URL роутинге, например `/auth/oauth/google`</p>
+              <p className="text-[10px] text-muted-foreground">{tr("oauth:usedInURLRoutingForExampleAuthOauth")}</p>
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Отображаемое название</Label>
+            <Label className="text-xs">{tr("common:displayName")}</Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Google (Вход через аккаунт)"
+              placeholder={tr("oauth:googleSignInWithAccount")}
               className="text-xs"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Lua-скрипт (обработка start/callback) *</Label>
+            <Label className="text-xs">{tr("oauth:luaScriptStartCallbackHandling")}</Label>
             <LuaScriptSelect
               kind="auth"
               value={scriptId}
               onChange={setScriptId}
-              placeholder="Выберите Lua-скрипт аутентификации"
+              placeholder={tr("oauth:selectAnAuthenticationLuaScript")}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Запрашиваемые права (OAuth Scopes)</Label>
+            <Label className="text-xs">{tr("oauth:requestedPermissionsOAuthScopes")}</Label>
             <Input
               value={scopes}
               onChange={(e) => setScopes(e.target.value)}
               className="font-mono text-xs"
-              placeholder="openid email profile"
+              placeholder={tr("oauth:openidEmailProfile")}
             />
           </div>
 
           <div className="flex h-9 items-center justify-between rounded-md border border-input bg-background px-3 py-1">
             <div>
-              <span className="text-xs font-medium">Статус провайдера</span>
-              <p className="text-[10px] text-muted-foreground">Разрешить вход через этот сервис</p>
+              <span className="text-xs font-medium">{tr("oauth:providerStatus")}</span>
+              <p className="text-[10px] text-muted-foreground">{tr("oauth:allowSigningInWithThisService")}</p>
             </div>
             <Switch checked={enabled} onCheckedChange={setEnabled} />
           </div>
@@ -212,17 +210,17 @@ function ProviderFormDialog({
     },
     {
       id: "secrets",
-      label: "Ключи и секреты",
+      label: tr("common:keysAndSecrets"),
       icon: KeyRound,
-      badge: isEdit ? "Зашифровано" : undefined,
+      badge: isEdit ? tr("common:encrypted") : undefined,
       content: (
         <div className="space-y-3">
           <KeySecretEditor
-            title="OAuth Client Credentials"
+            title={tr("oauth:oauthClientCredentials")}
             description={
               isEdit
-                ? "Оставьте значения пустыми или {}, если не хотите менять сохранённые ключи"
-                : "Укажите client_id, client_secret и адреса эндпоинтов"
+                ? tr("oauth:leaveValuesEmptyOrIfYouDoNot")
+                : tr("oauth:enterClientIdClientSecretAndTheEndpoint")
             }
             value={secretsText}
             onChange={(_, text) => setSecretsText(text)}
@@ -237,17 +235,17 @@ function ProviderFormDialog({
       <TabbedDialog
         open={open}
         onOpenChange={onOpenChange}
-        title={isEdit ? `OAuth «${provider?.title || provider?.slug}»` : "Новый OAuth-провайдер"}
-        description="Настройка внешней авторизации и входа через соцсети"
+        title={isEdit ? `OAuth «${provider?.title || provider?.slug}»` : tr("oauth:newOAuthProvider")}
+        description={tr("oauth:externalAuthorizationAndSocialSignInSetup")}
         tabs={tabs}
         primaryAction={{
-          label: isEdit ? "Сохранить изменения" : "Создать провайдера",
+          label: isEdit ? tr("common:saveChanges") : tr("common:createProvider"),
           onClick: () => save.mutate(),
           disabled: (!isEdit && slug.trim().length < 2) || !scriptId || save.isPending,
           loading: save.isPending,
         }}
         secondaryAction={{
-          label: "Отмена",
+          label: tr("common:cancel"),
           onClick: () => onOpenChange(false),
         }}
       />
@@ -273,35 +271,32 @@ function DeleteProviderDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const del = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/oauth/${provider.id}`),
     onSuccess: () => {
-      toastSuccess(`Провайдер «${provider.title ?? provider.slug}» удалён`)
+      toastSuccess(tr("oauth:providerDeleted", { arg0: provider.title ?? provider.slug }))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-oauth-providers"] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить провайдера", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToDeleteTheProvider"), getErrorDetail(e)),
   })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить провайдера «{provider.title ?? provider.slug}»?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Привязки пользователей к этому провайдеру останутся, но вход через него станет недоступен.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{tr("oauth:deleteProvider")}{provider.title ?? provider.slug}»?</AlertDialogTitle>
+          <AlertDialogDescription>{tr("oauth:usersLinksToThisProviderRemainButSigning")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={del.isPending}
             onClick={() => del.mutate()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Удалить
-          </AlertDialogAction>
+          >{tr("common:delete")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -309,6 +304,7 @@ function DeleteProviderDialog({
 }
 
 export function OAuthProvidersPage() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { can } = useAuth()
   const [creating, setCreating] = useState(false)
@@ -335,27 +331,27 @@ export function OAuthProvidersPage() {
       api.patch(`/v1/admin/oauth/${id}`, { enabled }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-oauth-providers"] })
-      toastSuccess("Статус провайдера обновлён")
+      toastSuccess(tr("common:providerStatusUpdated"))
     },
-    onError: (e: unknown) => toastError("Не удалось обновить статус", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToUpdateTheStatus"), getErrorDetail(e)),
   })
 
   const archive = useMutation({
     mutationFn: async (id: number) => api.post(`/v1/admin/oauth/${id}/archive`),
     onSuccess: () => {
-      toastSuccess("OAuth-провайдер перемещён в архив")
+      toastSuccess(tr("oauth:oauthProviderMovedToTheArchive"))
       void qc.invalidateQueries({ queryKey: ["admin-oauth-providers"] })
     },
-    onError: (e: unknown) => toastError("Не удалось архивировать провайдера", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToArchiveTheProvider"), getErrorDetail(e)),
   })
 
   const unarchive = useMutation({
     mutationFn: async (id: number) => api.post(`/v1/admin/oauth/${id}/unarchive`),
     onSuccess: () => {
-      toastSuccess("OAuth-провайдер восстановлен из архива")
+      toastSuccess(tr("oauth:oauthProviderRestoredFromTheArchive"))
       void qc.invalidateQueries({ queryKey: ["admin-oauth-providers"] })
     },
-    onError: (e: unknown) => toastError("Не удалось восстановить провайдера", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToRestoreTheProvider"), getErrorDetail(e)),
   })
 
   const filteredProviders = useMemo(
@@ -370,10 +366,8 @@ export function OAuthProvidersPage() {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">OAuth-провайдеры</h1>
-          <p className="text-sm text-muted-foreground">
-            Вход через социальные сети и сторонние сервисы (Google, Telegram, GitHub…).
-          </p>
+          <h1 className="text-xl font-semibold">{tr("oauth:oauthProviders")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("oauth:signInWithSocialNetworksAndThirdParty")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -382,23 +376,22 @@ export function OAuthProvidersPage() {
             onClick={() => setShowArchived((v) => !v)}
           >
             <Archive className="mr-1.5 size-4" />
-            {showArchived ? "Активные" : "Архив"}
+            {showArchived ? tr("common:active3") : tr("common:archive")}
           </Button>
           {canCreate && (
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus className="mr-1.5 size-4" /> Добавить
-            </Button>
+              <Plus className="mr-1.5 size-4" /> {tr("common:add2")}</Button>
           )}
         </div>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Загрузка провайдеров…</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">{tr("common:loadingProviders")}</p>}
 
       {!isLoading && filteredProviders.length === 0 && (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {showArchived
-            ? "Архив OAuth-провайдеров пуст."
-            : "OAuth-провайдеры ещё не настроены."}
+            ? tr("oauth:theOAuthProviderArchiveIsEmpty")
+            : tr("oauth:noOAuthProvidersConfiguredYet")}
         </p>
       )}
 
@@ -446,15 +439,13 @@ export function OAuthProvidersPage() {
                     </Badge>
                   )}
                 </div>
-                <div className="text-muted-foreground">
-                  Скрипт: {s ? <span className="text-foreground">{s.name ?? s.slug}</span> : <span className="italic">#{p.script_id}</span>}
+                <div className="text-muted-foreground">{tr("common:script3")} {s ? <span className="text-foreground">{s.name ?? s.slug}</span> : <span className="italic">#{p.script_id}</span>}
                 </div>
                 <div
                   className="flex items-center justify-between pt-2 border-t"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 font-mono">
-                    /auth/oauth/{p.slug}/callback <ExternalLink className="size-3" />
+                  <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 font-mono">{tr("oauth:authOauth")}{p.slug}{tr("oauth:callback")} <ExternalLink className="size-3" />
                   </span>
                   <div className="flex items-center gap-1">
                     {canEdit && (
@@ -462,7 +453,7 @@ export function OAuthProvidersPage() {
                         size="icon"
                         variant="ghost"
                         className="size-7 text-muted-foreground hover:text-foreground"
-                        title={p.extra?.is_archived ? "Восстановить из архива" : "В архив"}
+                        title={p.extra?.is_archived ? tr("common:restoreFromArchive") : tr("common:archive2")}
                         onClick={() =>
                           p.extra?.is_archived ? unarchive.mutate(p.id) : archive.mutate(p.id)
                         }

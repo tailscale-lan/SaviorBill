@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react"
 import {
   Check,
@@ -139,6 +140,7 @@ export interface MediaSectionHandle {
 
 export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" | "view"; userId?: number }>(
   function ProfileMediaSection({ mode, userId }, ref) {
+  const { t: tr } = useTranslation()
   const isOwn = mode === "own"
   const qc = useQueryClient()
   const { can } = useAuth()
@@ -224,9 +226,9 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
     },
     onSuccess: () => {
       invalidateProfile()
-      toastSuccess("Аватар обновлён")
+      toastSuccess(tr("common:avatarUpdated"))
     },
-    onError: () => toastError("Не удалось установить аватар"),
+    onError: () => toastError(tr("common:failedToSetTheAvatar")),
   })
 
   // Живой статус конвертации всех токенов, ещё не готовых — один WS вместо
@@ -252,7 +254,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
       return { ...j, phase: "done", convertPct: 100 }
     }
     if (snap.state === "error" || snap.state === "failed") {
-      return { ...j, phase: "error", error: "не удалось обработать файл" }
+      return { ...j, phase: "error", error: tr("common:failedToProcessTheFile") }
     }
     return {
       ...j,
@@ -416,7 +418,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
         setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, phase: "queued", token } : j)))
       })
       .catch((err) => {
-        const msg = err?.response?.data?.detail ?? err?.message ?? "не удалось загрузить файл"
+        const msg = err?.response?.data?.detail ?? err?.message ?? tr("profile:failedToUploadTheFile")
         setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, phase: "error", error: String(msg) } : j)))
       })
   }
@@ -480,8 +482,8 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
         <EmptyMedia>
           <ShieldOff className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Недостаточно прав</EmptyTitle>
-        <EmptyDescription>Нужно право media.read, чтобы смотреть чужие медиа.</EmptyDescription>
+        <EmptyTitle>{tr("profile:insufficientPermissions")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:requiresTheMediaReadPermissionToViewOther")}</EmptyDescription>
       </Empty>
     )
   }
@@ -520,7 +522,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
       }}
     >
       <Plus className="size-5" />
-      <span className="text-[10px]">Загрузить</span>
+      <span className="text-[10px]">{tr("common:upload2")}</span>
     </button>
   ) : null
 
@@ -563,10 +565,10 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground">
           {selected.size > 0
-            ? `Выбрано: ${selected.size}`
+            ? tr("profile:selected", { arg0: selected.size })
             : isOwn
-              ? "Ваши загрузки"
-              : "Загрузки пользователя"}
+              ? tr("profile:yourUploads")
+              : tr("profile:userUploads")}
         </span>
         <div className="flex items-center gap-1.5">
           {selected.size > 0 ? (
@@ -576,9 +578,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                 size="sm"
                 variant="outline"
                 onClick={() => setSelected(new Set((data?.items ?? []).map((m) => m.token)))}
-              >
-                Выделить все
-              </Button>
+              >{tr("profile:selectAll")}</Button>
               <AlertDialog>
                 <AlertDialogTrigger
                   render={
@@ -587,20 +587,16 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                         <Loader2 className="size-3.5 animate-spin" />
                       ) : (
                         <Trash2 className="size-3.5" />
-                      )}
-                      Удалить выбранные
-                    </Button>
+                      )}{tr("profile:deleteSelected")}</Button>
                   }
                 />
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Удалить {selected.size} файлов?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Файлы будут удалены без возможности восстановления.
-                    </AlertDialogDescription>
+                    <AlertDialogTitle>{tr("common:delete")} {selected.size} {tr("profile:files")}</AlertDialogTitle>
+                    <AlertDialogDescription>{tr("profile:theFilesWillBeDeletedPermanently")}</AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Отмена</AlertDialogCancel>
+                    <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
                     <AlertDialogAction
                       variant="destructive"
                       onClick={() =>
@@ -608,9 +604,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                           (data?.items ?? []).filter((m) => selected.has(m.token)),
                         )
                       }
-                    >
-                      Удалить
-                    </AlertDialogAction>
+                    >{tr("common:delete")}</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -626,12 +620,10 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                   size="sm"
                   variant="ghost"
                   onClick={() => setSelected(new Set((data?.items ?? []).map((m) => m.token)))}
-                >
-                  Выделить все
-                </Button>
+                >{tr("profile:selectAll")}</Button>
               )}
               <Badge variant={quotaReached ? "destructive" : "outline"} className="text-[11px] font-normal">
-                {quotaLabel ?? `${data?.total ?? 0}${isOwn ? " · безлимит" : ""}`}
+                {quotaLabel ?? `${data?.total ?? 0}${isOwn ? tr("profile:unlimited") : ""}`}
               </Badge>
             </>
           )}
@@ -684,11 +676,11 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                 <EmptyMedia>
                   <ImageOff className="size-8 text-muted-foreground" />
                 </EmptyMedia>
-                <EmptyTitle>Нет файлов</EmptyTitle>
+                <EmptyTitle>{tr("profile:noFiles")}</EmptyTitle>
                 <EmptyDescription>
                   {isOwn
-                    ? "Перетащите файл сюда или нажмите «Загрузить»"
-                    : "У пользователя нет загруженных файлов"}
+                    ? tr("profile:dragAFileHereOrClickUpload")
+                    : tr("profile:theUserHasNoUploadedFiles")}
                 </EmptyDescription>
                 {isOwn && (
                   <Button
@@ -698,9 +690,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                     className="mt-2"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <Plus className="size-3.5" />
-                    Загрузить
-                  </Button>
+                    <Plus className="size-3.5" />{tr("common:upload2")}</Button>
                 )}
               </Empty>
             </div>
@@ -709,9 +699,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
       </div>
 
       {del.isError && (
-        <p className="text-xs text-destructive">
-          Не удалось удалить — возможно, файл ещё используется в заказе.
-        </p>
+        <p className="text-xs text-destructive">{tr("profile:failedToDeleteTheFileMayStillBe")}</p>
       )}
 
       {previewItem && (
@@ -737,7 +725,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
           caption={
             <>
               {STATUS_LABEL[previewItem.status] ?? previewItem.status} · {fmtSize(previewItem.size)} ·{" "}
-              {previewItem.mime ?? "—"} · загружено {fmtDateTime(previewItem.created_at)}
+              {previewItem.mime ?? "—"} {tr("common:uploaded")} {fmtDateTime(previewItem.created_at)}
             </>
           }
         >
@@ -797,14 +785,11 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
       <AlertDialog open={Boolean(confirmCancelJob)} onOpenChange={(open) => !open && setConfirmCancelJob(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отменить конвертацию файла?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("profile:cancelTheFileConversion")}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmCancelJob && (
-                <>
-                  Задача будет остановлена на сервере.
-                  {confirmCancelJob.workerId && (
-                    <span className="block mt-1 font-mono text-xs text-foreground">
-                      Выполняющий инстанс: {confirmCancelJob.workerId}
+                <>{tr("profile:theTaskWillBeStoppedOnTheServer")}{confirmCancelJob.workerId && (
+                    <span className="block mt-1 font-mono text-xs text-foreground">{tr("common:runningInstance")} {confirmCancelJob.workerId}
                     </span>
                   )}
                 </>
@@ -812,7 +797,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Продолжить обработку</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:continueProcessing")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
               onClick={() => {
@@ -821,9 +806,7 @@ export const ProfileMediaSection = forwardRef<MediaSectionHandle, { mode: "own" 
                 }
                 setConfirmCancelJob(null)
               }}
-            >
-              Отменить задачу
-            </AlertDialogAction>
+            >{tr("common:cancelTask")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -868,6 +851,7 @@ function MediaCard({
   onCopyLink: () => void
   onSetAvatar: () => void
 }) {
+  const { t: tr } = useTranslation()
   const { job, item } = cell
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -955,7 +939,7 @@ function MediaCard({
       {canDelete && (
         <button
           type="button"
-          aria-label={selected ? "Убрать выделение" : "Выделить"}
+          aria-label={selected ? tr("profile:clearSelection") : tr("profile:select")}
           onClick={(e) => {
             e.stopPropagation()
             onToggleSelect()
@@ -970,7 +954,7 @@ function MediaCard({
         <>
           <button
             type="button"
-            title="Отменить задачу"
+            title={tr("common:cancelTask")}
             onClick={(e) => {
               e.stopPropagation()
               onCancelJob(job!)
@@ -997,14 +981,10 @@ function MediaCard({
         <ContextMenuTrigger>{card}</ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem onClick={isVideo ? onOpenGallery : () => setDetailsOpen(true)}>
-            <Images className="size-4" />
-            Подробности
-          </ContextMenuItem>
+            <Images className="size-4" />{tr("profile:details")}</ContextMenuItem>
           {canSetAvatar && !isVideo && item.status === "ready" && (
             <ContextMenuItem onClick={onSetAvatar}>
-              <UserRound className="size-4" />
-              Использовать как аватар
-            </ContextMenuItem>
+              <UserRound className="size-4" />{tr("profile:useAsAvatar")}</ContextMenuItem>
           )}
           <ContextMenuItem
             onClick={() => {
@@ -1014,29 +994,22 @@ function MediaCard({
               a.click()
             }}
           >
-            <Download className="size-4" />
-            Скачать
-          </ContextMenuItem>
+            <Download className="size-4" />{tr("profile:download")}</ContextMenuItem>
           <ContextMenuItem onClick={onCopyLink}>
-            <Copy className="size-4" />
-            Скопировать ссылку
-          </ContextMenuItem>
+            <Copy className="size-4" />{tr("common:copyLink")}</ContextMenuItem>
           <ContextMenuItem
             onClick={async () => {
               await navigator.clipboard.writeText(item.token)
-              toastSuccess("Токен скопирован в буфер")
+              toastSuccess(tr("profile:tokenCopiedToClipboard"))
             }}
           >
-            <Copy className="size-4" />
-            Скопировать токен ({item.token.slice(0, 8)}…)
+            <Copy className="size-4" />{tr("profile:copyToken")}{item.token.slice(0, 8)}…)
           </ContextMenuItem>
           {canDelete && (
             <>
               <ContextMenuSeparator />
               <ContextMenuItem variant="destructive" onClick={() => setConfirmOpen(true)}>
-                <Trash2 className="size-4" />
-                Удалить
-              </ContextMenuItem>
+                <Trash2 className="size-4" />{tr("common:delete")}</ContextMenuItem>
             </>
           )}
         </ContextMenuContent>
@@ -1046,16 +1019,13 @@ function MediaCard({
         <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Удалить файл?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Файл будет удалён без возможности восстановления. Если он используется
-                как аватар — аватар будет сброшен.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{tr("profile:deleteTheFile")}</AlertDialogTitle>
+              <AlertDialogDescription>{tr("profile:theFileWillBeDeletedPermanentlyIfIt")}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Отмена</AlertDialogCancel>
+              <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
               <AlertDialogAction variant="destructive" disabled={deleting} onClick={onDelete}>
-                {deleting ? <Loader2 className="size-3.5 animate-spin" /> : "Удалить"}
+                {deleting ? <Loader2 className="size-3.5 animate-spin" /> : tr("common:delete")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -1065,17 +1035,17 @@ function MediaCard({
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Подробности файла</DialogTitle>
-            <DialogDescription>ID {item.id}</DialogDescription>
+            <DialogTitle>{tr("profile:fileDetails")}</DialogTitle>
+            <DialogDescription>{tr("common:id")} {item.id}</DialogDescription>
           </DialogHeader>
           <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
-            <dt className="text-muted-foreground">Тип</dt>
-            <dd>{isVideo ? "Видео" : "Фото"}</dd>
-            <dt className="text-muted-foreground">Размер</dt>
+            <dt className="text-muted-foreground">{tr("common:type")}</dt>
+            <dd>{isVideo ? tr("common:video") : tr("common:photo")}</dd>
+            <dt className="text-muted-foreground">{tr("common:size")}</dt>
             <dd>{fmtSize(item.size)}</dd>
-            <dt className="text-muted-foreground">Статус</dt>
+            <dt className="text-muted-foreground">{tr("common:status")}</dt>
             <dd>{STATUS_LABEL[item.status] ?? item.status}</dd>
-            <dt className="text-muted-foreground">Загружено</dt>
+            <dt className="text-muted-foreground">{tr("profile:uploaded")}</dt>
             <dd>{fmtDateTime(item.created_at)}</dd>
             {metaRows(item.meta, item.kind).map((row) => (
               <FragmentRow key={row.label} label={row.label} value={row.value} />
@@ -1105,6 +1075,7 @@ function UploadPlaceholder({
   onRetry: () => void
   onCancel: () => void
 }) {
+  const { t: tr } = useTranslation()
   return (
     <div className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
       {job.previewUrl ? (
@@ -1116,7 +1087,7 @@ function UploadPlaceholder({
       )}
       <button
         type="button"
-        title="Отменить задачу"
+        title={tr("common:cancelTask")}
         onClick={(e) => {
           e.stopPropagation()
           onCancel()
@@ -1137,9 +1108,7 @@ function UploadPlaceholder({
               className="mt-1 h-6 px-2 text-[10px]"
               onClick={onRetry}
             >
-              <RotateCcw className="size-3" />
-              Повторить
-            </Button>
+              <RotateCcw className="size-3" />{tr("common:retry")}</Button>
           </>
         ) : (
           <ProgressOverlayBody
@@ -1171,6 +1140,7 @@ function ProgressOverlayBody({
   error: string | null
   workerId?: string | null
 }) {
+  const { t: tr } = useTranslation()
   const eta = fmtEta(etaSec)
   if (phase === "error") {
     return (
@@ -1181,13 +1151,13 @@ function ProgressOverlayBody({
     )
   }
   if (phase === "done") {
-    return <span className="text-[11px] font-medium">Готово ✓</span>
+    return <span className="text-[11px] font-medium">{tr("profile:done")}</span>
   }
   if (phase === "queued") {
     return (
       <>
         <Clock className="size-4" />
-        <span className="text-[10px]">В очереди…</span>
+        <span className="text-[10px]">{tr("common:queued2")}</span>
         {workerId && <span className="text-[9px] font-mono text-white/70">{workerId}</span>}
       </>
     )
@@ -1196,7 +1166,7 @@ function ProgressOverlayBody({
     <>
       <Loader2 className="size-4 animate-spin" />
       <span className="text-[10px]">
-        {phase === "uploading" ? `Загрузка ${uploadPct ?? 0}%` : "Обработка…"}
+        {phase === "uploading" ? tr("profile:uploading", { arg0: uploadPct ?? 0 }) : tr("profile:processing")}
         {phase === "processing" && convertPct != null ? ` ${Math.round(convertPct)}%` : ""}
       </span>
       <Progress value={phase === "uploading" ? uploadPct ?? 0 : convertPct ?? 0} className="w-full px-1" />

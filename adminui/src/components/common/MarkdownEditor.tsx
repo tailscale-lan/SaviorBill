@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useRef, useState } from "react"
 import { Eye, Edit3, Columns, FileUp, Sparkles } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -13,27 +15,16 @@ interface MarkdownEditorProps {
   className?: string
 }
 
-const KEY_DELIVERY_TEMPLATE = `### 🔑 Инструкция по активации ключа
-
-Спасибо за покупку! Ваш лицензионный ключ отображен выше.
-
-#### Шаги для активации:
-1. Перейдите на официальный сайт сервиса или откройте приложение.
-2. Авторизуйтесь под своей учетной записью.
-3. В разделе **«Активация кода / Redeem Code»** вставьте полученный ключ.
-4. Нажмите кнопку **«Применить»**.
-
-> **Важно:** Сохраняйте этот ключ в надежном месте. При возникновении проблем обратитесь в службу поддержки.
-`
 
 export function MarkdownEditor({
   value,
   onChange,
-  label = "Инструкция к товару (Markdown)",
-  description = "Инструкция отобразится покупателю в окне статуса заказа после успешной оплаты",
-  placeholder = "Введите текст инструкции в формате Markdown...",
+  label = translate("common:productInstructionsMarkdown"),
+  description = translate("common:theInstructionsAreShownToTheBuyerIn"),
+  placeholder = translate("common:enterTheInstructionsInMarkdown"),
   className = "",
 }: MarkdownEditorProps) {
+  const { t: tr } = useTranslation()
   const [viewMode, setViewMode] = useState<"edit" | "preview" | "split">("edit")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -81,8 +72,7 @@ export function MarkdownEditor({
             className="h-7 text-xs gap-1"
             onClick={() => fileInputRef.current?.click()}
           >
-            <FileUp className="size-3.5" /> Загрузить .md
-          </Button>
+            <FileUp className="size-3.5" /> {tr("common:uploadMd")}</Button>
 
           {!value && (
             <Button
@@ -90,10 +80,9 @@ export function MarkdownEditor({
               variant="outline"
               size="sm"
               className="h-7 text-xs gap-1"
-              onClick={() => onChange(KEY_DELIVERY_TEMPLATE)}
+              onClick={() => onChange(tr("common:keyActivationInstructionsThankYouForYourPurchase"))}
             >
-              <Sparkles className="size-3.5" /> Вставить шаблон
-            </Button>
+              <Sparkles className="size-3.5" /> {tr("common:insertTemplate")}</Button>
           )}
 
           {/* View mode toggle */}
@@ -104,30 +93,27 @@ export function MarkdownEditor({
               className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors flex items-center gap-1 ${
                 viewMode === "edit" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}
-              title="Режим редактирования"
+              title={tr("common:editMode")}
             >
-              <Edit3 className="size-3" /> Редактор
-            </button>
+              <Edit3 className="size-3" /> {tr("common:editor")}</button>
             <button
               type="button"
               onClick={() => setViewMode("preview")}
               className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors flex items-center gap-1 ${
                 viewMode === "preview" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}
-              title="Предпросмотр"
+              title={tr("common:preview")}
             >
-              <Eye className="size-3" /> Предпросмотр
-            </button>
+              <Eye className="size-3" /> {tr("common:preview")}</button>
             <button
               type="button"
               onClick={() => setViewMode("split")}
               className={`hidden sm:flex px-2 py-0.5 rounded text-[11px] font-medium transition-colors items-center gap-1 ${
                 viewMode === "split" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
               }`}
-              title="Раздельный просмотр (Split)"
+              title={tr("common:splitView")}
             >
-              <Columns className="size-3" /> Сплит
-            </button>
+              <Columns className="size-3" /> {tr("common:split")}</button>
           </div>
         </div>
       </div>
@@ -143,8 +129,8 @@ export function MarkdownEditor({
             className="font-mono text-xs leading-relaxed resize-y bg-background/80"
           />
           <div className="flex items-center justify-between text-[10px] text-muted-foreground px-1">
-            <span>Поддерживается разметка Markdown (заголовки, списки, цитаты, код)</span>
-            <span>{value.length} символов</span>
+            <span>{tr("common:markdownIsSupportedHeadingsListsQuotesCode")}</span>
+            <span>{value.length} {tr("common:characters")}</span>
           </div>
         </div>
       )}

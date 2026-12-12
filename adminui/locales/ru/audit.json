@@ -1,0 +1,11 @@
+{
+  "actor": "Актор",
+  "administratorActionsWillAppearHere": "Действия администраторов появятся здесь.",
+  "auditRecord": "Запись аудита #",
+  "empty": "пусто",
+  "noRecords": "Записей нет",
+  "result": "Результат",
+  "searchByActionTarget": "Поиск по действию/цели…",
+  "target": "Цель",
+  "technicalDetailsMeta": "Технические детали (meta)"
+}

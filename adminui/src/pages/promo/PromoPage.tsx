@@ -1,3 +1,5 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Gift, MoreHorizontal, Plus, Ticket, Trash2 } from "lucide-react"
@@ -74,9 +76,9 @@ interface Page<T> {
 }
 
 const KIND_LABEL: Record<Catalog["kind"], string> = {
-  bonus: "Бонус на баланс",
-  discount: "Скидка",
-  service: "Выдача услуги",
+  get bonus() { return translate("promo:balanceBonus") },
+  get discount() { return translate("promo:discount") },
+  get service() { return translate("promo:serviceDelivery") },
 }
 
 function CatalogFormDialog({
@@ -88,6 +90,7 @@ function CatalogFormDialog({
   onOpenChange: (v: boolean) => void
   catalog: Catalog | null
 }) {
+  const { t: tr } = useTranslation()
   const isEdit = !!catalog
   const { symbol: currencySymbol } = useInstanceCurrency()
   const [name, setName] = useState("")
@@ -128,26 +131,26 @@ function CatalogFormDialog({
       return api.post("/v1/admin/promo/catalogs", { ...body, slug })
     },
     onSuccess: () => {
-      toastSuccess(isEdit ? "Каталог обновлён" : "Каталог создан")
+      toastSuccess(isEdit ? tr("common:catalogUpdated") : tr("common:catalogCreated"))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-promo-catalogs"] })
     },
-    onError: (e: unknown) => toastError(isEdit ? "Не удалось обновить каталог" : "Не удалось создать каталог", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(isEdit ? tr("common:failedToUpdateTheCatalog") : tr("common:failedToCreateTheCatalog"), getErrorDetail(e)),
   })
 
   const tabs: TabDefinition[] = [
     {
       id: "general",
-      label: "Параметры кампании",
+      label: tr("promo:campaignParameters"),
       icon: Gift,
       content: (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Название каталога промокодов</Label>
+            <Label className="text-xs">{tr("promo:promoCodeCatalogName")}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Новогодняя акция 2025"
+              placeholder={tr("promo:newYearPromo2025")}
               className="text-xs"
               autoFocus
             />
@@ -155,33 +158,33 @@ function CatalogFormDialog({
 
           {!isEdit && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Слаг каталога (уникальный ключ)</Label>
+              <Label className="text-xs">{tr("promo:catalogSlugUniqueKey")}</Label>
               <Input
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="new-year-2025"
+                placeholder={tr("promo:newYear2025")}
                 className="font-mono text-xs"
               />
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Тип действия промокода</Label>
+            <Label className="text-xs">{tr("promo:promoCodeActionType")}</Label>
             <Select value={kind} onValueChange={(v) => setKind((v as Catalog["kind"]) ?? "bonus")}>
               <SelectTrigger className="text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="bonus">Бонус на баланс аккаунта</SelectItem>
-                <SelectItem value="discount">Скидка на заказ</SelectItem>
-                <SelectItem value="service">Прямая выдача услуги</SelectItem>
+                <SelectItem value="bonus">{tr("promo:accountBalanceBonus")}</SelectItem>
+                <SelectItem value="discount">{tr("promo:orderDiscount")}</SelectItem>
+                <SelectItem value="service">{tr("promo:directServiceGrant")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {kind !== "service" && (
             <div className="space-y-1.5">
-              <Label className="text-xs">{kind === "bonus" ? "Сумма начисляемого бонуса" : "Размер скидки"}</Label>
+              <Label className="text-xs">{kind === "bonus" ? tr("promo:bonusAmountToCredit") : tr("promo:discountAmount")}</Label>
               <Input
                 type="number"
                 min={0}
@@ -195,14 +198,14 @@ function CatalogFormDialog({
 
           {kind === "discount" && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Тип расчёта скидки</Label>
+              <Label className="text-xs">{tr("promo:discountCalculationType")}</Label>
               <Select value={discountType} onValueChange={(v) => setDiscountType((v as "percent" | "fixed") ?? "percent")}>
                 <SelectTrigger className="text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="percent">Процент от стоимости (%)</SelectItem>
-                  <SelectItem value="fixed">Фиксированная сумма ({currencySymbol})</SelectItem>
+                  <SelectItem value="percent">{tr("promo:percentageOfPrice")}</SelectItem>
+                  <SelectItem value="fixed">{tr("promo:fixedAmount")}{currencySymbol})</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -210,29 +213,29 @@ function CatalogFormDialog({
 
           {kind === "service" && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Услуга для выдачи</Label>
+              <Label className="text-xs">{tr("promo:serviceToIssue")}</Label>
               <ServiceSelect
                 value={serviceId}
                 onChange={setServiceId}
-                placeholder="Выберите выдаваемую услугу"
+                placeholder={tr("promo:selectTheServiceToIssue")}
               />
             </div>
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Лимит активаций разных кодов на одного пользователя</Label>
+            <Label className="text-xs">{tr("promo:limitOfActivationsOfDifferentCodesPerUser")}</Label>
             <Input
               type="number"
               min={1}
               value={perUser}
               onChange={(e) => setPerUser(e.target.value)}
-              placeholder="без лимита"
+              placeholder={tr("promo:noLimit")}
               className="text-xs font-mono"
             />
           </div>
 
           <div className="flex h-9 items-center justify-between rounded-md border border-input bg-background px-3 py-1">
-            <span className="text-xs text-muted-foreground">{isActive ? "Активен" : "Отключен"}</span>
+            <span className="text-xs text-muted-foreground">{isActive ? tr("common:active2") : tr("common:disabled2")}</span>
             <Switch checked={isActive} onCheckedChange={setIsActive} />
           </div>
         </div>
@@ -244,17 +247,17 @@ function CatalogFormDialog({
     <TabbedDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? `Каталог промокодов «${catalog?.name}»` : "Новый каталог промокодов"}
-      description="Группа промокодов с едиными правилами начисления бонусов или скидок"
+      title={isEdit ? tr("promo:promoCodeCatalog", { arg0: catalog?.name }) : tr("promo:newPromoCodeCatalog")}
+      description={tr("promo:aGroupOfPromoCodesWithTheSame")}
       tabs={tabs}
       primaryAction={{
-        label: isEdit ? "Сохранить изменения" : "Создать каталог",
+        label: isEdit ? tr("common:saveChanges") : tr("common:createCatalog"),
         onClick: () => save.mutate(),
         disabled: name.trim().length < 1 || (!isEdit && slug.trim().length < 2) || save.isPending,
         loading: save.isPending,
       }}
       secondaryAction={{
-        label: "Отмена",
+        label: tr("common:cancel"),
         onClick: () => onOpenChange(false),
       }}
     />
@@ -270,33 +273,32 @@ function DeleteCatalogDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const del = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/promo/catalogs/${catalog.id}`),
     onSuccess: () => {
-      toastSuccess(`Каталог «${catalog.name}» удалён`)
+      toastSuccess(tr("common:catalogDeleted", { arg0: catalog.name }))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-promo-catalogs"] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить каталог", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToDeleteTheCatalog"), getErrorDetail(e)),
   })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить каталог «{catalog.name}»?</AlertDialogTitle>
-          <AlertDialogDescription>Все коды каталога удалятся вместе с ним.</AlertDialogDescription>
+          <AlertDialogTitle>{tr("common:deleteCatalog")}{catalog.name}»?</AlertDialogTitle>
+          <AlertDialogDescription>{tr("promo:allCatalogCodesWillBeDeletedWithIt")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={del.isPending}
             onClick={() => del.mutate()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Удалить
-          </AlertDialogAction>
+          >{tr("common:delete")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -312,6 +314,7 @@ function IssueCodesDialog({
   onOpenChange: (v: boolean) => void
   catalogId: number
 }) {
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<"generate" | "explicit">("generate")
   const [count, setCount] = useState("10")
   const [prefix, setPrefix] = useState("")
@@ -332,29 +335,29 @@ function IssueCodesDialog({
       }),
     onSuccess: (res) => {
       const n = (res.data as unknown[]).length
-      toastSuccess(`Выпущено кодов: ${n}`)
+      toastSuccess(tr("promo:codesIssued", { arg0: n }))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-promo-codes", catalogId] })
     },
-    onError: (e: unknown) => toastError("Не удалось выпустить коды", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("promo:failedToIssueCodes"), getErrorDetail(e)),
   })
 
   const tabs: TabDefinition[] = [
     {
       id: "issue",
-      label: "Выпуск промокодов",
+      label: tr("promo:issuePromoCodes"),
       icon: Ticket,
       content: (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Способ генерации</Label>
+            <Label className="text-xs">{tr("promo:generationMethod")}</Label>
             <Select value={mode} onValueChange={(v) => setMode((v as "generate" | "explicit") ?? "generate")}>
               <SelectTrigger className="text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="generate">Сгенерировать случайные коды автоматически</SelectItem>
-                <SelectItem value="explicit">Задать список кодов вручную</SelectItem>
+                <SelectItem value="generate">{tr("promo:generateRandomCodesAutomatically")}</SelectItem>
+                <SelectItem value="explicit">{tr("promo:setTheListOfCodesManually")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -362,7 +365,7 @@ function IssueCodesDialog({
           {mode === "generate" ? (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Количество кодов</Label>
+                <Label className="text-xs">{tr("promo:numberOfCodes")}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -373,43 +376,43 @@ function IssueCodesDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Префикс кодов</Label>
+                <Label className="text-xs">{tr("promo:codePrefix")}</Label>
                 <Input
                   value={prefix}
                   onChange={(e) => setPrefix(e.target.value)}
                   maxLength={16}
-                  placeholder="NY2025"
+                  placeholder={tr("promo:ny2025")}
                   className="font-mono text-xs uppercase"
                 />
               </div>
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label className="text-xs">Коды (по одному на строку)</Label>
+              <Label className="text-xs">{tr("promo:codesOnePerLine")}</Label>
               <Textarea
                 className="font-mono text-xs"
                 rows={5}
                 value={explicitCodes}
                 onChange={(e) => setExplicitCodes(e.target.value)}
-                placeholder="PROMO-123&#10;PROMO-456&#10;PROMO-789"
+                placeholder={tr("promo:promo123PROMO456PROMO789")}
               />
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Лимит использований на один код</Label>
+              <Label className="text-xs">{tr("promo:usageLimitPerCode")}</Label>
               <Input
                 type="number"
                 min={1}
                 value={maxUses}
                 onChange={(e) => setMaxUses(e.target.value)}
-                placeholder="без лимита"
+                placeholder={tr("promo:noLimit")}
                 className="font-mono text-xs"
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Срок действия (до даты)</Label>
+              <Label className="text-xs">{tr("promo:validUntilDate")}</Label>
               <Input
                 type="date"
                 value={validTo}
@@ -427,17 +430,17 @@ function IssueCodesDialog({
     <TabbedDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Выпуск промокодов"
-      description="Генерация уникальных кодов для выбранного промо-каталога"
+      title={tr("promo:issuePromoCodes")}
+      description={tr("promo:generateUniqueCodesForTheSelectedPromoCatalog")}
       tabs={tabs}
       primaryAction={{
-        label: "Выпустить коды",
+        label: tr("promo:issueCodes"),
         onClick: () => issue.mutate(),
         disabled: issue.isPending || (mode === "generate" ? !Number(count) : !explicitCodes.trim()),
         loading: issue.isPending,
       }}
       secondaryAction={{
-        label: "Отмена",
+        label: tr("common:cancel"),
         onClick: () => onOpenChange(false),
       }}
     />
@@ -445,6 +448,7 @@ function IssueCodesDialog({
 }
 
 function CatalogCodesPanel({ catalog }: { catalog: Catalog }) {
+  const { t: tr } = useTranslation()
   const table = useDataTableQuery()
   const [issuing, setIssuing] = useState(false)
   const qc = useQueryClient()
@@ -469,30 +473,30 @@ function CatalogCodesPanel({ catalog }: { catalog: Catalog }) {
     mutationFn: async (vars: { id: number; is_active: boolean }) =>
       api.patch(`/v1/admin/promo/codes/${vars.id}`, { is_active: vars.is_active }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-promo-codes", catalog.id] }),
-    onError: (e: unknown) => toastError("Не удалось изменить код", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("promo:failedToChangeTheCode"), getErrorDetail(e)),
   })
 
   const remove = useMutation({
     mutationFn: async (id: number) => api.delete(`/v1/admin/promo/codes/${id}`),
     onSuccess: () => {
-      toastSuccess("Код удалён")
+      toastSuccess(tr("promo:codeDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-promo-codes", catalog.id] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить код", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("promo:failedToDeleteTheCode"), getErrorDetail(e)),
   })
 
   const columns: DataTableColumn<Code>[] = [
-    { key: "code", header: "Код", render: (c) => <span className="font-mono text-xs font-semibold">{c.code}</span> },
+    { key: "code", header: tr("common:code"), render: (c) => <span className="font-mono text-xs font-semibold">{c.code}</span> },
     {
-      header: "Активаций",
+      header: tr("promo:activations"),
       render: (c) => `${c.used_count}${c.max_uses ? ` / ${c.max_uses}` : ""}`,
     },
     {
-      header: "Срок",
-      render: (c) => (c.valid_to ? new Date(c.valid_to).toLocaleDateString() : "бессрочно"),
+      header: tr("promo:term"),
+      render: (c) => (c.valid_to ? formatLocal(new Date(c.valid_to), "date") : tr("common:noExpiry")),
     },
     {
-      header: "Активен",
+      header: tr("common:active2"),
       render: (c) => (
         <Switch
           checked={c.is_active}
@@ -519,12 +523,10 @@ function CatalogCodesPanel({ catalog }: { catalog: Catalog }) {
   return (
     <div className="space-y-3 pt-2">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
-          Список кодов каталога «{catalog.name}» (всего {data?.total ?? 0})
+        <p className="text-xs text-muted-foreground">{tr("promo:listOfCodesOfTheCatalog")}{catalog.name}{tr("promo:total")} {data?.total ?? 0})
         </p>
         <Button size="sm" variant="outline" onClick={() => setIssuing(true)}>
-          <Plus className="size-3.5" /> Выпустить ещё
-        </Button>
+          <Plus className="size-3.5" /> {tr("promo:issueMore")}</Button>
       </div>
 
       <DataTable
@@ -538,9 +540,9 @@ function CatalogCodesPanel({ catalog }: { catalog: Catalog }) {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Поиск по началу кода…"
-        emptyMessage="Кодов пока нет"
-        emptyHint="Выпустите первую пачку кодов для этого каталога."
+        searchPlaceholder={tr("promo:searchByCodePrefix")}
+        emptyMessage={tr("promo:noCodesYet")}
+        emptyHint={tr("promo:issueTheFirstBatchOfCodesForThis")}
         limit={table.limit}
         offset={table.offset}
         hasMore={data?.has_more ?? false}
@@ -554,8 +556,9 @@ function CatalogCodesPanel({ catalog }: { catalog: Catalog }) {
 }
 
 export function PromoPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
-  const { symbol: currencySymbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Catalog | null>(null)
   const [deleting, setDeleting] = useState<Catalog | null>(null)
@@ -574,25 +577,20 @@ export function PromoPage() {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Промокоды и акции</h1>
-          <p className="text-sm text-muted-foreground">
-            Каталоги промокодов: бонусы на баланс, скидки в процентах/суммах, выдача услуг.
-          </p>
+          <h1 className="text-xl font-semibold">{tr("promo:promoCodesAndPromotions")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("promo:promoCodeCatalogsBalanceBonusesPercentageAmountDiscounts")}</p>
         </div>
         {canCreate && (
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="size-4" /> Добавить каталог
-          </Button>
+            <Plus className="size-4" /> {tr("promo:addCatalog")}</Button>
         )}
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Загрузка…</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">{tr("common:loading2")}</p>}
       {!isLoading && (catalogs?.length ?? 0) === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground">
-            <Ticket className="size-6 text-primary" />
-            Каталогов промокодов ещё нет.
-          </CardContent>
+            <Ticket className="size-6 text-primary" />{tr("promo:noPromoCodeCatalogsYet")}</CardContent>
         </Card>
       )}
 
@@ -607,15 +605,15 @@ export function PromoPage() {
                     <span className="font-mono text-xs text-muted-foreground">{c.slug}</span>
                     <Badge variant="outline">{KIND_LABEL[c.kind]}</Badge>
                     <Badge variant={c.is_active ? "default" : "secondary"}>
-                      {c.is_active ? "активен" : "скрыт"}
+                      {c.is_active ? tr("common:active4") : tr("promo:hidden")}
                     </Badge>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {c.kind === "bonus" && `Бонус: ${c.value} ${currencySymbol}`}
+                    {c.kind === "bonus" && tr("promo:bonus", { arg0: formatMoney(c.value) })}
                     {c.kind === "discount" &&
-                      `Скидка: ${c.value} ${c.discount_type === "percent" ? "%" : currencySymbol}`}
-                    {c.kind === "service" && `Услуга #${c.service_id}`}
-                    {c.per_user && ` · не более ${c.per_user} шт/пользователь`}
+                      tr("promo:discount2", { arg0: c.discount_type === "percent" ? `${c.value}%` : formatMoney(c.value) })}
+                    {c.kind === "service" && tr("common:service2", { arg0: c.service_id })}
+                    {c.per_user && tr("promo:atMostPerUser", { arg0: c.per_user })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -624,8 +622,7 @@ export function PromoPage() {
                     variant={selectedCatalog?.id === c.id ? "secondary" : "outline"}
                     onClick={() => setSelectedCatalog(selectedCatalog?.id === c.id ? null : c)}
                   >
-                    <Ticket className="size-3.5" /> Коды
-                  </Button>
+                    <Ticket className="size-3.5" /> {tr("promo:codes")}</Button>
                   {(canEdit || canDelete) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger
@@ -636,14 +633,13 @@ export function PromoPage() {
                         }
                       />
                       <DropdownMenuContent align="end">
-                        {canEdit && <DropdownMenuItem onClick={() => setEditing(c)}>Изменить</DropdownMenuItem>}
+                        {canEdit && <DropdownMenuItem onClick={() => setEditing(c)}>{tr("common:edit")}</DropdownMenuItem>}
                         {canDelete && (
                           <DropdownMenuItem
                             onClick={() => setDeleting(c)}
                             className="text-destructive focus:text-destructive"
                           >
-                            <Trash2 className="size-4 mr-1.5" /> Удалить
-                          </DropdownMenuItem>
+                            <Trash2 className="size-4 mr-1.5" /> {tr("common:delete")}</DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>

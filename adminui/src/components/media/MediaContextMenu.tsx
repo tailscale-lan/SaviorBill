@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react"
 import {
   ContextMenu,
@@ -69,12 +70,13 @@ export function MediaContextMenu({
   canDelete = true,
   canSetAvatar = false,
 }: MediaContextMenuProps) {
+  const { t: tr } = useTranslation()
   const fullUrl = item.url.startsWith("http") ? item.url : `${window.location.origin}${item.url}`
 
   const copyToClipboard = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toastSuccess(`${label} скопирован в буфер`)
+      toastSuccess(tr("media:copiedToClipboard", { arg0: label }))
     } catch {
       // Ignore
     }
@@ -108,7 +110,7 @@ export function MediaContextMenu({
             className="gap-2 cursor-pointer"
           >
             <Eye className="size-4 text-muted-foreground" />
-            <span>Открыть просмотр</span>
+            <span>{tr("media:openPreview")}</span>
           </ContextMenuItem>
         )}
 
@@ -121,7 +123,7 @@ export function MediaContextMenu({
             className="gap-2 cursor-pointer"
           >
             <SlidersHorizontal className="size-4 text-muted-foreground" />
-            <span>Подробнее (превью и обложка)</span>
+            <span>{tr("media:morePreviewAndCover")}</span>
           </ContextMenuItem>
         )}
 
@@ -135,16 +137,16 @@ export function MediaContextMenu({
             className="gap-2 cursor-pointer"
           >
             <Pencil className="size-4 text-muted-foreground" />
-            <span>Переименовать</span>
+            <span>{tr("media:rename")}</span>
           </ContextMenuItem>
         )}
 
         <ContextMenuItem
-          onClick={() => copyToClipboard(fullUrl, "Прямой URL")}
+          onClick={() => copyToClipboard(fullUrl, tr("media:directURL"))}
           className="gap-2 cursor-pointer"
         >
           <Copy className="size-4 text-muted-foreground" />
-          <span>Копировать прямую ссылку</span>
+          <span>{tr("media:copyDirectLink")}</span>
         </ContextMenuItem>
 
         <ContextMenuItem
@@ -152,7 +154,7 @@ export function MediaContextMenu({
           className="gap-2 cursor-pointer"
         >
           <ExternalLink className="size-4 text-muted-foreground" />
-          <span>Открыть в новой вкладке</span>
+          <span>{tr("common:openInANewTab")}</span>
         </ContextMenuItem>
 
         {/* Submenu for placement if provided */}
@@ -160,7 +162,7 @@ export function MediaContextMenu({
           <ContextMenuSub>
             <ContextMenuSubTrigger className="gap-2 cursor-pointer">
               <Tag className="size-4 text-muted-foreground" />
-              <span>Назначение (Placement)</span>
+              <span>{tr("media:placement")}</span>
             </ContextMenuSubTrigger>
             <ContextMenuSubContent className="w-44 text-xs">
               {placementOptions.map((opt) => (
@@ -189,7 +191,7 @@ export function MediaContextMenu({
             className="gap-2 cursor-pointer"
           >
             <UserRound className="size-4 text-muted-foreground" />
-            <span>Сделать аватаром</span>
+            <span>{tr("media:makeAvatar")}</span>
           </ContextMenuItem>
         )}
 
@@ -201,7 +203,7 @@ export function MediaContextMenu({
           className="gap-2 cursor-pointer"
         >
           <Download className="size-4 text-muted-foreground" />
-          <span>Скачать файл</span>
+          <span>{tr("common:downloadFile")}</span>
         </ContextMenuItem>
 
         {onCancel && item.status === "processing" && (
@@ -215,7 +217,7 @@ export function MediaContextMenu({
               className="gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
             >
               <XCircle className="size-4" />
-              <span>Отменить конвертацию</span>
+              <span>{tr("common:cancelConversion")}</span>
             </ContextMenuItem>
           </>
         )}
@@ -231,7 +233,7 @@ export function MediaContextMenu({
               className="gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
             >
               <Trash2 className="size-4" />
-              <span>Удалить медиа</span>
+              <span>{tr("media:deleteMedia")}</span>
             </ContextMenuItem>
           </>
         )}

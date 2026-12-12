@@ -10,6 +10,7 @@ from lifecycle.notifications import EmailEvent
 from models.email_templates import EmailMngr
 from schemas.email import EmailTemplateUpload
 from core.config import AppConfig
+from i18n.catalog import default_locale, translate
 
 log = logging.getLogger("saviorbill.init")
 
@@ -56,17 +57,18 @@ async def seed_email_templates(session: AsyncSession, cfg: AppConfig) -> list[st
     """
     mngr = EmailMngr(session, cfg.EMAIL_TEMPLATES_DIR)
     created: list[str] = []
+    loc = default_locale()
     for slug, name, subject, body, desc in _DEFAULTS:
         if await mngr.by_slug(slug) is not None:
             continue
         await mngr.create(
             EmailTemplateUpload(
                 slug=slug,
-                name=name,
-                subject=subject,
-                body=body,
+                name=translate(name, loc),
+                subject=translate(subject, loc),
+                body=translate(body, loc),
                 is_html=True,
-                description=desc,
+                description=translate(desc, loc),
             )
         )
         created.append(slug)
