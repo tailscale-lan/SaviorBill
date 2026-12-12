@@ -12,8 +12,17 @@ from dependencies.settings import SystemSettingsMngr
 from bootstrap.access import check_access
 from bootstrap.integrity_check import check_integrity
 from core.config import AppConfig
+from i18n.catalog import default_locale, translate
 
 log = logging.getLogger("saviorbill.bootstrap")
+
+KEY_MISMATCH = (
+    "Запуск остановлен: мастер-ключ шифрования не подходит к данным в базе. "
+    "Ключ потерян (и был создан новый) или подменён. Восстановите прежний файл "
+    "ключа (по умолчанию data-private/secret.key) из резервной копии и запустите "
+    "сервис снова. Данные в базе не изменены; не удаляйте их и не создавайте "
+    "ключ заново."
+)
 
 
 def _mngr(
@@ -37,6 +46,8 @@ async def bootstrap(
             log.critical(
                 "encryption integrity check failed - " "secrets can be unreadable"
             )
+            if cfg.SECRETS_STRICT:
+                raise SystemExit(translate(KEY_MISMATCH, default_locale()))
 
 
 __all__ = ["bootstrap"]

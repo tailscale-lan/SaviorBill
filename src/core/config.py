@@ -149,6 +149,9 @@ class AppConfig(BaseSettings):
     # Шифрование секретов (SecBox / Fernet)
     SECRETS_KEY: str | None = Field(default=None)
     SECRETS_KEY_PATH: str | None = Field(default=None)
+    # 主密钥解不开已保存的密文（密钥丢失后重新生成或被替换）时拒绝启动；
+    # 关闭时只写日志。
+    SECRETS_STRICT: bool = Field(default=False)
     AUTH_SESSION_HASH_KEY: str | None = Field(default=None)
     AUTH_SESSION_HASH_KEY_FILE: str | None = Field(default=None)
 
