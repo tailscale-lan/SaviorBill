@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { AlertTriangle, ArrowRight } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -17,6 +18,7 @@ interface FxHealth {
 }
 
 export function FxHealthBanner() {
+  const { t: tr } = useTranslation()
   const { data: health } = useQuery({
     queryKey: ["admin-fx-health"],
     queryFn: async () => (await api.get<FxHealth>("/v1/admin/settings/fx/health")).data,
@@ -32,15 +34,13 @@ export function FxHealthBanner() {
       <div className="flex items-center gap-2 min-w-0">
         <AlertTriangle className="size-4 shrink-0 text-amber-500" />
         <span className="truncate">
-          <strong>Внимание:</strong> Не удалось обновить курсы некоторых валют ({health.count}{" "}
-          {health.count === 1 ? "источник с ошибкой" : "источников с ошибками"}). Используются резервные данные.
-        </span>
+          <strong>{tr("fx:warning")}</strong> {tr("fx:failedToUpdateTheRatesOfSomeCurrencies")}{health.count}{" "}
+          {health.count === 1 ? tr("fx:sourceWithAnError") : tr("fx:sourcesWithErrors")}{tr("fx:backupDataIsUsed")}</span>
       </div>
       <Link
         to="/settings/currency"
         className="flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
-      >
-        Настройки курсов <ArrowRight className="size-3.5" />
+      >{tr("fx:rateSettings")} <ArrowRight className="size-3.5" />
       </Link>
     </div>
   )

@@ -1,0 +1,20 @@
+{
+  "balance": "Balance",
+  "banned": "banned",
+  "date": "Date: %{arg0}",
+  "findUser": "Find user",
+  "loginOrEmail": "Login or email…",
+  "nobodyFound": "Nobody found",
+  "noUsersFound": "No users found",
+  "perWeek": "per week",
+  "registeredAccountsWillAppearHere": "Registered accounts will appear here.",
+  "role": "Role",
+  "searchByLoginEmail": "Search by login/email…",
+  "signUp": "Sign-up",
+  "signUps": "Sign-ups",
+  "signUpsByDay": "Sign-ups by day",
+  "signUpsIn": "sign-ups in %{arg0}",
+  "startTypingALogin": "Start typing a login",
+  "today": "Today",
+  "totalUsers": "Total users"
+}

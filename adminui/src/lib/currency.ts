@@ -1,3 +1,4 @@
+import { getLocale } from "@/i18n"
 import { useBranding } from "@/hooks/use-branding"
 
 export const CURRENCY_SYMBOLS: Record<string, string> = {
@@ -37,7 +38,7 @@ export function formatMoney(
   const num = typeof amount === "number" ? amount : Number(amount)
   if (!Number.isFinite(num)) return String(amount)
   const sym = getCurrencySymbol(currency)
-  const formatted = num.toLocaleString("ru-RU", {
+  const formatted = num.toLocaleString(getLocale(), {
     minimumFractionDigits: Number.isInteger(num) ? 0 : 2,
     maximumFractionDigits: 2,
   })

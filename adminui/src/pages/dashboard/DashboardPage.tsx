@@ -1,3 +1,6 @@
+import { roiReason } from "@/lib/monitoring-text"
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { AlertCircle } from "lucide-react"
@@ -71,9 +74,9 @@ interface AdvancedSummary {
 }
 
 const PERIODS = [
-  { value: "7", label: "7 дней" },
-  { value: "30", label: "30 дней" },
-  { value: "90", label: "90 дней" },
+  { value: "7", get label() { return translate("common:7Days") } },
+  { value: "30", get label() { return translate("common:30Days") } },
+  { value: "90", get label() { return translate("common:90Days") } },
 ] as const
 
 function sinceFor(days: string): string {
@@ -82,25 +85,18 @@ function sinceFor(days: string): string {
   return d.toISOString()
 }
 
-function fmtAmount(v: string | undefined, symbol: string = ""): string {
-  if (v === undefined) return "—"
-  const n = Number(v)
-  if (!Number.isFinite(n)) return v
-  const formatted = n.toLocaleString("ru-RU", { maximumFractionDigits: 2 })
-  return symbol ? `${formatted} ${symbol}` : formatted
-}
-
 /** Список долей провайдеров в выручке — прогресс-бары вместо полноценного
  * графика: значений мало (число подключённых провайдеров), сравнение долей
  * читается лучше в виде шкал, чем точками на оси времени. */
 function ProviderRevenueCard({ items, isLoading }: { items: ProviderRevenue[] | undefined; isLoading: boolean }) {
-  const { symbol } = useInstanceCurrency()
+  const { t: tr } = useTranslation()
+  const { formatMoney } = useInstanceCurrency()
   const max = Math.max(1, ...(items ?? []).map((i) => Number(i.revenue)))
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Доход по провайдерам</CardTitle>
-        <CardDescription>Оплаченные платежи за период</CardDescription>
+        <CardTitle>{tr("dashboard:revenueByProvider")}</CardTitle>
+        <CardDescription>{tr("dashboard:paidPaymentsForThePeriod")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading && (
@@ -110,14 +106,14 @@ function ProviderRevenueCard({ items, isLoading }: { items: ProviderRevenue[] | 
           </>
         )}
         {!isLoading && (items?.length ?? 0) === 0 && (
-          <p className="text-sm text-muted-foreground">Оплаченных платежей за период нет.</p>
+          <p className="text-sm text-muted-foreground">{tr("dashboard:noPaidPaymentsForThePeriod")}</p>
         )}
         {items?.map((p) => (
           <Progress key={p.provider} value={(Number(p.revenue) / max) * 100}>
             <div className="flex w-full items-center justify-between text-sm">
               <span className="font-medium">{p.provider}</span>
               <span className="text-muted-foreground">
-                {fmtAmount(p.revenue, symbol)} · {p.count} {p.count === 1 ? "платёж" : "платежей"}
+                {formatMoney(p.revenue)} · {p.count} {p.count === 1 ? tr("dashboard:payment") : tr("dashboard:payments")}
               </span>
             </div>
             <ProgressTrack>
@@ -131,11 +127,12 @@ function ProviderRevenueCard({ items, isLoading }: { items: ProviderRevenue[] | 
 }
 
 function TopServicesCard({ items, isLoading }: { items: ServiceSales[] | undefined; isLoading: boolean }) {
+  const { t: tr } = useTranslation()
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Топ услуг</CardTitle>
-        <CardDescription>По числу выданных за всё время</CardDescription>
+        <CardTitle>{tr("dashboard:topServices")}</CardTitle>
+        <CardDescription>{tr("dashboard:byNumberIssuedOverAllTime")}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading && <Skeleton className="h-32 w-full" />}
@@ -143,17 +140,15 @@ function TopServicesCard({ items, isLoading }: { items: ServiceSales[] | undefin
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Услуга</TableHead>
-                <TableHead className="text-right">Продано</TableHead>
-                <TableHead className="text-right">Остаток ключей</TableHead>
+                <TableHead>{tr("common:service")}</TableHead>
+                <TableHead className="text-right">{tr("dashboard:sold")}</TableHead>
+                <TableHead className="text-right">{tr("dashboard:keysLeft")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {(items ?? []).length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
-                    Продаж пока нет
-                  </TableCell>
+                  <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">{tr("dashboard:noSalesYet")}</TableCell>
                 </TableRow>
               )}
               {items?.map((s) => (
@@ -174,11 +169,12 @@ function TopServicesCard({ items, isLoading }: { items: ServiceSales[] | undefin
 }
 
 function TopPromoCard({ items, isLoading }: { items: PromoCodeStat[] | undefined; isLoading: boolean }) {
+  const { t: tr } = useTranslation()
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Топ промокодов</CardTitle>
-        <CardDescription>По числу использований за всё время</CardDescription>
+        <CardTitle>{tr("dashboard:topPromoCodes")}</CardTitle>
+        <CardDescription>{tr("dashboard:byNumberOfUsesOverAllTime")}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading && <Skeleton className="h-32 w-full" />}
@@ -186,17 +182,15 @@ function TopPromoCard({ items, isLoading }: { items: PromoCodeStat[] | undefined
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Код</TableHead>
-                <TableHead className="text-right">Использован</TableHead>
-                <TableHead className="text-right">Остаток</TableHead>
+                <TableHead>{tr("common:code")}</TableHead>
+                <TableHead className="text-right">{tr("dashboard:used")}</TableHead>
+                <TableHead className="text-right">{tr("common:remaining")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {(items ?? []).length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
-                    Промокодов пока нет
-                  </TableCell>
+                  <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">{tr("dashboard:noPromoCodesYet")}</TableCell>
                 </TableRow>
               )}
               {items?.map((p) => (
@@ -217,39 +211,38 @@ function TopPromoCard({ items, isLoading }: { items: PromoCodeStat[] | undefined
 }
 
 function AdvancedCard({ data, isLoading }: { data: AdvancedSummary | undefined; isLoading: boolean }) {
+  const { t: tr } = useTranslation()
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Продвинутая аналитика</CardTitle>
-        <CardDescription>Только для владельца — доступ отдельным правом</CardDescription>
+        <CardTitle>{tr("dashboard:advancedAnalytics")}</CardTitle>
+        <CardDescription>{tr("dashboard:ownerOnlyAccessByASeparatePermission")}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading && <Skeleton className="h-16 w-full" />}
         {!isLoading && data && (
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <p className="text-xs text-muted-foreground">До первой оплаты</p>
+              <p className="text-xs text-muted-foreground">{tr("dashboard:untilFirstPayment")}</p>
               <p className="text-lg font-semibold tabular-nums">
                 {data.avg_days_to_first_payment !== null
-                  ? `${data.avg_days_to_first_payment.toFixed(1)} дн.`
+                  ? tr("dashboard:d", { arg0: data.avg_days_to_first_payment.toFixed(1) })
                   : "—"}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">
-                Churn (неактивны {data.churn.inactive_days} дн.)
-              </p>
+              <p className="text-xs text-muted-foreground">{tr("dashboard:churnInactive")} {data.churn.inactive_days} {tr("common:d")}</p>
               <p className="text-lg font-semibold tabular-nums">
                 {(data.churn.churn_rate * 100).toFixed(1)}%
               </p>
               <p className="text-xs text-muted-foreground">
-                {data.churn.churned_accounts} из {data.churn.total_accounts}
+                {data.churn.churned_accounts} {tr("common:of")} {data.churn.total_accounts}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">ROI</p>
+              <p className="text-xs text-muted-foreground">{tr("dashboard:roi")}</p>
               <p className="text-sm text-muted-foreground">
-                {data.roi.available ? "доступен" : data.roi.reason}
+                {data.roi.available ? tr("dashboard:available") : roiReason(data.roi.reason, tr)}
               </p>
             </div>
           </div>
@@ -260,13 +253,14 @@ function AdvancedCard({ data, isLoading }: { data: AdvancedSummary | undefined; 
 }
 
 export function DashboardPage() {
+  const { t: tr } = useTranslation()
   const { me, can } = useAuth()
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["value"]>("30")
   const since = useMemo(() => sinceFor(period), [period])
 
   const canBasic = can("analytics.basic.read")
   const canAdvanced = can("analytics.advanced.read")
-  const { symbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
 
   const { data: summary, isLoading: summaryLoading } = useQuery({
     queryKey: ["dash-payments-summary", since],
@@ -318,8 +312,8 @@ export function DashboardPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Добро пожаловать, {me?.login}</h1>
-          <p className="text-sm text-muted-foreground">Сводка за выбранный период.</p>
+          <h1 className="text-xl font-semibold">{tr("dashboard:welcome")} {me?.login}</h1>
+          <p className="text-sm text-muted-foreground">{tr("dashboard:summaryForTheSelectedPeriod")}</p>
         </div>
         {canBasic && (
           <ButtonGroup>
@@ -343,17 +337,15 @@ export function DashboardPage() {
       {!canBasic ? (
         <Card>
           <CardContent className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-            <AlertCircle className="size-4 shrink-0" />
-            Недостаточно прав для просмотра аналитики.
-          </CardContent>
+            <AlertCircle className="size-4 shrink-0" />{tr("dashboard:insufficientPermissionsToViewAnalytics")}</CardContent>
         </Card>
       ) : (
         <div className="animate-in fade-in duration-300" key={period}>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Доход за период" value={summaryLoading ? undefined : fmtAmount(summary?.revenue, symbol)} />
-            <StatCard label="Оплачено заказов" value={summaryLoading ? undefined : summary?.paid_count} />
-            <StatCard label="Ожидают оплаты" value={summaryLoading ? undefined : summary?.pending_count} />
-            <StatCard label="Погашено промокодов" value={promoSummary?.total_redemptions} />
+            <StatCard label={tr("dashboard:revenueForThePeriod")} value={summaryLoading ? undefined : formatMoney(summary?.revenue)} />
+            <StatCard label={tr("dashboard:ordersPaid")} value={summaryLoading ? undefined : summary?.paid_count} />
+            <StatCard label={tr("dashboard:awaitingPayment")} value={summaryLoading ? undefined : summary?.pending_count} />
+            <StatCard label={tr("dashboard:promoCodesRedeemed")} value={promoSummary?.total_redemptions} />
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useRef, type ChangeEvent, type DragEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -72,9 +74,9 @@ const KNOWN_PROVIDERS: Record<string, { title: string; icon: string }> = {
   google: { title: "Google", icon: "🌐" },
   telegram: { title: "Telegram", icon: "✈️" },
   discord: { title: "Discord", icon: "💬" },
-  vk: { title: "ВКонтакте", icon: "🔵" },
+  vk: { get title() { return translate("profile:vk") }, icon: "🔵" },
   github: { title: "GitHub", icon: "🐙" },
-  yandex: { title: "Яндекс", icon: "🔴" },
+  yandex: { get title() { return translate("profile:yandex") }, icon: "🔴" },
 }
 
 function initials(login: string): string {
@@ -94,15 +96,16 @@ function BalanceAdjustDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const [amount, setAmount] = useState("")
   const [reason, setReason] = useState("")
   const qc = useQueryClient()
-  const { symbol } = useInstanceCurrency()
+  const { symbol, formatMoney } = useInstanceCurrency()
 
   const adjust = useMutation({
     mutationFn: async () => {
       const num = Number(amount)
-      if (Number.isNaN(num) || num === 0) throw new Error("Укажите сумму (не ноль)")
+      if (Number.isNaN(num) || num === 0) throw new Error(tr("profile:enterAnAmountNotZero"))
       await api.post(`/v1/admin/users/${userId}/balance`, {
         amount: num.toString(),
         kind: kind === "bonus" ? "bonus" : "main",
@@ -111,9 +114,9 @@ function BalanceAdjustDialog({
     },
     onSuccess: () => {
       const num = Number(amount)
-      const actionText = num > 0 ? "Начислено" : "Списано"
+      const actionText = num > 0 ? tr("profile:credited") : tr("profile:debited")
       toastSuccess(
-        `${actionText} ${Math.abs(num)} ${symbol} на ${kind === "bonus" ? "бонусный" : "основной"} баланс`,
+        tr("profile:toBalance", { arg0: actionText, arg1: formatMoney(Math.abs(num)), arg2: kind === "bonus" ? tr("profile:bonus") : tr("profile:main") }),
       )
       onOpenChange(false)
       setAmount("")
@@ -122,7 +125,7 @@ function BalanceAdjustDialog({
       qc.invalidateQueries({ queryKey: ["admin-users"] })
     },
     onError: (e: unknown) => {
-      toastError("Ошибка изменения баланса", getErrorDetail(e))
+      toastError(tr("profile:errorChangingTheBalance"), getErrorDetail(e))
     },
   })
 
@@ -131,45 +134,39 @@ function BalanceAdjustDialog({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>
-            {kind === "bonus" ? "Бонусный баланс" : "Основной баланс"}
+            {kind === "bonus" ? tr("profile:bonusBalance") : tr("profile:mainBalance")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <Field>
-            <FieldLabel htmlFor="balance-delta-amount">Сумма ({symbol})</FieldLabel>
+            <FieldLabel htmlFor="balance-delta-amount">{tr("profile:amount")}{symbol})</FieldLabel>
             <Input
               id="balance-delta-amount"
               type="number"
               step="0.01"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="+100.00 или -50.00"
+              placeholder={tr("profile:10000Or5000")}
               autoFocus
             />
-            <p className="text-[11px] text-muted-foreground">
-              Положительное число — начислить, отрицательное со знаком минус — списать.
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("profile:aPositiveNumberCreditsANegativeOneWith")}</p>
           </Field>
           <Field>
-            <FieldLabel htmlFor="balance-delta-reason">Причина (для аудита)</FieldLabel>
+            <FieldLabel htmlFor="balance-delta-reason">{tr("profile:reasonForAudit")}</FieldLabel>
             <Input
               id="balance-delta-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="ручная корректировка"
+              placeholder={tr("profile:manualAdjustment")}
             />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Отмена
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("common:cancel")}</Button>
           <Button
             disabled={!amount || Number(amount) === 0 || Number.isNaN(Number(amount)) || !reason.trim() || adjust.isPending}
             onClick={() => adjust.mutate()}
-          >
-            Применить
-          </Button>
+          >{tr("common:apply")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -185,10 +182,11 @@ export function ProfileOverviewSection({
   userId?: number
   onDeleteClick?: () => void
 }) {
+  const { t: tr } = useTranslation()
   const isOwn = mode === "own"
   const qc = useQueryClient()
   const { can } = useAuth()
-  const { symbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
   const ownProfile = useUserProfile()
   const invalidateOwnProfile = useInvalidateUserProfile()
   const viewProfile = useQuery({
@@ -270,10 +268,10 @@ export function ProfileOverviewSection({
             await api.put(`/v1/admin/users/${userId}/avatar`, { media_id: resolvedId })
           }
           invalidateProfile()
-          toastSuccess("Аватар обновлён")
+          toastSuccess(tr("common:avatarUpdated"))
         }
       } catch (err) {
-        toastError("Не удалось установить аватар", err instanceof Error ? err.message : undefined)
+        toastError(tr("common:failedToSetTheAvatar"), err instanceof Error ? err.message : undefined)
       } finally {
         setBusy(false)
       }
@@ -301,12 +299,12 @@ export function ProfileOverviewSection({
       if (res.data.authorize_url) {
         const parsed = new URL(res.data.authorize_url, window.location.origin)
         if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-          throw new Error("Некорректный URL авторизации OAuth")
+          throw new Error(tr("common:invalidOAuthAuthorizationURL"))
         }
         window.location.assign(parsed.toString())
       }
     } catch (err) {
-      toastError("Не удалось инициировать привязку", getErrorDetail(err))
+      toastError(tr("profile:failedToStartLinking"), getErrorDetail(err))
     }
   }
 
@@ -319,12 +317,12 @@ export function ProfileOverviewSection({
       }
     },
     onSuccess: () => {
-      toastSuccess("Привязка удалена")
+      toastSuccess(tr("profile:linkRemoved"))
       void refetchConns()
       invalidateProfile()
     },
     onError: (err) => {
-      toastError("Не удалось отвязать аккаунт", getErrorDetail(err))
+      toastError(tr("profile:failedToUnlinkTheAccount"), getErrorDetail(err))
     },
   })
 
@@ -349,9 +347,9 @@ export function ProfileOverviewSection({
         await api.put(`/v1/admin/users/${userId}/avatar`, { media_id: null })
       }
       invalidateProfile()
-      toastSuccess("Аватар сброшен")
+      toastSuccess(tr("profile:avatarReset"))
     } catch {
-      toastError("Не удалось сбросить аватар")
+      toastError(tr("profile:failedToResetTheAvatar"))
     } finally {
       setBusy(false)
     }
@@ -395,7 +393,7 @@ export function ProfileOverviewSection({
       await uploadAvatarFile(file, config, "avatar")
     } catch (err) {
       setBusy(false)
-      toastError("Ошибка при загрузке", err instanceof Error ? err.message : undefined)
+      toastError(tr("profile:uploadError"), err instanceof Error ? err.message : undefined)
     }
   }
 
@@ -415,9 +413,9 @@ export function ProfileOverviewSection({
         await api.patch(`/v1/admin/users/${userId}`, { email })
         invalidateProfile()
       }
-      toastSuccess("Профиль сохранён")
+      toastSuccess(tr("profile:profileSaved"))
     } catch {
-      toastError("Не удалось сохранить", "логин/email могут быть уже заняты")
+      toastError(tr("profile:failedToSave"), tr("profile:theLoginEmailMayAlreadyBeTaken"))
     } finally {
       setSavingProfile(false)
     }
@@ -428,9 +426,9 @@ export function ProfileOverviewSection({
     try {
       await api.patch(`/v1/admin/users/${userId}`, { role_id: Number(roleId) })
       invalidateProfile()
-      toastSuccess("Роль изменена")
+      toastSuccess(tr("profile:roleChanged"))
     } catch (e: unknown) {
-      toastError("Не удалось изменить роль", getErrorDetail(e))
+      toastError(tr("profile:failedToChangeTheRole"), getErrorDetail(e))
     }
   }
 
@@ -441,12 +439,12 @@ export function ProfileOverviewSection({
         current_password: pwCurrent || undefined,
         new_password: pwNew,
       })
-      toastSuccess("Пароль изменён")
+      toastSuccess(tr("profile:passwordChanged"))
       setPwOpen(false)
       setPwCurrent("")
       setPwNew("")
     } catch {
-      toastError("Не удалось сменить пароль", "проверьте текущий пароль")
+      toastError(tr("profile:failedToChangeThePassword"), tr("profile:checkTheCurrentPassword"))
     } finally {
       setPwSaving(false)
     }
@@ -459,9 +457,9 @@ export function ProfileOverviewSection({
     },
     onSuccess: () => {
       invalidateProfile()
-      toastSuccess(profile?.is_active ? "Аккаунт заблокирован" : "Аккаунт разблокирован")
+      toastSuccess(profile?.is_active ? tr("profile:accountBlocked") : tr("profile:accountUnblocked"))
     },
-    onError: (e) => toastError("Не удалось изменить статус", getErrorDetail(e)),
+    onError: (e) => toastError(tr("profile:failedToChangeTheStatus"), getErrorDetail(e)),
   })
 
   const revokeSessions = useMutation({
@@ -474,9 +472,9 @@ export function ProfileOverviewSection({
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: isOwn ? ["user-sessions"] : ["admin-user-sessions", userId] })
-      toastSuccess("Все активные сессии завершены")
+      toastSuccess(tr("profile:allActiveSessionsEnded"))
     },
-    onError: (e) => toastError("Не удалось завершить сессии", getErrorDetail(e)),
+    onError: (e) => toastError(tr("profile:failedToEndTheSessions"), getErrorDetail(e)),
   })
 
   async function copyId() {
@@ -537,7 +535,7 @@ export function ProfileOverviewSection({
           onClick={() => {
             if ((isOwn || canManageAvatar) && !avatarUploading) fileInputRef.current?.click()
           }}
-          title={isOwn || canManageAvatar ? "Нажмите для выбора файла или перетащите изображение" : undefined}
+          title={isOwn || canManageAvatar ? tr("profile:clickToChooseAFileOrDragAn") : undefined}
         >
           <Avatar className="size-16 ring-2 ring-border/50 transition group-hover:ring-primary">
             {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.login} />}
@@ -569,7 +567,7 @@ export function ProfileOverviewSection({
                 "absolute -bottom-1 size-5 rounded-full shadow-sm flex items-center justify-center bg-primary text-primary-foreground transition-transform group-hover:scale-110",
                 profile.avatar_url ? "-left-1" : "-right-1"
               )}
-              title="Загрузить аватар"
+              title={tr("profile:uploadAvatar")}
             >
               <Camera className="size-3" />
             </div>
@@ -581,7 +579,7 @@ export function ProfileOverviewSection({
               size="icon-xs"
               variant="destructive"
               className="absolute -bottom-1 -right-1 size-5 rounded-full shadow-sm"
-              title="Удалить аватар"
+              title={tr("profile:deleteAvatar")}
               onClick={(e) => {
                 e.stopPropagation()
                 void clearAvatar()
@@ -603,11 +601,10 @@ export function ProfileOverviewSection({
               type="button"
               onClick={copyId}
               className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground transition hover:text-foreground"
-              title="Скопировать ID"
-            >
-              ID: {profile.id}
+              title={tr("profile:copyID")}
+            >{tr("profile:id")} {profile.id}
               <Copy className="size-3" />
-              {idCopied && <span className="text-[10px] text-emerald-500">скопировано</span>}
+              {idCopied && <span className="text-[10px] text-emerald-500">{tr("profile:copied")}</span>}
             </button>
 
             {(isOwn || canManageAvatar) && (
@@ -620,7 +617,7 @@ export function ProfileOverviewSection({
                 disabled={avatarUploading}
               >
                 <Camera className="size-3" />
-                <span>{profile.avatar_url ? "Сменить фото" : "Загрузить фото"}</span>
+                <span>{profile.avatar_url ? tr("profile:changePhoto") : tr("common:uploadPhoto")}</span>
               </Button>
             )}
 
@@ -646,13 +643,13 @@ export function ProfileOverviewSection({
               profile.role && (
                 <Badge variant={profile.role === "owner" ? "default" : "secondary"}>
                   {profile.role}
-                  {isOwnerTarget && " — неприкасаема"}
+                  {isOwnerTarget && tr("profile:untouchable")}
                 </Badge>
               )
             )}
 
             {!profile.is_active && (
-              <Badge variant="destructive">заблокирован</Badge>
+              <Badge variant="destructive">{tr("profile:blocked")}</Badge>
             )}
           </div>
 
@@ -664,7 +661,7 @@ export function ProfileOverviewSection({
               onClick={() => {
                 if (canAdjustBalance && !isOwnerTarget) setTopUpKind("main")
               }}
-              title={canAdjustBalance && !isOwnerTarget ? "Нажмите для изменения баланса" : undefined}
+              title={canAdjustBalance && !isOwnerTarget ? tr("profile:clickToChangeTheBalance") : undefined}
               className={`flex items-center gap-1.5 rounded-md border bg-muted/40 px-2.5 py-1 text-xs select-none transition-colors ${
                 canAdjustBalance && !isOwnerTarget
                   ? "cursor-pointer hover:bg-muted/80 hover:border-foreground/30 active:scale-95"
@@ -672,8 +669,8 @@ export function ProfileOverviewSection({
               }`}
             >
               <Wallet className="size-3.5 text-muted-foreground" />
-              <span className="text-muted-foreground">Баланс:</span>
-              <span className="font-semibold tabular-nums text-foreground">{profile.balance} {symbol}</span>
+              <span className="text-muted-foreground">{tr("profile:balance")}</span>
+              <span className="font-semibold tabular-nums text-foreground">{formatMoney(profile.balance)}</span>
             </div>
 
             <div
@@ -682,15 +679,15 @@ export function ProfileOverviewSection({
               onClick={() => {
                 if (canAdjustBalance && !isOwnerTarget) setTopUpKind("bonus")
               }}
-              title={canAdjustBalance && !isOwnerTarget ? "Нажмите для изменения бонусного баланса" : undefined}
+              title={canAdjustBalance && !isOwnerTarget ? tr("profile:clickToChangeTheBonusBalance") : undefined}
               className={`flex items-center gap-1.5 rounded-md border bg-muted/40 px-2.5 py-1 text-xs select-none transition-colors ${
                 canAdjustBalance && !isOwnerTarget
                   ? "cursor-pointer hover:bg-muted/80 hover:border-foreground/30 active:scale-95"
                   : ""
               }`}
             >
-              <span className="text-muted-foreground">Бонусный:</span>
-              <span className="font-semibold tabular-nums text-foreground">{profile.bonus_balance} {symbol}</span>
+              <span className="text-muted-foreground">{tr("profile:bonus2")}</span>
+              <span className="font-semibold tabular-nums text-foreground">{formatMoney(profile.bonus_balance)}</span>
             </div>
           </div>
 
@@ -713,17 +710,17 @@ export function ProfileOverviewSection({
       {/* Учётные данные: 2 колонки (Логин + Email) + Смена пароля */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Учётные данные</p>
+          <p className="text-sm font-medium">{tr("profile:credentials")}</p>
           {profileDirty && (
             <Button type="button" size="sm" onClick={handleSaveProfile} disabled={savingProfile}>
-              {savingProfile ? "Сохранение…" : "Сохранить"}
+              {savingProfile ? tr("common:saving2") : tr("common:save")}
             </Button>
           )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="profile-login">Логин</FieldLabel>
+            <FieldLabel htmlFor="profile-login">{tr("common:login")}</FieldLabel>
             <Input
               id="profile-login"
               value={login}
@@ -733,7 +730,7 @@ export function ProfileOverviewSection({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="profile-email">Email</FieldLabel>
+            <FieldLabel htmlFor="profile-email">{tr("profile:email")}</FieldLabel>
             <Input
               id="profile-email"
               type="email"
@@ -747,23 +744,21 @@ export function ProfileOverviewSection({
 
         {isOwn && (!pwOpen ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setPwOpen(true)}>
-            <KeyRound className="mr-1.5 size-3.5" />
-            Изменить пароль
-          </Button>
+            <KeyRound className="mr-1.5 size-3.5" />{tr("profile:changePassword")}</Button>
         ) : (
           <div className="space-y-3 rounded-md border p-3">
             <Field>
-              <FieldLabel htmlFor="profile-pw-current">Текущий пароль</FieldLabel>
+              <FieldLabel htmlFor="profile-pw-current">{tr("profile:currentPassword")}</FieldLabel>
               <Input
                 id="profile-pw-current"
                 type="password"
                 value={pwCurrent}
                 onChange={(e) => setPwCurrent(e.target.value)}
-                placeholder="оставьте пустым, если пароля ещё нет (OAuth)"
+                placeholder={tr("profile:leaveEmptyIfThereIsNoPasswordYet")}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="profile-pw-new">Новый пароль</FieldLabel>
+              <FieldLabel htmlFor="profile-pw-new">{tr("profile:newPassword")}</FieldLabel>
               <Input
                 id="profile-pw-new"
                 type="password"
@@ -778,7 +773,7 @@ export function ProfileOverviewSection({
                 onClick={handleChangePassword}
                 disabled={pwSaving || pwNew.length < 8}
               >
-                {pwSaving ? "Сохранение…" : "Сохранить пароль"}
+                {pwSaving ? tr("common:saving2") : tr("profile:savePassword")}
               </Button>
               <Button
                 type="button"
@@ -789,9 +784,7 @@ export function ProfileOverviewSection({
                   setPwCurrent("")
                   setPwNew("")
                 }}
-              >
-                Отмена
-              </Button>
+              >{tr("common:cancel")}</Button>
             </div>
           </div>
         ))}
@@ -804,10 +797,8 @@ export function ProfileOverviewSection({
           {/* OAuth / Связанные аккаунты */}
           <div className="space-y-3">
             <div>
-              <h4 className="text-sm font-medium">Связанные аккаунты</h4>
-              <p className="text-xs text-muted-foreground">
-                Вход через сторонние сервисы и привязанные провайдеры.
-              </p>
+              <h4 className="text-sm font-medium">{tr("profile:linkedAccounts")}</h4>
+              <p className="text-xs text-muted-foreground">{tr("profile:signInViaThirdPartyServicesAndLinked")}</p>
             </div>
 
             <div className="divide-y divide-border rounded-lg border bg-card">
@@ -835,11 +826,9 @@ export function ProfileOverviewSection({
                             <Badge
                               variant="outline"
                               className="border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0 text-[10px] text-emerald-600 dark:text-emerald-400"
-                            >
-                              Подключён
-                            </Badge>
+                            >{tr("profile:connected")}</Badge>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground">Не подключён</span>
+                            <span className="text-[11px] text-muted-foreground">{tr("profile:notConnected")}</span>
                           )}
                         </div>
                         {conn?.email && (
@@ -857,9 +846,7 @@ export function ProfileOverviewSection({
                           className="h-8 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                           disabled={unlinkOAuth.isPending}
                           onClick={() => unlinkOAuth.mutate(provider.slug)}
-                        >
-                          Отвязать
-                        </Button>
+                        >{tr("profile:unlink")}</Button>
                       ) : isOwn ? (
                         <Button
                           type="button"
@@ -867,9 +854,7 @@ export function ProfileOverviewSection({
                           variant="outline"
                           className="h-8 px-2.5 text-xs"
                           onClick={() => linkOAuth(provider.slug)}
-                        >
-                          Подключить
-                        </Button>
+                        >{tr("profile:connect")}</Button>
                       ) : null}
                     </div>
                   </div>
@@ -886,7 +871,7 @@ export function ProfileOverviewSection({
       <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4">
         <div className="flex items-center gap-2">
           <AlertTriangle className="size-4 text-destructive" />
-          <h4 className="text-sm font-semibold text-destructive">Danger Zone</h4>
+          <h4 className="text-sm font-semibold text-destructive">{tr("profile:dangerZone")}</h4>
         </div>
 
         <div className="divide-y divide-destructive/20 text-xs">
@@ -895,12 +880,12 @@ export function ProfileOverviewSection({
             <div className="flex items-center justify-between py-2.5">
               <div className="space-y-0.5 pr-4">
                 <p className="font-medium text-foreground">
-                  {profile.is_active ? "Заблокировать аккаунт" : "Разблокировать аккаунт"}
+                  {profile.is_active ? tr("profile:blockAccount") : tr("profile:unblockAccount")}
                 </p>
                 <p className="text-muted-foreground">
                   {profile.is_active
-                    ? "Пользователь потеряет доступ к сервису и API."
-                    : "Восстановить доступ пользователя к сервису."}
+                    ? tr("profile:theUserWillLoseAccessToTheService")
+                    : tr("profile:restoreTheUserSAccessToTheService")}
                 </p>
               </div>
               <Button
@@ -915,7 +900,7 @@ export function ProfileOverviewSection({
                 disabled={isOwnerTarget || toggleActive.isPending}
                 onClick={() => toggleActive.mutate()}
               >
-                {profile.is_active ? "Заблокировать" : "Разблокировать"}
+                {profile.is_active ? tr("common:block") : tr("common:unblock")}
               </Button>
             </div>
           )}
@@ -923,11 +908,11 @@ export function ProfileOverviewSection({
           {/* Сброс активных сессий */}
           <div className="flex items-center justify-between py-2.5">
             <div className="space-y-0.5 pr-4">
-              <p className="font-medium text-foreground">Сбросить активные сессии</p>
+              <p className="font-medium text-foreground">{tr("profile:resetActiveSessions")}</p>
               <p className="text-muted-foreground">
                 {isOwn
-                  ? "Завершить сессии на всех остальных устройствах."
-                  : "Принудительно отозвать все выданные токены и завершить сессии."}
+                  ? tr("profile:endSessionsOnAllOtherDevices")
+                  : tr("profile:forceRevokeAllIssuedTokensAndEndSessions")}
               </p>
             </div>
             <Button
@@ -937,28 +922,22 @@ export function ProfileOverviewSection({
               className="border-destructive/30 text-destructive hover:bg-destructive/10"
               disabled={revokeSessions.isPending}
               onClick={() => revokeSessions.mutate()}
-            >
-              Завершить сессии
-            </Button>
+            >{tr("profile:endSessions")}</Button>
           </div>
 
           {/* Удаление пользователя */}
           {!isOwn && canDelete && !isOwnerTarget && (
             <div className="flex items-center justify-between py-2.5">
               <div className="space-y-0.5 pr-4">
-                <p className="font-medium text-destructive">Удалить пользователя</p>
-                <p className="text-muted-foreground">
-                  Полное и безвозвратное удаление аккаунта, заказов и платежей.
-                </p>
+                <p className="font-medium text-destructive">{tr("profile:deleteUser")}</p>
+                <p className="text-muted-foreground">{tr("profile:completeAndPermanentDeletionOfTheAccountOrders")}</p>
               </div>
               <Button
                 type="button"
                 size="sm"
                 variant="destructive"
                 onClick={onDeleteClick}
-              >
-                Удалить пользователя
-              </Button>
+              >{tr("profile:deleteUser")}</Button>
             </div>
           )}
         </div>

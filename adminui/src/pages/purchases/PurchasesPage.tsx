@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ExternalLink, RefreshCw, Undo2, Wallet } from "lucide-react"
@@ -7,6 +9,7 @@ import { getErrorDetail } from "@/lib/api-error.ts"
 import { useAuth } from "@/hooks/use-auth"
 import { useDataTableQuery } from "@/hooks/use-data-table"
 import {
+  operationStatusLabel,
   OPERATION_STATUS_VARIANT,
   useAsyncOperation,
   type AsyncOperationJob,
@@ -84,6 +87,7 @@ function PaymentDetailDialog({
   payment: Payment
   onOpenChange: (v: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const canRecheck = can("purchases.recheck")
@@ -112,11 +116,11 @@ function PaymentDetailDialog({
       (await api.post<AsyncOperationJob>(`/v1/admin/purchases/${payment.id}/recheck`)).data,
     onSuccess: (result) => {
       setOpId(result.id)
-      toastSuccess("Проверка платежа поставлена в очередь")
+      toastSuccess(tr("operations:recheckQueued"))
       void qc.invalidateQueries({ queryKey: ["admin-payments"] })
       void qc.invalidateQueries({ queryKey: ["admin-payment", initialPayment.id] })
     },
-    onError: (e: unknown) => toastError("Не удалось проверить платёж", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("purchases:failedToCheckThePayment"), getErrorDetail(e)),
   })
 
   const refund = useMutation({
@@ -124,11 +128,11 @@ function PaymentDetailDialog({
       (await api.post<AsyncOperationJob>(`/v1/admin/purchases/${payment.id}/refund`)).data,
     onSuccess: (result) => {
       setOpId(result.id)
-      toastSuccess("Возврат через провайдера поставлен в очередь")
+      toastSuccess(tr("operations:refundQueued"))
       void qc.invalidateQueries({ queryKey: ["admin-payments"] })
       void qc.invalidateQueries({ queryKey: ["admin-payment", initialPayment.id] })
     },
-    onError: (e: unknown) => toastError("Не удалось оформить возврат", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("purchases:failedToIssueTheRefund"), getErrorDetail(e)),
   })
 
   const refundToBalance = useMutation({
@@ -140,32 +144,32 @@ function PaymentDetailDialog({
       ).data,
     onSuccess: (result) => {
       setOpId(result.id)
-      toastSuccess("Возврат на баланс поставлен в очередь")
+      toastSuccess(tr("operations:refundToBalanceQueued"))
       void qc.invalidateQueries({ queryKey: ["admin-payments"] })
       void qc.invalidateQueries({ queryKey: ["admin-payment", initialPayment.id] })
     },
     onError: (e: unknown) =>
-      toastError("Не удалось вернуть на баланс", getErrorDetail(e)),
+      toastError(tr("operations:failedToRefundToBalance"), getErrorDetail(e)),
   })
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Платёж #{payment.id}</DialogTitle>
+          <DialogTitle>{tr("purchases:payment")}{payment.id}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <p className="text-xs text-muted-foreground">Пользователь</p>
+              <p className="text-xs text-muted-foreground">{tr("common:user")}</p>
               <p className="font-mono">#{payment.account_id}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Провайдер</p>
+              <p className="text-xs text-muted-foreground">{tr("purchases:provider")}</p>
               <p>{payment.provider}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Сумма</p>
+              <p className="text-xs text-muted-foreground">{tr("purchases:amount")}</p>
               {isConvertedPayment(payment) ? (
                 <p className="tabular-nums">
                   {payment.base_amount} {payment.base_currency}{" "}
@@ -178,12 +182,12 @@ function PaymentDetailDialog({
               )}
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Статус</p>
+              <p className="text-xs text-muted-foreground">{tr("common:status")}</p>
               <Badge variant={STATUS_VARIANT[payment.status] ?? "outline"}>{payment.status}</Badge>
             </div>
             {isConvertedPayment(payment) && (
               <div>
-                <p className="text-xs text-muted-foreground">Курс конвертации</p>
+                <p className="text-xs text-muted-foreground">{tr("purchases:conversionRate")}</p>
                 <p className="font-mono text-xs tabular-nums">
                   {payment.fx_rate
                     ? `1 ${payment.currency} = ${formatFxRate(payment.fx_rate)} ${payment.base_currency}`
@@ -192,22 +196,22 @@ function PaymentDetailDialog({
               </div>
             )}
             <div>
-              <p className="text-xs text-muted-foreground">Назначение</p>
-              <p>{payment.target === "balance" ? "пополнение баланса" : "оплата услуги"}</p>
+              <p className="text-xs text-muted-foreground">{tr("purchases:purpose")}</p>
+              <p>{payment.target === "balance" ? tr("purchases:balanceTopUp") : tr("purchases:servicePayment")}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">ID у провайдера</p>
+              <p className="text-xs text-muted-foreground">{tr("purchases:providerID")}</p>
               <p className="truncate font-mono text-xs">{payment.external_id ?? "—"}</p>
             </div>
             {payment.operation_id != null && (
               <div>
-                <p className="text-xs text-muted-foreground">Операция</p>
+                <p className="text-xs text-muted-foreground">{tr("system:operation")}</p>
                 <p className="font-mono text-xs">#{payment.operation_id}</p>
               </div>
             )}
             {payment.payment_url && (
               <div className="col-span-2">
-                <p className="text-xs text-muted-foreground">Ссылка на оплату</p>
+                <p className="text-xs text-muted-foreground">{tr("purchases:paymentLink")}</p>
                 <a
                   href={payment.payment_url}
                   target="_blank"
@@ -220,16 +224,16 @@ function PaymentDetailDialog({
             )}
           </div>
           <div>
-            <p className="mb-1 text-xs text-muted-foreground">Ответ провайдера (private_data)</p>
+            <p className="mb-1 text-xs text-muted-foreground">{tr("purchases:providerResponsePrivateData")}</p>
             <pre className="max-h-32 overflow-auto rounded-md bg-muted p-2 text-xs">
               {JSON.stringify(payment.private_data, null, 2)}
             </pre>
           </div>
           {opId != null && (
             <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">Операция #{opId}:</span>
+              <span className="text-muted-foreground">{tr("operations:operationNumber", { arg0: opId })}:</span>
               <Badge variant={OPERATION_STATUS_VARIANT[op.data?.status ?? "pending"] ?? "outline"}>
-                {op.data?.status ?? "pending"}
+                {operationStatusLabel(op.data?.status ?? "pending")}
               </Badge>
               {op.data?.error_message && (
                 <span className="text-destructive">{op.data.error_message}</span>
@@ -245,18 +249,15 @@ function PaymentDetailDialog({
               rel="noopener noreferrer"
               className={buttonVariants({ variant: "default" })}
             >
-              <ExternalLink className="mr-1.5 size-4" /> Перейти к оплате
-            </a>
+              <ExternalLink className="mr-1.5 size-4" /> {tr("purchases:goToPayment")}</a>
           )}
           {canRecheck && payment.status === "pending" && payment.check_available && (
             <Button variant="outline" disabled={recheck.isPending} onClick={() => recheck.mutate()}>
-              <RefreshCw className="size-4" /> Проверить статус
-            </Button>
+              <RefreshCw className="size-4" /> {tr("purchases:checkStatus")}</Button>
           )}
           {canRefund && payment.status === "paid" && (
             <Button variant="destructive" disabled={refund.isPending} onClick={() => refund.mutate()}>
-              <Undo2 className="size-4" /> Возврат
-            </Button>
+              <Undo2 className="size-4" /> {tr("purchases:refund")}</Button>
           )}
           {canRefund &&
             payment.target === "service" &&
@@ -266,7 +267,7 @@ function PaymentDetailDialog({
                 disabled={refundToBalance.isPending}
                 onClick={() => refundToBalance.mutate()}
               >
-                <Wallet className="size-4" /> На баланс
+                <Wallet className="size-4" /> {tr("operations:toBalance")}
               </Button>
             )}
         </DialogFooter>
@@ -278,6 +279,7 @@ function PaymentDetailDialog({
 /** Провайдеры настраиваются реже, чем просматриваются платежи — вынесены
  * в «Настройки → Платёжные провайдеры» (см. PaymentProvidersSettings.tsx). */
 export function PurchasesPage() {
+  const { t: tr } = useTranslation()
   const table = useDataTableQuery()
   const [detail, setDetail] = useState<Payment | null>(null)
 
@@ -299,11 +301,11 @@ export function PurchasesPage() {
 
   const columns: DataTableColumn<Payment>[] = [
     { key: "id", header: "ID", render: (p) => <span className="font-mono text-xs">{p.id}</span> },
-    { header: "Пользователь", render: (p) => <span className="font-mono text-xs">#{p.account_id}</span> },
-    { key: "provider", header: "Провайдер", render: (p) => p.provider },
+    { header: tr("common:user"), render: (p) => <span className="font-mono text-xs">#{p.account_id}</span> },
+    { key: "provider", header: tr("purchases:provider"), render: (p) => p.provider },
     {
       key: "amount",
-      header: "Сумма",
+      header: tr("purchases:amount"),
       render: (p) =>
         isConvertedPayment(p) ? (
           <span className="tabular-nums">
@@ -315,7 +317,7 @@ export function PurchasesPage() {
         ),
     },
     {
-      header: "Статус",
+      header: tr("common:status"),
       render: (p) => (
         <div className="flex items-center gap-2">
           <Badge variant={STATUS_VARIANT[p.status] ?? "outline"}>{p.status}</Badge>
@@ -327,22 +329,21 @@ export function PurchasesPage() {
               onClick={(e) => e.stopPropagation()}
               className={buttonVariants({ variant: "ghost", size: "xs", className: "text-primary hover:text-primary" })}
             >
-              <ExternalLink className="mr-1 size-3" /> Оплатить
-            </a>
+              <ExternalLink className="mr-1 size-3" /> {tr("common:pay")}</a>
           )}
         </div>
       ),
     },
     {
       key: "created_at",
-      header: "Создан",
-      render: (p) => (p.created_at ? new Date(p.created_at).toLocaleString() : "—"),
+      header: tr("common:created"),
+      render: (p) => (p.created_at ? formatLocal(new Date(p.created_at), "dateTime") : "—"),
     },
   ]
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Платежи</h1>
+      <h1 className="text-xl font-semibold">{tr("common:payments")}</h1>
       <FxHealthBanner />
       <DataTable
         columns={columns}
@@ -356,9 +357,9 @@ export function PurchasesPage() {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Поиск по провайдеру/внешнему ID…"
-        emptyMessage="Платежей не найдено"
-        emptyHint={table.search ? "Попробуйте изменить запрос." : "Здесь появятся платежи пользователей."}
+        searchPlaceholder={tr("purchases:searchByProviderExternalID")}
+        emptyMessage={tr("purchases:noPaymentsFound")}
+        emptyHint={table.search ? tr("common:tryChangingTheQuery") : tr("purchases:userPaymentsWillAppearHere")}
         limit={table.limit}
         offset={table.offset}
         hasMore={data?.has_more ?? false}

@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, useRef, useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Check, ChevronDown, KeyRound, Package, Search, X } from "lucide-react"
@@ -47,12 +49,13 @@ export function ServiceSelect({
   services: externalServices,
   value,
   onChange,
-  placeholder = "Выберите товар / услугу",
+  placeholder = translate("common:selectAProductService"),
   disabled = false,
   hasError = false,
   filterDelivery,
   className = "",
 }: ServiceSelectProps) {
+  const { t: tr } = useTranslation()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -112,7 +115,7 @@ export function ServiceSelect({
   }, [allServices, search])
 
   const displayName = selectedService
-    ? (selectedService.name || selectedService.service_name || `Товар #${selectedId}`)
+    ? (selectedService.name || selectedService.service_name || tr("common:product", { arg0: selectedId }))
     : null
 
   return (
@@ -158,7 +161,7 @@ export function ServiceSelect({
                 onChange("")
               }}
               className="p-0.5 hover:text-foreground rounded cursor-pointer transition-colors"
-              title="Очистить выбор"
+              title={tr("common:clearSelection")}
             >
               <X className="size-3" />
             </span>
@@ -181,7 +184,7 @@ export function ServiceSelect({
               ref={searchInputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Поиск товара по названию, slug или ID…"
+              placeholder={tr("common:searchProductsByNameSlugOrID")}
               className="h-8 pl-8 text-xs bg-background"
             />
             {search && (
@@ -200,14 +203,14 @@ export function ServiceSelect({
         <ScrollArea className="max-h-72 overflow-y-auto p-1">
           {filteredServices.length === 0 ? (
             <div className="py-6 text-center text-xs text-muted-foreground">
-              {search ? "Товары не найдены" : "Список товаров пуст"}
+              {search ? tr("common:noProductsFound") : tr("common:theProductListIsEmpty")}
             </div>
           ) : (
             <div className="space-y-0.5">
               {filteredServices.map((service) => {
                 const id = String(service.id ?? service.service_id)
                 const isSelected = id === selectedId
-                const name = service.name || service.service_name || `Товар #${id}`
+                const name = service.name || service.service_name || tr("common:product", { arg0: id })
 
                 return (
                   <button
@@ -238,7 +241,7 @@ export function ServiceSelect({
                           <span className="font-mono">#{id}</span>
                           {service.slug && <span className="font-mono truncate">· /{service.slug}</span>}
                           {service.delivery === "key" && (
-                            <span className="text-amber-500 font-medium">· Ключи</span>
+                            <span className="text-amber-500 font-medium">{tr("common:keys")}</span>
                           )}
                         </div>
                       </div>

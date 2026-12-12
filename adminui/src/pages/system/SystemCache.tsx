@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Activity,
@@ -56,6 +58,7 @@ interface FlushResponse {
 }
 
 export function SystemCache() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const canManage = can("system.cache.manage") || can("system.cache.edit") || can("system")
@@ -74,12 +77,12 @@ export function SystemCache() {
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["system-cache-stats"] })
       if (res.ok) {
-        toastSuccess(res.message || "Операция успешно выполнена")
+        toastSuccess(res.message || tr("system:operationCompleted"))
       } else {
-        toastError(res.error || "Ошибка при очистке кэша")
+        toastError(res.error || tr("system:errorClearingTheCache"))
       }
     },
-    onError: () => toastError("Не удалось выполнить очистку кэша"),
+    onError: () => toastError(tr("system:failedToClearTheCache")),
   })
 
   const uptimeDays = data ? Math.floor(data.uptime_seconds / 86400) : 0
@@ -91,13 +94,8 @@ export function SystemCache() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2">
-            <Database className="size-5 text-primary" />
-            Кэширование и память Valkey
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Метрики попадания в кэш (Hit Rate), распределение ключей по пространствам имён и
-            управление сбросом кэша.
-          </p>
+            <Database className="size-5 text-primary" />{tr("system:valkeyCachingAndMemory")}</h2>
+          <p className="text-sm text-muted-foreground">{tr("system:cacheHitRateMetricsKeyDistributionByNamespace")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -107,9 +105,7 @@ export function SystemCache() {
             onClick={() => refetch()}
             disabled={isFetching}
           >
-            <RefreshCw className={`size-3.5 mr-1 ${isFetching ? "animate-spin" : ""}`} />
-            Обновить
-          </Button>
+            <RefreshCw className={`size-3.5 mr-1 ${isFetching ? "animate-spin" : ""}`} />{tr("common:refresh")}</Button>
 
           {canManage && (
             <>
@@ -119,9 +115,7 @@ export function SystemCache() {
                 onClick={() => flush.mutate("catalog")}
                 disabled={flush.isPending}
               >
-                <Layers className="size-3.5 mr-1" />
-                Сбросить кэш каталога
-              </Button>
+                <Layers className="size-3.5 mr-1" />{tr("system:resetCatalogCache")}</Button>
 
               <Button
                 variant="outline"
@@ -129,23 +123,19 @@ export function SystemCache() {
                 onClick={() => flush.mutate("reset_stats")}
                 disabled={flush.isPending}
               >
-                <RotateCcw className="size-3.5 mr-1" />
-                Сбросить счётчики
-              </Button>
+                <RotateCcw className="size-3.5 mr-1" />{tr("system:resetCounters")}</Button>
 
               <Button
                 variant="destructive"
                 size="sm"
                 onClick={() => {
-                  if (confirm("Вы уверены, что хотите полностью очистить весь кэш Valkey?")) {
+                  if (confirm(tr("system:areYouSureYouWantToClearThe"))) {
                     flush.mutate("all_cache")
                   }
                 }}
                 disabled={flush.isPending}
               >
-                <Trash2 className="size-3.5 mr-1" />
-                Очистить весь кэш
-              </Button>
+                <Trash2 className="size-3.5 mr-1" />{tr("system:clearAllCache")}</Button>
             </>
           )}
         </div>
@@ -156,7 +146,7 @@ export function SystemCache() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between text-xs font-medium">
-              <span>Hit Rate (Попадания)</span>
+              <span>{tr("system:hitRate")}</span>
               <Zap className="size-4 text-amber-500" />
             </CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -165,8 +155,8 @@ export function SystemCache() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Hits: {data?.hits ?? 0}</span>
-              <span>Misses: {data?.misses ?? 0}</span>
+              <span>{tr("system:hits")} {data?.hits ?? 0}</span>
+              <span>{tr("system:misses")} {data?.misses ?? 0}</span>
             </div>
             <div className="mt-2 h-1.5 w-full bg-secondary rounded-full overflow-hidden">
               <div
@@ -180,7 +170,7 @@ export function SystemCache() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between text-xs font-medium">
-              <span>Память Valkey</span>
+              <span>{tr("system:valkeyMemory")}</span>
               <HardDrive className="size-4 text-blue-500" />
             </CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -188,11 +178,9 @@ export function SystemCache() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Пиковое потребление: {data?.peak_memory_human}
+            <div className="text-xs text-muted-foreground">{tr("system:peakUsage")} {data?.peak_memory_human}
             </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              Версия: <span className="font-mono">{data?.valkey_version}</span>
+            <div className="text-xs text-muted-foreground mt-1">{tr("system:version")} <span className="font-mono">{data?.valkey_version}</span>
             </div>
           </CardContent>
         </Card>
@@ -200,7 +188,7 @@ export function SystemCache() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between text-xs font-medium">
-              <span>Всего ключей в DB</span>
+              <span>{tr("system:totalKeysInDB")}</span>
               <Database className="size-4 text-purple-500" />
             </CardDescription>
             <CardTitle className="text-2xl font-bold">
@@ -208,12 +196,11 @@ export function SystemCache() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Инвалидаций каталога: {data?.invalidations ?? 0}
+            <div className="text-xs text-muted-foreground">{tr("system:catalogInvalidations")} {data?.invalidations ?? 0}
             </div>
             <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
               <CheckCircle2 className="size-3" />
-              <span>Хранилище активно</span>
+              <span>{tr("system:storageActive")}</span>
             </div>
           </CardContent>
         </Card>
@@ -221,42 +208,37 @@ export function SystemCache() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center justify-between text-xs font-medium">
-              <span>Время работы (Uptime)</span>
+              <span>{tr("system:uptime")}</span>
               <Activity className="size-4 text-emerald-500" />
             </CardDescription>
             <CardTitle className="text-2xl font-bold">
-              {isLoading ? "…" : uptimeDays > 0 ? `${uptimeDays}д ${uptimeHours}ч` : `${uptimeHours}ч ${uptimeMins}м`}
+              {isLoading ? "…" : uptimeDays > 0 ? tr("system:dH", { arg0: uptimeDays, arg1: uptimeHours }) : tr("system:hM", { arg0: uptimeHours, arg1: uptimeMins })}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xs text-muted-foreground">
-              Всего секунд: {data?.uptime_seconds?.toLocaleString() ?? 0}
+            <div className="text-xs text-muted-foreground">{tr("system:totalSeconds")} {data?.uptime_seconds?.toLocaleString(getLocale()) ?? 0}
             </div>
-            <div className="text-xs text-muted-foreground mt-1">
-              Кластерный статус: Single Master
-            </div>
+            <div className="text-xs text-muted-foreground mt-1">{tr("system:clusterStatusSingleMaster")}</div>
           </CardContent>
         </Card>
       </div>
 
       {/* Таблица пространств имён */}
       <div className="space-y-2">
-        <h3 className="text-base font-semibold">Ключи по пространствам имён</h3>
+        <h3 className="text-base font-semibold">{tr("system:keysByNamespace")}</h3>
         <div className="rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Префикс ключа</TableHead>
-                <TableHead>Назначение данных</TableHead>
-                <TableHead className="w-36 text-right">Количество ключей</TableHead>
+                <TableHead>{tr("system:keyPrefix")}</TableHead>
+                <TableHead>{tr("system:dataPurpose")}</TableHead>
+                <TableHead className="w-36 text-right">{tr("system:numberOfKeys")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">
-                    Сканирование пространств имён…
-                  </TableCell>
+                  <TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">{tr("system:scanningNamespaces")}</TableCell>
                 </TableRow>
               )}
               {data?.namespaces.map((ns) => (

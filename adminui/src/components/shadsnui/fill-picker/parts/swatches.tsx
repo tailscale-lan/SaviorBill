@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -26,6 +27,7 @@ export const Swatches = React.forwardRef<HTMLDivElement, SwatchesProps>(function
   { presets = DEFAULT_SWATCH_PRESETS, onAdd, className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const { color, setColor } = useColorPickerContext();
   // Roving tabindex per the APG listbox pattern: Tab enters the group once,
   // arrows move between options. Focus index survives re-renders but is
@@ -66,7 +68,7 @@ export const Swatches = React.forwardRef<HTMLDivElement, SwatchesProps>(function
       ref={ref}
       data-slot="color-picker-swatches"
       role="listbox"
-      aria-label="Color swatches"
+      aria-label={tr("shadsnui:colorSwatches")}
       className={cn("grid grid-cols-10 gap-1", className)}
       {...rest}
     >
@@ -114,7 +116,7 @@ export const Swatches = React.forwardRef<HTMLDivElement, SwatchesProps>(function
       {onAdd && (
         <button
           type="button"
-          aria-label="Add current color to swatches"
+          aria-label={tr("shadsnui:addCurrentColorToSwatches")}
           onClick={() => onAdd(color, formatColor(color, "hex"))}
           className={cn(
             "relative inline-flex size-5 cursor-pointer items-center justify-center rounded-sm border border-dashed border-border text-muted-foreground outline-none motion-safe:transition-colors",

@@ -1,3 +1,5 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
@@ -98,15 +100,15 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  ready: "готов",
-  processing: "обработка",
-  failed: "ошибка",
+  get ready() { return translate("media:ready") },
+  get processing() { return translate("common:processing") },
+  get failed() { return translate("common:error") },
 }
 
 function fmtBytes(n: number | null): string {
   if (n === null) return "—"
-  if (n < 1024) return `${n} Б`
-  const units = ["КБ", "МБ", "ГБ"]
+  if (n < 1024) return translate("media:b", { arg0: n })
+  const units = [translate("media:kb"), translate("common:mb2"), translate("media:gb")]
   let v = n / 1024
   let i = 0
   while (v >= 1024 && i < units.length - 1) {
@@ -138,6 +140,7 @@ function Thumb({ m }: { m: MediaItem }) {
 }
 
 export function MediaLibraryPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const table = useDataTableQuery()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -165,12 +168,12 @@ export function MediaLibraryPage() {
       return api.put(`/v1/admin/media/${id}/name`, { name })
     },
     onSuccess: () => {
-      toastSuccess("Имя файла обновлено")
+      toastSuccess(tr("media:fileNameUpdated"))
       setRenameItem(null)
       void qc.invalidateQueries({ queryKey: ["admin-media"] })
     },
     onError: (e: unknown) => {
-      toastError("Не удалось переименовать файл", getErrorDetail(e))
+      toastError(tr("media:failedToRenameTheFile"), getErrorDetail(e))
     },
   })
 
@@ -184,7 +187,7 @@ export function MediaLibraryPage() {
     autoRestoreJobs: true,
     queryKeysToInvalidate: [["admin-media"]],
     onJobSuccess: (_job) => {
-      toastSuccess(`Файл «${_job.fileName}» готов`)
+      toastSuccess(tr("media:fileIsReady", { arg0: _job.fileName }))
       void qc.invalidateQueries({ queryKey: ["admin-media"] })
     },
   })
@@ -198,8 +201,8 @@ export function MediaLibraryPage() {
 
   const setAvatar = useMutation({
     mutationFn: async (item: MediaItem) => api.put("/v1/user/me/avatar", { media_id: item.id }),
-    onSuccess: () => toastSuccess("Аватар обновлён"),
-    onError: (e: unknown) => toastError("Не удалось установить аватар", getErrorDetail(e)),
+    onSuccess: () => toastSuccess(tr("common:avatarUpdated")),
+    onError: (e: unknown) => toastError(tr("common:failedToSetTheAvatar"), getErrorDetail(e)),
   })
 
   const { data, isLoading, isError } = useQuery({
@@ -224,9 +227,9 @@ export function MediaLibraryPage() {
     try {
       await uploadFile(file, config)
     } catch (e: unknown) {
-      toastError("Ошибка загрузки", getErrorDetail(e))
+      toastError(tr("media:uploadError"), getErrorDetail(e))
     }
-  }, [uploadFile])
+  }, [tr, uploadFile])
 
   const getDefaultConfig = useCallback((file: File): MediaUploadConfig => {
     const isGif = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif")
@@ -410,20 +413,20 @@ export function MediaLibraryPage() {
   const del = useMutation({
     mutationFn: async (id: number) => api.delete(`/v1/admin/media/${id}`),
     onSuccess: () => {
-      toastSuccess("Медиа удалено")
+      toastSuccess(tr("media:mediaDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-media"] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить медиа", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("media:failedToDeleteTheMedia"), getErrorDetail(e)),
   })
 
   const cleanup = useMutation({
     mutationFn: async () => api.post<{ purged: number }>("/v1/admin/media/cleanup"),
     onSuccess: (res) => {
-      toastSuccess(`Очищено файлов: ${res.data.purged}`)
+      toastSuccess(tr("media:filesCleanedUp", { arg0: res.data.purged }))
       setCleanupOpen(false)
       void qc.invalidateQueries({ queryKey: ["admin-media"] })
     },
-    onError: (e: unknown) => toastError("Не удалось выполнить очистку", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("media:failedToCleanUp"), getErrorDetail(e)),
   })
 
   const scanOrphans = useMutation({
@@ -431,23 +434,23 @@ export function MediaLibraryPage() {
       api.post<{ scanned: number; recovered_count: number }>("/v1/admin/media/scan-orphans"),
     onSuccess: (res) => {
       if (res.data.recovered_count > 0) {
-        toastSuccess(`Найдено и добавлено файлов: ${res.data.recovered_count}`)
+        toastSuccess(tr("media:filesFoundAndAdded", { arg0: res.data.recovered_count }))
       } else {
-        toastSuccess("Все файлы уже проиндексированы, потерянных не обнаружено")
+        toastSuccess(tr("media:allFilesAreAlreadyIndexedNoLostFiles"))
       }
       void qc.invalidateQueries({ queryKey: ["admin-media"] })
     },
-    onError: (e: unknown) => toastError("Ошибка при сканировании файлов", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("media:errorScanningFiles"), getErrorDetail(e)),
   })
 
   const cancelJob = useMutation({
     mutationFn: async (token: string) =>
       api.post("/v1/system/instances/media/cancel", { token }),
     onSuccess: () => {
-      toastSuccess("Сигнал отмены отправлен")
+      toastSuccess(tr("common:cancelSignalSent"))
       void qc.invalidateQueries({ queryKey: ["admin-media"] })
     },
-    onError: (e: unknown) => toastError("Не удалось отменить конвертацию", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("media:failedToCancelTheConversion"), getErrorDetail(e)),
   })
 
   const columns: DataTableColumn<MediaItem>[] = [
@@ -479,7 +482,7 @@ export function MediaLibraryPage() {
     },
     {
       key: "token",
-      header: "Файл / Токен",
+      header: tr("media:fileToken"),
       className: "w-[180px] min-w-[180px] max-w-[220px]",
       render: (m: MediaItem) => {
         if (m._isOptimistic) {
@@ -489,7 +492,7 @@ export function MediaLibraryPage() {
                 {m._job?.fileName ?? m.name ?? m.token}
               </span>
               <span className="font-mono text-[10px] text-muted-foreground">
-                {m.token.startsWith("job_") ? "подготовка…" : `${m.token.slice(0, 10)}…`}
+                {m.token.startsWith("job_") ? tr("media:preparing") : `${m.token.slice(0, 10)}…`}
               </span>
             </div>
           )
@@ -513,13 +516,13 @@ export function MediaLibraryPage() {
     },
     {
       key: "kind",
-      header: "Тип",
+      header: tr("common:type"),
       className: "w-[75px] min-w-[75px]",
       render: (m: MediaItem) => <span className="capitalize">{m.kind}</span>,
     },
     {
       key: "tag",
-      header: "Тег",
+      header: tr("media:tag"),
       className: "w-[90px] min-w-[90px]",
       render: (m: MediaItem) =>
         m.tag ? (
@@ -532,7 +535,7 @@ export function MediaLibraryPage() {
     },
     {
       key: "status",
-      header: "Статус",
+      header: tr("common:status"),
       className: "w-[190px] min-w-[190px] max-w-[190px]",
       render: (m: MediaItem) => {
         if (m._isOptimistic && m._job) {
@@ -550,7 +553,7 @@ export function MediaLibraryPage() {
                 />
                 <span className="relative z-10 flex items-center justify-center gap-1.5 font-mono tabular-nums text-xs font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                   <Upload className="size-3 animate-bounce shrink-0 text-white" />
-                  <span>Загрузка {j.uploadPct}%</span>
+                  <span>{tr("common:upload")} {j.uploadPct}%</span>
                 </span>
               </Badge>
             )
@@ -569,8 +572,8 @@ export function MediaLibraryPage() {
                 <span className="relative z-10 flex items-center justify-center gap-1.5 font-mono tabular-nums text-xs font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                   <RotateCw className="size-3 animate-spin shrink-0 text-white" />
                   <span className="truncate max-w-[140px]">
-                    {j.convertPct != null ? `${j.convertPct}%` : "Сжатие"}
-                    {j.etaSec != null ? ` (${j.etaSec}с)` : ""}
+                    {j.convertPct != null ? `${j.convertPct}%` : tr("media:compression")}
+                    {j.etaSec != null ? tr("media:s", { arg0: j.etaSec }) : ""}
                     {j.workerId ? ` · ${j.workerId}` : ""}
                   </span>
                 </span>
@@ -580,14 +583,14 @@ export function MediaLibraryPage() {
           if (j.phase === "queued") {
             return (
               <Badge variant="outline" className="w-[175px] justify-center text-muted-foreground border-border text-xs truncate">
-                <span>В очереди…{j.workerId ? ` (${j.workerId})` : ""}</span>
+                <span>{tr("common:queued2")}{j.workerId ? ` (${j.workerId})` : ""}</span>
               </Badge>
             )
           }
           if (j.phase === "error") {
             return (
               <Badge variant="destructive" className="w-[175px] justify-center text-xs">
-                <span>Ошибка</span>
+                <span>{tr("common:error2")}</span>
               </Badge>
             )
           }
@@ -601,7 +604,7 @@ export function MediaLibraryPage() {
     },
     {
       key: "size",
-      header: "Размер",
+      header: tr("common:size"),
       className: "w-[85px] min-w-[85px] font-mono tabular-nums",
       render: (m: MediaItem) => fmtBytes(m.size),
     },
@@ -613,9 +616,9 @@ export function MediaLibraryPage() {
     },
     {
       key: "created_at",
-      header: "Загружен",
+      header: tr("media:uploaded"),
       className: "w-[140px] min-w-[140px] text-xs text-muted-foreground",
-      render: (m: MediaItem) => (m._isOptimistic ? "Сейчас" : new Date(m.created_at).toLocaleString()),
+      render: (m: MediaItem) => (m._isOptimistic ? tr("media:now") : formatLocal(new Date(m.created_at), "dateTime")),
     },
     {
       header: "",
@@ -630,9 +633,7 @@ export function MediaLibraryPage() {
                 className="h-8 text-xs gap-1"
                 onClick={() => retryJob(m._job!.id)}
               >
-                <RotateCw className="size-3.5" />
-                Повторить
-              </Button>
+                <RotateCw className="size-3.5" />{tr("common:retry")}</Button>
             )
           }
           return (
@@ -640,7 +641,7 @@ export function MediaLibraryPage() {
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-destructive transition-colors"
-              title="Отменить задачу"
+              title={tr("common:cancelTask")}
               onClick={() => setConfirmCancelJob(m._job!)}
             >
               <X className="size-4" />
@@ -653,7 +654,7 @@ export function MediaLibraryPage() {
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground"
-              title="Переименовать"
+              title={tr("media:rename")}
               onClick={(e) => {
                 e.stopPropagation()
                 e.preventDefault()
@@ -668,7 +669,7 @@ export function MediaLibraryPage() {
                 variant="ghost"
                 size="icon"
                 className="size-8 text-destructive hover:bg-destructive/10"
-                title="Удалить"
+                title={tr("common:delete")}
                 onClick={(e) => {
                   e.stopPropagation()
                   e.preventDefault()
@@ -694,10 +695,8 @@ export function MediaLibraryPage() {
               <Upload className="size-8 animate-bounce" />
             </div>
             <div>
-              <p className="text-base font-semibold text-foreground">Отпустите файлы для загрузки</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Файлы появятся прямо в таблице медиатеки и начнут конвертироваться
-              </p>
+              <p className="text-base font-semibold text-foreground">{tr("media:releaseTheFilesToUpload")}</p>
+              <p className="text-xs text-muted-foreground mt-1">{tr("media:theFilesWillAppearRightInTheMedia")}</p>
             </div>
           </div>
         </div>
@@ -721,10 +720,8 @@ export function MediaLibraryPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Медиатека</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Архив загруженных файлов, медиа карточек товаров и аватаров.
-          </p>
+          <h1 className="text-xl font-semibold">{tr("common:mediaLibrary")}</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">{tr("media:archiveOfUploadedFilesProductCardMediaAnd")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -739,14 +736,13 @@ export function MediaLibraryPage() {
               ) : (
                 <Upload className="size-4" />
               )}
-              <span>Загрузить медиа</span>
+              <span>{tr("media:uploadMedia")}</span>
             </Button>
           )}
 
           {canCleanup && (
             <Button size="sm" variant="outline" onClick={() => setCleanupOpen(true)}>
-              <Sparkles className="size-4" /> Очистить неиспользуемое
-            </Button>
+              <Sparkles className="size-4" /> {tr("media:cleanUpUnused")}</Button>
           )}
 
           {can("media.write") && (
@@ -756,10 +752,10 @@ export function MediaLibraryPage() {
               disabled={scanOrphans.isPending}
               onClick={() => scanOrphans.mutate()}
               className="gap-1.5"
-              title="Поиск и регистрация файлов на диске, не внесенных в базу данных"
+              title={tr("media:findAndRegisterFilesOnDiskThatAre")}
             >
               <RotateCw className={scanOrphans.isPending ? "size-4 animate-spin" : "size-4"} />
-              <span>Синхронизация хранилища</span>
+              <span>{tr("media:storageSync")}</span>
             </Button>
           )}
         </div>
@@ -818,9 +814,9 @@ export function MediaLibraryPage() {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Поиск по названию, токену, тегу, MIME…"
-        emptyMessage="Ничего не найдено"
-        emptyHint={table.search ? "Попробуйте изменить запрос." : "Здесь появятся загруженные файлы."}
+        searchPlaceholder={tr("media:searchByNameTokenTagMIME")}
+        emptyMessage={tr("common:nothingFound")}
+        emptyHint={table.search ? tr("common:tryChangingTheQuery") : tr("media:uploadedFilesWillAppearHere")}
         limit={table.limit}
         offset={table.offset}
         hasMore={data?.has_more ?? false}
@@ -832,9 +828,9 @@ export function MediaLibraryPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Все типы</SelectItem>
-              <SelectItem value="image">Изображения</SelectItem>
-              <SelectItem value="video">Видео</SelectItem>
+              <SelectItem value="all">{tr("common:allTypes")}</SelectItem>
+              <SelectItem value="image">{tr("media:images")}</SelectItem>
+              <SelectItem value="video">{tr("common:video")}</SelectItem>
             </SelectContent>
           </Select>
         }
@@ -865,7 +861,7 @@ export function MediaLibraryPage() {
           caption={
             <>
               {STATUS_LABEL[previewItem.status] ?? previewItem.status} · {fmtBytes(previewItem.size)} ·{" "}
-              {previewItem.mime ?? "—"} · загружено {new Date(previewItem.created_at).toLocaleString()}
+              {previewItem.mime ?? "—"} {tr("common:uploaded")} {formatLocal(new Date(previewItem.created_at), "dateTime")}
             </>
           }
         >
@@ -885,17 +881,12 @@ export function MediaLibraryPage() {
       <AlertDialog open={cleanupOpen} onOpenChange={setCleanupOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Очистить неиспользуемые файлы?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Удалятся медиа, не привязанные ни к вложениям услуг, ни к аватарам, старше периода
-              хранения. Действие необратимо.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("media:cleanUpUnusedFiles")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("media:mediaOlderThanTheRetentionPeriodThatIs")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
-            <AlertDialogAction disabled={cleanup.isPending} onClick={() => cleanup.mutate()}>
-              Очистить
-            </AlertDialogAction>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
+            <AlertDialogAction disabled={cleanup.isPending} onClick={() => cleanup.mutate()}>{tr("common:clear")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -904,14 +895,11 @@ export function MediaLibraryPage() {
       <AlertDialog open={Boolean(confirmCancelJob)} onOpenChange={(open) => !open && setConfirmCancelJob(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отменить обработку медиа?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("media:cancelMediaProcessing")}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirmCancelJob && (
-                <>
-                  Будет остановлен процесс конвертации файла «{confirmCancelJob.fileName}» на сервере.
-                  {confirmCancelJob.workerId && (
-                    <span className="block mt-1 font-mono text-xs text-foreground">
-                      Выполняющий инстанс: {confirmCancelJob.workerId}
+                <>{tr("media:thisStopsConvertingTheFile")}{confirmCancelJob.fileName}{tr("media:onTheServer")}{confirmCancelJob.workerId && (
+                    <span className="block mt-1 font-mono text-xs text-foreground">{tr("common:runningInstance")} {confirmCancelJob.workerId}
                     </span>
                   )}
                 </>
@@ -919,7 +907,7 @@ export function MediaLibraryPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Продолжить обработку</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:continueProcessing")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
               onClick={() => {
@@ -928,9 +916,7 @@ export function MediaLibraryPage() {
                 }
                 setConfirmCancelJob(null)
               }}
-            >
-              Отменить задачу
-            </AlertDialogAction>
+            >{tr("common:cancelTask")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -956,18 +942,16 @@ export function MediaLibraryPage() {
       <Dialog open={!!renameItem} onOpenChange={(open) => !open && setRenameItem(null)}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold">Переименовать медиа</DialogTitle>
+            <DialogTitle className="text-base font-semibold">{tr("media:renameMedia")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="rename-input" className="text-xs font-medium">
-                Название файла
-              </Label>
+              <Label htmlFor="rename-input" className="text-xs font-medium">{tr("media:fileName")}</Label>
               <Input
                 id="rename-input"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Например: product_preview.gif"
+                placeholder={tr("media:forExampleProductPreviewGif")}
                 maxLength={255}
                 autoFocus
                 onKeyDown={(e) => {
@@ -977,14 +961,11 @@ export function MediaLibraryPage() {
                 }}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground font-mono truncate">
-              Токен: {renameItem?.token}
+            <p className="text-[11px] text-muted-foreground font-mono truncate">{tr("media:token")} {renameItem?.token}
             </p>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" size="sm" onClick={() => setRenameItem(null)}>
-              Отмена
-            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setRenameItem(null)}>{tr("common:cancel")}</Button>
             <Button
               size="sm"
               disabled={!newName.trim() || renameMutation.isPending}
@@ -994,9 +975,7 @@ export function MediaLibraryPage() {
                 }
               }}
             >
-              {renameMutation.isPending && <RotateCw className="size-3.5 animate-spin mr-1.5" />}
-              Сохранить
-            </Button>
+              {renameMutation.isPending && <RotateCw className="size-3.5 animate-spin mr-1.5" />}{tr("common:save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

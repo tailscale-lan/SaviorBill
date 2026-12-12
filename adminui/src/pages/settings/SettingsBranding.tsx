@@ -1,3 +1,5 @@
+import { translate, getLocales, localeName } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useRef, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ImageOff, Loader2, ShieldAlert, Trash2, Upload, Users } from "lucide-react"
@@ -36,9 +38,9 @@ const ASSET_TAG_MAP: Record<Asset, string> = {
 }
 
 const CLIENT_LINKS = [
-  { key: "support_link", label: "Поддержка", placeholder: "https://t.me/support" },
-  { key: "telegram_channel", label: "Telegram канал", placeholder: "https://t.me/channel" },
-  { key: "telegram_chat", label: "Telegram чат", placeholder: "https://t.me/chat" },
+  { key: "support_link", get label() { return translate("settings:support") }, placeholder: "https://t.me/support" },
+  { key: "telegram_channel", get label() { return translate("settings:telegramChannel") }, placeholder: "https://t.me/channel" },
+  { key: "telegram_chat", get label() { return translate("settings:telegramChat") }, placeholder: "https://t.me/chat" },
   { key: "discord_link", label: "Discord", placeholder: "https://discord.gg/..." },
 ] as const
 
@@ -64,6 +66,7 @@ function AssetSlot({
   disabled?: boolean
   onDone: () => void
 }) {
+  const { t: tr } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
 
@@ -71,12 +74,12 @@ function AssetSlot({
     mutationFn: async (value: string) =>
       api.put(`/v1/branding/${scope}`, { [asset]: value }),
     onSuccess: () => {
-      toastSuccess(`${label} обновлён`)
+      toastSuccess(tr("settings:updated2", { arg0: label }))
       setPreview(null)
       window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT))
       onDone()
     },
-    onError: () => toastError(`Не удалось сохранить ${label.toLowerCase()}`),
+    onError: () => toastError(tr("settings:failedToSave", { arg0: label.toLowerCase() })),
   })
 
   const upload = useMutation({
@@ -87,7 +90,7 @@ function AssetSlot({
       await api.put(`/v1/branding/${scope}`, { [asset]: uploaded })
     },
     onSuccess: () => {
-      toastSuccess(`${label} обновлён`)
+      toastSuccess(tr("settings:updated2", { arg0: label }))
       setPreview(null)
       window.dispatchEvent(new Event(BRANDING_UPDATED_EVENT))
       onDone()
@@ -95,7 +98,7 @@ function AssetSlot({
     onError: (err: unknown) => {
       setPreview(null)
       toastError(
-        `Не удалось загрузить ${label.toLowerCase()}`,
+        tr("settings:failedToUpload", { arg0: label.toLowerCase() }),
         err instanceof Error ? err.message : undefined,
       )
     },
@@ -132,7 +135,7 @@ function AssetSlot({
           onClick={() => inputRef.current?.click()}
         >
           {busy ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
-          {token ? "Заменить" : "Загрузить"}
+          {token ? tr("settings:replace") : tr("common:upload2")}
         </Button>
         {token && !disabled && (
           <Button
@@ -141,7 +144,7 @@ function AssetSlot({
             className="size-8 text-muted-foreground hover:text-destructive"
             disabled={busy || disabled}
             onClick={() => write.mutate("")}
-            title="Сбросить к значению по умолчанию"
+            title={tr("settings:resetToTheDefaultValue2")}
           >
             <Trash2 className="size-4" />
           </Button>
@@ -168,6 +171,7 @@ function AssetSlot({
 
 /** Блок 1: Административная панель (Admin UI) */
 function AdminBrandingBlock() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit") || can("branding")
@@ -177,11 +181,12 @@ function AdminBrandingBlock() {
   const savedLoginNotice = map.get("ui.admin.login_notice") ?? ""
 
   const [name, setName] = useState<string | null>(null)
+  const [notices, setNotices] = useState<Record<string, string>>({})
   const [loginNotice, setLoginNotice] = useState<string | null>(null)
 
   const currentName = name ?? savedName
   const currentLoginNotice = loginNotice ?? savedLoginNotice
-  const isDirty = currentName !== savedName || currentLoginNotice !== savedLoginNotice
+  const isDirty = currentName !== savedName || Object.keys(notices).length > 0 || currentLoginNotice !== savedLoginNotice
 
   function refresh() {
     void qc.invalidateQueries({ queryKey: ["admin-settings-all"] })
@@ -193,23 +198,25 @@ function AdminBrandingBlock() {
     mutationFn: async () => {
       await api.put("/v1/branding/admin", {
         name: currentName,
+        login_notices: notices,
         login_notice: currentLoginNotice.trim() || "",
       })
     },
     onSuccess: () => {
-      toastSuccess("Настройки панели управления сохранены")
+      toastSuccess(tr("settings:adminPanelSettingsSaved"))
       setName(null)
       setLoginNotice(null)
+      setNotices({})
       refresh()
     },
-    onError: () => toastError("Не удалось сохранить настройки панели управления"),
+    onError: () => toastError(tr("settings:failedToSaveTheAdminPanelSettings")),
   })
 
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Панель управления (Admin UI)</CardTitle>
+          <CardTitle>{tr("settings:adminPanelAdminUI")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <Skeleton className="h-10 w-full" />
@@ -227,10 +234,8 @@ function AdminBrandingBlock() {
             <ShieldAlert className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-base font-semibold">Административная панель (Admin UI)</CardTitle>
-            <CardDescription className="text-xs">
-              Персонализация рабочей области управления, системных заголовков, оповещений и темы.
-            </CardDescription>
+            <CardTitle className="text-base font-semibold">{tr("settings:adminPanelAdminUI2")}</CardTitle>
+            <CardDescription className="text-xs">{tr("settings:personalizationOfTheAdminWorkspaceSystemHeadersNotices")}</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -239,55 +244,56 @@ function AdminBrandingBlock() {
         {/* Основные текстовые поля */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="admin-name" className="text-sm font-medium">
-              Название панели
-            </Label>
+            <Label htmlFor="admin-name" className="text-sm font-medium">{tr("settings:panelName")}</Label>
             <Input
               id="admin-name"
               value={currentName}
               disabled={!canEdit}
-              placeholder="SaviorBill Admin"
+              placeholder={tr("settings:saviorbillAdmin")}
               onChange={(e) => setName(e.target.value)}
               className="max-w-md"
             />
-            <p className="text-xs text-muted-foreground">
-              Отображается в заголовке вкладки браузера и шапке панели.
-            </p>
+            <p className="text-xs text-muted-foreground">{tr("settings:shownInTheBrowserTabTitleAndThe")}</p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="admin-login-notice" className="text-sm font-medium">
-              Объявление на странице входа администраторов
-            </Label>
+            <Label htmlFor="admin-login-notice" className="text-sm font-medium">{tr("settings:announcementOnTheAdminSignInPage")}</Label>
             <Textarea
               id="admin-login-notice"
               value={currentLoginNotice}
               disabled={!canEdit}
               rows={3}
-              placeholder="Информационное сообщение или предупреждение при авторизации..."
+              placeholder={tr("settings:informationMessageOrWarningAtSignIn")}
               onChange={(e) => setLoginNotice(e.target.value)}
               className="max-w-2xl text-sm"
             />
-            <p className="text-xs text-muted-foreground">
-              Кастомное уведомление, которое видят сотрудники при входе в панель управления. Поддерживает многострочный текст.
-            </p>
+            <details>
+              <summary className="cursor-pointer text-sm">{tr("catalog:translations")}</summary>
+              {getLocales().map(tag => (
+                <label key={tag} className="block text-xs mt-2">
+                  {localeName(tag)}
+                  <Textarea lang={tag} disabled={!canEdit} rows={2} maxLength={4000}
+                    value={notices[tag] ?? map.get("ui.admin.login_notice." + tag) ?? ""}
+                    onChange={e => setNotices({ ...notices, [tag]: e.target.value })} />
+                </label>
+              ))}
+            </details>
+            <p className="text-xs text-muted-foreground">{tr("settings:customNoticeStaffSeeWhenSigningInTo")}</p>
           </div>
         </div>
 
         {/* Графические ассеты */}
         <div className="space-y-3 border-t pt-5">
           <div>
-            <h4 className="text-sm font-medium">Графика и логотипы</h4>
-            <p className="text-xs text-muted-foreground">
-              Визуальные материалы административного интерфейса.
-            </p>
+            <h4 className="text-sm font-medium">{tr("settings:graphicsAndLogos")}</h4>
+            <p className="text-xs text-muted-foreground">{tr("settings:visualAssetsOfTheAdminInterface")}</p>
           </div>
           <div className="space-y-2.5">
             <AssetSlot
               scope="admin"
               asset="logo"
-              label="Логотип панели"
-              note="Показывается в шапке панели и на экране входа. Рекомендуется прозрачный PNG или WebP."
+              label={tr("settings:panelLogo")}
+              note={tr("settings:shownInThePanelHeaderAndOnThe")}
               token={map.get("ui.admin.logo") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -295,8 +301,8 @@ function AdminBrandingBlock() {
             <AssetSlot
               scope="admin"
               asset="favicon"
-              label="Favicon вкладки"
-              note="Иконка во вкладке браузера панели. Квадратный PNG, 32×32 или 64×64."
+              label={tr("settings:tabFavicon")}
+              note={tr("settings:browserTabIconOfThePanelSquarePNG")}
               token={map.get("ui.admin.favicon") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -318,19 +324,16 @@ function AdminBrandingBlock() {
             onClick={() => {
               setName(null)
               setLoginNotice(null)
+              setNotices({})
             }}
             disabled={saveMutation.isPending}
-          >
-            Отменить
-          </Button>
+          >{tr("common:cancel2")}</Button>
           <Button
             size="sm"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
           >
-            {saveMutation.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-            Сохранить Admin UI
-          </Button>
+            {saveMutation.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}{tr("settings:saveAdminUI")}</Button>
         </CardFooter>
       )}
     </Card>
@@ -339,6 +342,7 @@ function AdminBrandingBlock() {
 
 /** Блок 2: Клиентский личный кабинет (Client UI) */
 function ClientBrandingBlock() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit") || can("branding")
@@ -348,6 +352,7 @@ function ClientBrandingBlock() {
   const savedLoginNotice = map.get("ui.client.login_notice") ?? ""
 
   const [name, setName] = useState<string | null>(null)
+  const [notices, setNotices] = useState<Record<string, string>>({})
   const [loginNotice, setLoginNotice] = useState<string | null>(null)
 
   const savedLinks: Record<string, string> = {}
@@ -365,7 +370,7 @@ function ClientBrandingBlock() {
   )
   const isDirty =
     currentName !== savedName ||
-    currentLoginNotice !== savedLoginNotice ||
+    Object.keys(notices).length > 0 || currentLoginNotice !== savedLoginNotice ||
     isLinksDirty
 
   function refresh() {
@@ -378,25 +383,27 @@ function ClientBrandingBlock() {
     mutationFn: async () => {
       await api.put("/v1/branding/client", {
         name: currentName,
+        login_notices: notices,
         login_notice: currentLoginNotice.trim() || "",
         settings: currentLinks,
       })
     },
     onSuccess: () => {
-      toastSuccess("Настройки личного кабинета сохранены")
+      toastSuccess(tr("settings:userAccountSettingsSaved"))
       setName(null)
       setLoginNotice(null)
+      setNotices({})
       setLinksDraft(null)
       refresh()
     },
-    onError: () => toastError("Не удалось сохранить настройки личного кабинета"),
+    onError: () => toastError(tr("settings:failedToSaveTheUserAccountSettings")),
   })
 
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Клиентский личный кабинет (Client UI)</CardTitle>
+          <CardTitle>{tr("settings:clientUserAccountClientUI")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <Skeleton className="h-10 w-full" />
@@ -414,10 +421,8 @@ function ClientBrandingBlock() {
             <Users className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-base font-semibold">Клиентский личный кабинет (Client UI)</CardTitle>
-            <CardDescription className="text-xs">
-              Брендирование витрины и кабинета пользователя: персонажи, баннеры, каналы поддержки и стили.
-            </CardDescription>
+            <CardTitle className="text-base font-semibold">{tr("settings:clientUserAccountClientUI")}</CardTitle>
+            <CardDescription className="text-xs">{tr("settings:brandingOfTheStorefrontAndUserAccountCharacters")}</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -426,55 +431,56 @@ function ClientBrandingBlock() {
         {/* Основные текстовые поля */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="client-name" className="text-sm font-medium">
-              Название сервиса / магазина
-            </Label>
+            <Label htmlFor="client-name" className="text-sm font-medium">{tr("settings:serviceStoreName")}</Label>
             <Input
               id="client-name"
               value={currentName}
               disabled={!canEdit}
-              placeholder="SaviorBill Store"
+              placeholder={tr("settings:saviorbillStore")}
               onChange={(e) => setName(e.target.value)}
               className="max-w-md"
             />
-            <p className="text-xs text-muted-foreground">
-              Имя вашего проекта, отображаемое клиентам в шапке, письмах и уведомлениях.
-            </p>
+            <p className="text-xs text-muted-foreground">{tr("settings:yourProjectNameShownToCustomersInThe")}</p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="client-login-notice" className="text-sm font-medium">
-              Объявление на странице входа клиентов
-            </Label>
+            <Label htmlFor="client-login-notice" className="text-sm font-medium">{tr("settings:announcementOnTheClientSignInPage")}</Label>
             <Textarea
               id="client-login-notice"
               value={currentLoginNotice}
               disabled={!canEdit}
               rows={3}
-              placeholder="Информационное сообщение, технические работы или приветствие для клиентов..."
+              placeholder={tr("settings:informationMessageMaintenanceNoticeOrGreetingForCustomers")}
               onChange={(e) => setLoginNotice(e.target.value)}
               className="max-w-2xl text-sm"
             />
-            <p className="text-xs text-muted-foreground">
-              Кастомное уведомление в клиентском кабинете при авторизации. Поддерживает многострочный текст.
-            </p>
+            <details>
+              <summary className="cursor-pointer text-sm">{tr("catalog:translations")}</summary>
+              {getLocales().map(tag => (
+                <label key={tag} className="block text-xs mt-2">
+                  {localeName(tag)}
+                  <Textarea lang={tag} disabled={!canEdit} rows={2} maxLength={4000}
+                    value={notices[tag] ?? map.get("ui.client.login_notice." + tag) ?? ""}
+                    onChange={e => setNotices({ ...notices, [tag]: e.target.value })} />
+                </label>
+              ))}
+            </details>
+            <p className="text-xs text-muted-foreground">{tr("settings:customNoticeInTheClientAccountAtSign")}</p>
           </div>
         </div>
 
         {/* Графические ассеты витрины */}
         <div className="space-y-3 border-t pt-5">
           <div>
-            <h4 className="text-sm font-medium">Графика, маскоты и баннеры</h4>
-            <p className="text-xs text-muted-foreground">
-              Изображения для экранов входа, ошибки 404, шапки каталога и браузера.
-            </p>
+            <h4 className="text-sm font-medium">{tr("settings:graphicsMascotsAndBanners")}</h4>
+            <p className="text-xs text-muted-foreground">{tr("settings:imagesForTheSignInScreens404Error")}</p>
           </div>
           <div className="space-y-2.5">
             <AssetSlot
               scope="client"
               asset="logo"
-              label="Логотип магазина"
-              note="Показывается в шапке клиентского кабинета и мобильном меню."
+              label={tr("settings:storeLogo")}
+              note={tr("settings:shownInTheClientAccountHeaderAndMobile")}
               token={map.get("ui.client.logo") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -482,8 +488,8 @@ function ClientBrandingBlock() {
             <AssetSlot
               scope="client"
               asset="favicon"
-              label="Favicon витрины"
-              note="Иконка вкладки клиентского сайта. Рекомендуется 32×32 или 64×64."
+              label={tr("settings:storefrontFavicon")}
+              note={tr("settings:tabIconOfTheClientSite3232")}
               token={map.get("ui.client.favicon") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -491,8 +497,8 @@ function ClientBrandingBlock() {
             <AssetSlot
               scope="client"
               asset="mascot"
-              label="Маскот экрана входа"
-              note="Персонаж на левой части страницы авторизации. Рекомендуется PNG/WebP с прозрачным фоном."
+              label={tr("settings:signInScreenMascot")}
+              note={tr("settings:characterOnTheLeftSideOfTheSign")}
               token={map.get("ui.client.mascot") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -500,8 +506,8 @@ function ClientBrandingBlock() {
             <AssetSlot
               scope="client"
               asset="mascot_not_found"
-              label="Маскот страницы 404"
-              note="Иллюстрация на экране отсутствующей страницы. Рекомендуется PNG или WebP."
+              label={tr("settings:404PageMascot")}
+              note={tr("settings:illustrationOnTheMissingPageScreenPNGOr")}
               token={map.get("ui.client.mascot_not_found") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -509,8 +515,8 @@ function ClientBrandingBlock() {
             <AssetSlot
               scope="client"
               asset="catalog_banner"
-              label="Баннер каталога услуг"
-              note="Фоновое изображение Hero-блока каталога услуг. Широкоформатный PNG/WebP/JPG."
+              label={tr("settings:serviceCatalogBanner")}
+              note={tr("settings:backgroundImageOfTheServiceCatalogHeroBlock")}
               token={map.get("ui.client.catalog_banner") ?? ""}
               disabled={!canEdit}
               onDone={refresh}
@@ -521,10 +527,8 @@ function ClientBrandingBlock() {
         {/* Ссылки сообщества и соцсетей */}
         <div className="space-y-3 border-t pt-5">
           <div>
-            <h4 className="text-sm font-medium">Ссылки сообщества и поддержка</h4>
-            <p className="text-xs text-muted-foreground">
-              Отображаются в подвале личного кабинета, виджетах и на странице обратной связи.
-            </p>
+            <h4 className="text-sm font-medium">{tr("settings:communityLinksAndSupport")}</h4>
+            <p className="text-xs text-muted-foreground">{tr("settings:shownInTheUserAccountFooterWidgetsAnd")}</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {CLIENT_LINKS.map((item) => (
@@ -561,20 +565,17 @@ function ClientBrandingBlock() {
             onClick={() => {
               setName(null)
               setLoginNotice(null)
+              setNotices({})
               setLinksDraft(null)
             }}
             disabled={saveMutation.isPending}
-          >
-            Отменить
-          </Button>
+          >{tr("common:cancel2")}</Button>
           <Button
             size="sm"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
           >
-            {saveMutation.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-            Сохранить Client UI
-          </Button>
+            {saveMutation.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}{tr("settings:saveClientUI")}</Button>
         </CardFooter>
       )}
     </Card>
@@ -586,13 +587,12 @@ function ClientBrandingBlock() {
  * Разделено на 2 самодостаточных блока: Административная панель и Клиентский личный кабинет.
  */
 export function SettingsBranding() {
+  const { t: tr } = useTranslation()
   return (
     <div className="max-w-4xl space-y-8 pb-10">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Брендирование и визуальное оформление</h2>
-        <p className="text-sm text-muted-foreground">
-          Управление внешним видом, названиями, баннерами объявлений, маскотами и палитрами для администраторов и клиентов.
-        </p>
+        <h2 className="text-xl font-bold tracking-tight">{tr("settings:brandingAndVisualDesign")}</h2>
+        <p className="text-sm text-muted-foreground">{tr("settings:manageTheLookNamesAnnouncementBannersMascotsAnd")}</p>
       </div>
 
       {/* Блок 1: Административная панель */}

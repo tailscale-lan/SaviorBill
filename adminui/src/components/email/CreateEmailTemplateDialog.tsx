@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useRef, useState, type DragEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
@@ -21,23 +22,7 @@ import { Switch } from "@/components/shadsnui/switch"
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_.-]{1,63}$/
 
-const DEFAULT_HTML_TEMPLATE = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1f2937; margin: 0; padding: 24px; background: #ffffff;">
-  <h2 style="margin-top: 0; color: #111827;">Здравствуйте, {{ user.login }}!</h2>
-  <p>Текст вашего письма...</p>
-</body>
-</html>
-`
 
-const DEFAULT_TEXT_TEMPLATE = `Здравствуйте, {{ user.login }}!
-
-Текст вашего письма...
-`
 
 export function CreateEmailTemplateDialog({
   open,
@@ -48,6 +33,7 @@ export function CreateEmailTemplateDialog({
   onOpenChange: (v: boolean) => void
   onCreated?: (id: number) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -97,8 +83,8 @@ export function CreateEmailTemplateDialog({
 
   const create = useMutation({
     mutationFn: async () => {
-      const finalSubject = subject.trim() || name.trim() || slug.trim() || "Без темы"
-      const defaultBody = isHtml ? DEFAULT_HTML_TEMPLATE : DEFAULT_TEXT_TEMPLATE
+      const finalSubject = subject.trim() || name.trim() || slug.trim() || tr("email:noSubject")
+      const defaultBody = isHtml ? tr("email:doctypeHtmlHtmlHeadMetaCharsetUtf8") : tr("email:helloUserLoginYourEmailText")
       const finalBody = body !== null && body.trim().length > 0 ? body : defaultBody
 
       return (
@@ -112,7 +98,7 @@ export function CreateEmailTemplateDialog({
       ).data
     },
     onSuccess: (created) => {
-      toastSuccess("Шаблон создан")
+      toastSuccess(tr("email:templateCreated"))
       void qc.invalidateQueries({ queryKey: ["admin-email-templates"] })
       resetAndClose()
       if (onCreated) {
@@ -122,7 +108,7 @@ export function CreateEmailTemplateDialog({
       }
     },
     onError: (err: unknown) => {
-      toastError("Не удалось создать шаблон", getErrorDetail(err))
+      toastError(tr("email:failedToCreateTheTemplate"), getErrorDetail(err))
     },
   })
 
@@ -132,56 +118,48 @@ export function CreateEmailTemplateDialog({
     <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(v) : resetAndClose())}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Новый email-шаблон</DialogTitle>
+          <DialogTitle>{tr("email:newEmailTemplate")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1">
-            <Label htmlFor="tpl-slug">Слаг (уникальный идентификатор)</Label>
+            <Label htmlFor="tpl-slug">{tr("email:slugUniqueIdentifier")}</Label>
             <Input
               id="tpl-slug"
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
-              placeholder="order.delivered"
+              placeholder={tr("email:orderDelivered")}
               className="font-mono text-sm"
               autoFocus
             />
-            <p className="text-[11px] text-muted-foreground">
-              Используется в коде для вызова отправки письма
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("email:usedInCodeToSendTheEmail")}</p>
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="tpl-name">Название (опционально)</Label>
+            <Label htmlFor="tpl-name">{tr("common:nameOptional")}</Label>
             <Input
               id="tpl-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Уведомление о заказе"
+              placeholder={tr("email:orderNotification")}
             />
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="tpl-subject">Тема письма (опционально)</Label>
+            <Label htmlFor="tpl-subject">{tr("email:emailSubjectOptional")}</Label>
             <Input
               id="tpl-subject"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Ваш заказ {{ order.id }} выдан"
+              placeholder={tr("email:yourOrderOrderIdHasBeenDelivered")}
             />
-            <p className="text-[11px] text-muted-foreground">
-              Можно указать позже в редакторе (по умолчанию совпадает с названием)
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("email:canBeSetLaterInTheEditorDefaults")}</p>
           </div>
 
           <div className="flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2">
             <div>
-              <Label htmlFor="tpl-html" className="font-medium text-xs">
-                HTML-формат
-              </Label>
-              <p className="text-[11px] text-muted-foreground">
-                Верстка письма на HTML или простой текст
-              </p>
+              <Label htmlFor="tpl-html" className="font-medium text-xs">{tr("email:htmlFormat")}</Label>
+              <p className="text-[11px] text-muted-foreground">{tr("email:emailLayoutInHTMLOrPlainText")}</p>
             </div>
             <Switch
               id="tpl-html"
@@ -191,7 +169,7 @@ export function CreateEmailTemplateDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Тело письма (файл шаблона)</Label>
+            <Label>{tr("email:emailBodyTemplateFile")}</Label>
             <div
               className={cn(
                 "flex flex-col items-center gap-2 rounded-lg border border-dashed p-4 text-center transition-colors",
@@ -209,8 +187,7 @@ export function CreateEmailTemplateDialog({
                   <FileUp className="size-6 text-primary" />
                   <p className="text-sm font-medium">{fileName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {(body ?? "").length} символов — загружено как тело шаблона
-                  </p>
+                    {(body ?? "").length} {tr("email:charactersLoadedAsTheTemplateBody")}</p>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -218,26 +195,18 @@ export function CreateEmailTemplateDialog({
                       setBody(null)
                       setFileName(null)
                     }}
-                  >
-                    Убрать файл
-                  </Button>
+                  >{tr("email:removeFile")}</Button>
                 </>
               ) : (
                 <>
                   <UploadCloud className="size-6 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    Перетащите .html / .txt файл сюда или
-                  </p>
+                  <p className="text-sm text-muted-foreground">{tr("email:dragAHtmlTxtFileHereOr")}</p>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => fileInputRef.current?.click()}
-                  >
-                    Выбрать файл
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
-                    …или оставьте пустым — откроется чистый шаблон в редакторе
-                  </p>
+                  >{tr("email:selectFile")}</Button>
+                  <p className="text-xs text-muted-foreground">{tr("common:orLeaveEmptyToOpenABlankTemplate")}</p>
                 </>
               )}
               <input
@@ -256,14 +225,12 @@ export function CreateEmailTemplateDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={resetAndClose}>
-            Отмена
-          </Button>
+          <Button variant="outline" onClick={resetAndClose}>{tr("common:cancel")}</Button>
           <Button
             disabled={!slugValid || create.isPending}
             onClick={() => create.mutate()}
           >
-            {create.isPending ? "Создание…" : "Создать"}
+            {create.isPending ? tr("common:creating") : tr("common:create")}
           </Button>
         </DialogFooter>
       </DialogContent>

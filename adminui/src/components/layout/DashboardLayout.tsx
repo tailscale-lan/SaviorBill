@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useMemo } from "react"
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -58,6 +59,7 @@ interface PluginNavItemMeta {
 }
 
 export function DashboardLayout() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -102,7 +104,7 @@ export function DashboardLayout() {
 
     if (operations?.visible) {
       const operationsItem: NavItem = {
-        title: "Очередь",
+        title: tr("operations:queue"),
         url: "/operations",
         icon: ClipboardList,
         anyPerm: ["operations.read"],
@@ -112,7 +114,7 @@ export function DashboardLayout() {
         g.items.some((item) => item.url === "/"),
       )
       groups.splice(dashboardIndex >= 0 ? dashboardIndex + 1 : 0, 0, {
-        title: "Очередь",
+        title: tr("operations:queue"),
         icon: ClipboardList,
         items: [operationsItem],
       })
@@ -139,12 +141,12 @@ export function DashboardLayout() {
     return [
       ...groups,
       {
-        title: "Расширения",
+        title: tr("layout:extensions"),
         icon: Plug,
         items: pluginNavItems,
       },
     ]
-  }, [plugins, operations])
+  }, [tr, plugins, operations])
 
   const visibleFooterItems = footerNavItems.filter((i) => isNavItemVisible(can, i))
 
@@ -212,11 +214,11 @@ export function DashboardLayout() {
                         render={<a href="/api/docs" target="_blank" rel="noreferrer" />}
                       >
                         <BookOpen className="size-3 text-emerald-500" />
-                        <span>Swagger</span>
+                        <span>{tr("layout:swagger")}</span>
                       </Button>
                     }
                   />
-                  <TooltipContent>Swagger API документация (/api/docs)</TooltipContent>
+                  <TooltipContent>{tr("layout:swaggerAPIDocumentationApiDocs")}</TooltipContent>
                 </Tooltip>
 
                 <ButtonGroupSeparator className="h-3 my-auto bg-border/60" />
@@ -232,11 +234,11 @@ export function DashboardLayout() {
                         render={<a href="/api/redoc" target="_blank" rel="noreferrer" />}
                       >
                         <FileText className="size-3 text-teal-400" />
-                        <span>ReDoc</span>
+                        <span>{tr("layout:redoc")}</span>
                       </Button>
                     }
                   />
-                  <TooltipContent>ReDoc API спецификация (/api/redoc)</TooltipContent>
+                  <TooltipContent>{tr("layout:redocAPISpecificationApiRedoc")}</TooltipContent>
                 </Tooltip>
 
                 <ButtonGroupSeparator className="h-3 my-auto bg-border/60" />
@@ -258,15 +260,12 @@ export function DashboardLayout() {
                         />
                         <span className="truncate">{versionInfo.short}</span>
                         {isNightly && (
-                          <span className="text-[10px] font-sans font-semibold text-amber-500 uppercase tracking-tight">
-                            nightly
-                          </span>
+                          <span className="text-[10px] font-sans font-semibold text-amber-500 uppercase tracking-tight">{tr("common:nightly")}</span>
                         )}
                       </Button>
                     }
                   />
-                  <TooltipContent>
-                    О системе SaviorBill ({versionInfo.full}{isNightly ? " · nightly" : ""})
+                  <TooltipContent>{tr("layout:aboutSaviorBill")}{versionInfo.full}{isNightly ? " · nightly" : ""})
                   </TooltipContent>
                 </Tooltip>
               </ButtonGroup>
@@ -285,15 +284,12 @@ export function DashboardLayout() {
                       />
                       <span className="truncate">{versionInfo.short}</span>
                       {isNightly && (
-                        <span className="text-[10px] font-sans font-semibold text-amber-500 uppercase tracking-tight">
-                          nightly
-                        </span>
+                        <span className="text-[10px] font-sans font-semibold text-amber-500 uppercase tracking-tight">{tr("common:nightly")}</span>
                       )}
                     </Link>
                   }
                 />
-                <TooltipContent>
-                  О системе SaviorBill ({versionInfo.full}{isNightly ? " · nightly" : ""})
+                <TooltipContent>{tr("layout:aboutSaviorBill")}{versionInfo.full}{isNightly ? " · nightly" : ""})
                 </TooltipContent>
               </Tooltip>
             )}

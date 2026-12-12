@@ -1,0 +1,18 @@
+{
+  "backendUnavailable": "Бэкенд недоступен",
+  "checkingConnection": "Проверка связи…",
+  "couldNotReachTheSaviorBillAPIServerMaintenance": "Не удалось связаться с API-сервером SaviorBill. Возможно, ведутся технические работы, обновляется система или перезапускается инстанс контейнера.",
+  "error404": "Ошибка 404",
+  "http503ConnectionToTheServerLost": "HTTP 503 · Связь с сервером потеряна",
+  "pageNotFound": "Страница не найдена",
+  "reconnect": "Повторить подключение",
+  "reloadPage": "Обновить страницу",
+  "serviceTemporarilyUnavailable": "Сервис временно недоступен",
+  "technicalDetails": "Технические детали",
+  "theRequestedSaviorBillAdminPageWasMovedDeleted": "Запрашиваемый раздел панели управления SaviorBill перемещён, удалён или никогда не существовал.",
+  "AUTH_INVALID_CREDENTIALS": "Неверный логин или пароль",
+  "AUTH_REQUIRED": "Необходимо войти",
+  "AUTH_TOTP_REQUIRED": "Введите код подтверждения",
+  "AUTH_TOTP_INVALID": "Неверный код подтверждения",
+  "AUTH_TOTP_SETUP_REQUIRED": "Настройте двухфакторную аутентификацию"
+}

@@ -1,0 +1,11 @@
+{
+  "aboutSaviorBill": "About SaviorBill (",
+  "automation": "Automation",
+  "extensions": "Extensions",
+  "language": "Language",
+  "redoc": "ReDoc",
+  "redocAPISpecificationApiRedoc": "ReDoc API specification (/api/redoc)",
+  "signOut": "Sign out",
+  "swagger": "Swagger",
+  "swaggerAPIDocumentationApiDocs": "Swagger API documentation (/api/docs)"
+}

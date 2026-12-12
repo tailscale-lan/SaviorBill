@@ -1,0 +1,11 @@
+{
+  "errorLoadingThePluginInterface": "Ошибка загрузки интерфейса плагина",
+  "loadingPluginManifest": "Загрузка манифеста плагина...",
+  "mountingTheMicroFrontend": "Монтирование микро-фронтенда",
+  "notFoundOrDisabled": "' не найден или отключен",
+  "plugin": "Плагин '",
+  "pluginHasNoAdminUiEntryInterfaceDeclaration": "Плагин '%{arg0}' не имеет декларации интерфейса admin_ui.entry",
+  "thePluginModuleMustExportAMountFunction": "Модуль плагина должен экспортировать функцию 'mount' или дефолтный компонент",
+  "toPluginSettings": "В настройки плагинов",
+  "toThePluginList": "К списку плагинов"
+}

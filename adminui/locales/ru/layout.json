@@ -1,0 +1,11 @@
+{
+  "aboutSaviorBill": "О системе SaviorBill (",
+  "automation": "Автоматизация",
+  "extensions": "Расширения",
+  "language": "Язык",
+  "redoc": "ReDoc",
+  "redocAPISpecificationApiRedoc": "ReDoc API спецификация (/api/redoc)",
+  "signOut": "Выйти",
+  "swagger": "Swagger",
+  "swaggerAPIDocumentationApiDocs": "Swagger API документация (/api/docs)"
+}

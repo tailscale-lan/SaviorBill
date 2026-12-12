@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState, useMemo } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { api } from "@/api/api.ts"
@@ -48,6 +49,7 @@ export interface UseMediaUploadQueueOptions {
 let jobSeq = 0
 
 export function useMediaUploadQueue(options: UseMediaUploadQueueOptions = {}) {
+  const { t: tr } = useTranslation()
   const {
     tag: defaultTag,
     autoRestoreJobs = true,
@@ -73,7 +75,7 @@ export function useMediaUploadQueue(options: UseMediaUploadQueueOptions = {}) {
             id: `restored:${j.token}`,
             file: null,
             previewUrl: null,
-            fileName: `Медиа ${j.token.slice(0, 8)}`,
+            fileName: tr("common:media2", { arg0: j.token.slice(0, 8) }),
             fileSize: 0,
             phase: j.state === "queued" ? "queued" : "processing",
             uploadPct: 100,
@@ -98,7 +100,7 @@ export function useMediaUploadQueue(options: UseMediaUploadQueueOptions = {}) {
     return () => {
       cancelled = true
     }
-  }, [autoRestoreJobs])
+  }, [tr, autoRestoreJobs])
 
   // Extract pending tokens to feed into WebSocket
   const pendingTokens = useMemo(() => {
@@ -123,7 +125,7 @@ export function useMediaUploadQueue(options: UseMediaUploadQueueOptions = {}) {
         return {
           ...j,
           phase: "error",
-          error: snap.error || "Не удалось обработать медиа",
+          error: snap.error || tr("common:failedToProcessTheMedia"),
         }
       }
       return {
@@ -134,7 +136,7 @@ export function useMediaUploadQueue(options: UseMediaUploadQueueOptions = {}) {
         workerId: snap.worker_id || snap.instance_id || j.workerId,
       }
     })
-  }, [jobs, statuses])
+  }, [tr, jobs, statuses])
 
   // Handle completions: invalidate queries & fire onJobSuccess callback
   const phaseKey = displayJobs.map((j) => `${j.id}:${j.phase}:${j.token}`).join(",")
@@ -244,7 +246,7 @@ export function useMediaUploadQueue(options: UseMediaUploadQueueOptions = {}) {
           const msg =
             err?.response?.data?.detail ??
             err?.message ??
-            "Не удалось загрузить файл"
+            tr("common:failedToUploadTheFile")
           setJobs((prev) =>
             prev.map((j) =>
               j.id === id ? { ...j, phase: "error", error: String(msg) } : j,

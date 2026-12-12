@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from i18n.mail import LocalizedMail
 from models.email_templates import EmailMngr
 from utils.mail import MailSvc
 
@@ -65,17 +66,7 @@ class EmailSender:
         if not (mail.configured or from_email):
             return False
 
-        body_tpl = await self.templates.read_body(tpl)
-        subject = self.renderer.subject(tpl.subject, ctx)
-        body = self.renderer.body(body_tpl, ctx, is_html=tpl.is_html)
-        await mail.send(
-            to,
-            subject,
-            body,
-            is_html=tpl.is_html,
-            sender_override=from_email,
-            from_name_override=from_name,
-        )
+        await self.send_by_template(tpl, to, ctx, from_email=from_email, from_name=from_name)
         return True
 
     async def send_by_template(
@@ -90,9 +81,15 @@ class EmailSender:
         """Отправить письмо по уже загруженному объекту шаблона."""
         mail = await self._ensure_mail()
         body_tpl = await self.templates.read_body(tpl)
-        subject = self.renderer.subject(tpl.subject, ctx)
+        subject_tpl = tpl.subject
+        send = mail.send
+        if isinstance(mail, LocalizedMail):
+            # 系统模板按用户语言换成对应译文后再渲染，渲染结果不再二次翻译。
+            send = mail.send_rendered
+            subject_tpl, body_tpl = mail.template(tpl, body_tpl)
+        subject = self.renderer.subject(subject_tpl, ctx)
         body = self.renderer.body(body_tpl, ctx, is_html=tpl.is_html)
-        await mail.send(
+        await send(
             to,
             subject,
             body,

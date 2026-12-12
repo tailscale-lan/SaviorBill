@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import {
   Film,
@@ -70,6 +71,7 @@ export function MediaUploadConfigModal({
   onConfirmBatch,
   onCancel,
 }: MediaUploadConfigModalProps) {
+  const { t: tr } = useTranslation()
   const { data: adminSettings } = useAdminUiSettings()
 
   // GIF state
@@ -240,28 +242,27 @@ export function MediaUploadConfigModal({
               <div className="flex items-center gap-2">
                 <DialogTitle className="text-sm font-semibold">
                   {isBatch
-                    ? `Пакетная загрузка (${allFiles.length} файлов)`
+                    ? tr("media:batchUploadFiles", { arg0: allFiles.length })
                     : hasGifs
-                    ? "Загрузка анимации (GIF)"
+                    ? tr("media:animationUploadGIF")
                     : hasVideos
-                    ? "Загрузка видео"
-                    : "Загрузка медиа"}
+                    ? tr("media:videoUpload")
+                    : tr("media:mediaUpload")}
                 </DialogTitle>
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono uppercase">
                   {isBatch
-                    ? `${allFiles.length} шт`
+                    ? tr("media:pcs", { arg0: allFiles.length })
                     : hasGifs
                     ? "GIF"
                     : hasVideos
-                    ? "Видео"
-                    : "Фото"}
+                    ? tr("common:video")
+                    : tr("common:photo")}
                 </Badge>
               </div>
               <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                 {isBatch ? (
-                  <span>
-                    Видео: {videoFiles.length}, GIF: {gifFiles.length}
-                    {otherFiles.length > 0 ? `, Фото: ${otherFiles.length}` : ""}
+                  <span>{tr("media:video2")} {videoFiles.length}{tr("media:gif")} {gifFiles.length}
+                    {otherFiles.length > 0 ? tr("media:photo", { arg0: otherFiles.length }) : ""}
                   </span>
                 ) : (
                   <>
@@ -280,8 +281,7 @@ export function MediaUploadConfigModal({
           {/* File Pills List for Batch Mode */}
           {isBatch && (
             <div className="space-y-1.5">
-              <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Список файлов в очереди ({allFiles.length})
+              <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{tr("media:filesInTheQueue")}{allFiles.length})
               </Label>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 rounded-lg border bg-muted/20">
                 {allFiles.map((f, idx) => (
@@ -312,12 +312,12 @@ export function MediaUploadConfigModal({
             <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border/60 bg-card">
               <div className="flex items-center gap-2 text-xs font-medium">
                 <Tag className="size-3.5 text-muted-foreground" />
-                <span>Назначение (тег):</span>
+                <span>{tr("media:purposeTag")}</span>
               </div>
               <div className="w-44">
                 <Select value={tag} onValueChange={(v) => { if (v) setTag(v) }}>
                   <SelectTrigger className="h-7 text-xs">
-                    <SelectValue placeholder="Выберите" />
+                    <SelectValue placeholder={tr("media:select2")} />
                   </SelectTrigger>
                   <SelectContent>
                     {allowedTags.map((t) => (
@@ -335,24 +335,24 @@ export function MediaUploadConfigModal({
           {hasGifs && (
             <div className="space-y-2.5">
               <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {isBatch ? `Способ сохранения для GIF (${gifFiles.length} шт.)` : "Способ сохранения анимации"}
+                {isBatch ? tr("media:howToSaveGIFsPcs", { arg0: gifFiles.length }) : tr("media:howToSaveTheAnimation")}
               </Label>
               <div className="grid grid-cols-1 gap-2">
                 {[
                   {
                     id: "keep_gif" as const,
-                    title: "Сохранить GIF (Оригинал)",
-                    desc: "Анимация остаётся файлом .gif без потерь качества и перекодирования",
+                    title: tr("media:keepGIFOriginal"),
+                    desc: tr("media:theAnimationStaysAGifFileWithoutQuality"),
                   },
                   {
                     id: "to_webm" as const,
-                    title: "Конвертировать в WebM",
-                    desc: "Видео VP9: плавная анимация при размере в 5–10 раз меньше исходного GIF",
+                    title: tr("media:convertToWebM"),
+                    desc: tr("media:vp9VideoSmoothAnimationAt510Times"),
                   },
                   {
                     id: "to_static" as const,
-                    title: "Статичное фото (WebP)",
-                    desc: "Только первый кадр GIF в формате WebP",
+                    title: tr("media:staticPhotoWebP"),
+                    desc: tr("media:onlyTheFirstGIFFrameAsWebP"),
                   },
                 ].map((item) => (
                   <button
@@ -388,7 +388,7 @@ export function MediaUploadConfigModal({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {isBatch ? `Параметры видео (${videoFiles.length} шт.)` : "Параметры видео"}
+                  {isBatch ? tr("media:videoParametersPcs", { arg0: videoFiles.length }) : tr("media:videoParameters")}
                 </Label>
               </div>
 
@@ -407,15 +407,13 @@ export function MediaUploadConfigModal({
                   <div className="flex items-center justify-between w-full mb-1">
                     <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground">
                       <Zap className="size-3.5 text-emerald-500" />
-                      <span>Оригинал</span>
+                      <span>{tr("media:original")}</span>
                     </div>
                     {videoMode === "original" && (
                       <CheckCircle2 className="size-3.5 text-emerald-500" />
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-snug">
-                    Мгновенное сохранение без конвертации
-                  </p>
+                  <p className="text-[11px] text-muted-foreground leading-snug">{tr("media:saveInstantlyWithoutConversion")}</p>
                 </button>
 
                 <button
@@ -431,31 +429,27 @@ export function MediaUploadConfigModal({
                   <div className="flex items-center justify-between w-full mb-1">
                     <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground">
                       <Sliders className="size-3.5 text-sky-500" />
-                      <span>Сжатие</span>
+                      <span>{tr("media:compression")}</span>
                     </div>
                     {videoMode === "compress" && (
                       <CheckCircle2 className="size-3.5 text-sky-500" />
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-snug">
-                    Перекодирование в лёгкий WebM / MP4
-                  </p>
+                  <p className="text-[11px] text-muted-foreground leading-snug">{tr("media:reEncodeToLightweightWebMMP4")}</p>
                 </button>
               </div>
 
               {/* Poster Scale Option (Available in both modes) */}
               <div className="p-3 rounded-xl border border-border/70 bg-muted/15 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[11px] font-medium text-muted-foreground">
-                    Разрешение постера (превью кадра)
-                  </Label>
+                  <Label className="text-[11px] font-medium text-muted-foreground">{tr("media:posterResolutionFramePreview")}</Label>
                   <span className="text-[10px] text-muted-foreground">
                     {posterScale === "1080p"
-                      ? "1080p (мгновенно)"
+                      ? tr("media:1080pInstant")
                       : posterScale === "original"
-                      ? "Оригинал (до 8K)"
+                      ? tr("media:originalUpTo8K")
                       : posterScale === "custom"
-                      ? customPosterScale || "кастомное"
+                      ? customPosterScale || tr("media:custom")
                       : posterScale}
                   </span>
                 </div>
@@ -467,13 +461,13 @@ export function MediaUploadConfigModal({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1080p" className="text-xs">1080p (Рекомендуется, генерация &lt; 1 сек)</SelectItem>
-                    <SelectItem value="original" className="text-xs">Оригинал кадра (вплоть до 8K)</SelectItem>
-                    <SelectItem value="2160p" className="text-xs">2160p (4K UHD)</SelectItem>
-                    <SelectItem value="1440p" className="text-xs">1440p (2K QHD)</SelectItem>
-                    <SelectItem value="720p" className="text-xs">720p (HD)</SelectItem>
-                    <SelectItem value="480p" className="text-xs">480p (SD)</SelectItem>
-                    <SelectItem value="custom" className="text-xs">Своё разрешение…</SelectItem>
+                    <SelectItem value="1080p" className="text-xs">{tr("media:1080pRecommendedGeneratedIn1S")}</SelectItem>
+                    <SelectItem value="original" className="text-xs">{tr("media:originalFrameUpTo8K")}</SelectItem>
+                    <SelectItem value="2160p" className="text-xs">{tr("common:2160p4KUHD")}</SelectItem>
+                    <SelectItem value="1440p" className="text-xs">{tr("common:1440p2KQHD")}</SelectItem>
+                    <SelectItem value="720p" className="text-xs">{tr("common:720pHD")}</SelectItem>
+                    <SelectItem value="480p" className="text-xs">{tr("common:480pSD")}</SelectItem>
+                    <SelectItem value="custom" className="text-xs">{tr("media:customResolution")}</SelectItem>
                   </SelectContent>
                 </Select>
                 {posterScale === "custom" && (
@@ -481,7 +475,7 @@ export function MediaUploadConfigModal({
                     <Input
                       value={customPosterScale}
                       onChange={(e) => setCustomPosterScale(e.target.value)}
-                      placeholder="Например: 1200p или 1920x1080"
+                      placeholder={tr("media:forExample1200pOr1920x1080")}
                       className="h-7 text-xs font-mono"
                     />
                   </div>
@@ -493,7 +487,7 @@ export function MediaUploadConfigModal({
                 <div className="rounded-xl border border-border/80 bg-muted/20 p-4 space-y-4 animate-in fade-in-50 duration-200">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-medium text-muted-foreground">Формат контейнера</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground">{tr("media:containerFormat")}</Label>
                       <Select
                         value={videoFormat}
                         onValueChange={(v) => { if (v) setVideoFormat(v as "webm" | "mp4") }}
@@ -502,14 +496,14 @@ export function MediaUploadConfigModal({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="webm" className="text-xs">WebM (VP9 + Opus)</SelectItem>
-                          <SelectItem value="mp4" className="text-xs">MP4 (H.264 + AAC)</SelectItem>
+                          <SelectItem value="webm" className="text-xs">{tr("media:webmVP9Opus")}</SelectItem>
+                          <SelectItem value="mp4" className="text-xs">{tr("media:mp4H264AAC")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-medium text-muted-foreground">Разрешение видео</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground">{tr("common:videoResolution")}</Label>
                       <Select
                         value={videoScale}
                         onValueChange={(v) => { if (v) setVideoScale(v) }}
@@ -518,14 +512,14 @@ export function MediaUploadConfigModal({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="original" className="text-xs">Исходное (100%)</SelectItem>
-                          <SelectItem value="2160p" className="text-xs">2160p (4K UHD)</SelectItem>
-                          <SelectItem value="1440p" className="text-xs">1440p (2K QHD)</SelectItem>
-                          <SelectItem value="1080p" className="text-xs">1080p (Full HD)</SelectItem>
-                          <SelectItem value="720p" className="text-xs">720p (HD)</SelectItem>
-                          <SelectItem value="480p" className="text-xs">480p (SD)</SelectItem>
-                          <SelectItem value="360p" className="text-xs">360p (Mobile)</SelectItem>
-                          <SelectItem value="custom" className="text-xs">Своё разрешение…</SelectItem>
+                          <SelectItem value="original" className="text-xs">{tr("media:original100")}</SelectItem>
+                          <SelectItem value="2160p" className="text-xs">{tr("common:2160p4KUHD")}</SelectItem>
+                          <SelectItem value="1440p" className="text-xs">{tr("common:1440p2KQHD")}</SelectItem>
+                          <SelectItem value="1080p" className="text-xs">{tr("common:1080pFullHD")}</SelectItem>
+                          <SelectItem value="720p" className="text-xs">{tr("common:720pHD")}</SelectItem>
+                          <SelectItem value="480p" className="text-xs">{tr("common:480pSD")}</SelectItem>
+                          <SelectItem value="360p" className="text-xs">{tr("media:360pMobile")}</SelectItem>
+                          <SelectItem value="custom" className="text-xs">{tr("media:customResolution")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -533,11 +527,11 @@ export function MediaUploadConfigModal({
 
                   {videoScale === "custom" && (
                     <div className="space-y-1">
-                      <Label className="text-[10px] text-muted-foreground">Кастомное разрешение видео</Label>
+                      <Label className="text-[10px] text-muted-foreground">{tr("media:customVideoResolution")}</Label>
                       <Input
                         value={customScale}
                         onChange={(e) => setCustomScale(e.target.value)}
-                        placeholder="Например: 1440p или 1280x720"
+                        placeholder={tr("media:forExample1440pOr1280x720")}
                         className="h-7 text-xs font-mono"
                       />
                     </div>
@@ -545,7 +539,7 @@ export function MediaUploadConfigModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-medium text-muted-foreground">Скорость кодирования</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground">{tr("media:encodingSpeed")}</Label>
                       <Select
                         value={videoPreset}
                         onValueChange={(v) => { if (v) setVideoPreset(v) }}
@@ -554,19 +548,19 @@ export function MediaUploadConfigModal({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="ultrafast" className="text-xs">ultrafast (самый быстрый)</SelectItem>
-                          <SelectItem value="superfast" className="text-xs">superfast</SelectItem>
-                          <SelectItem value="veryfast" className="text-xs">veryfast (рекомендуется)</SelectItem>
-                          <SelectItem value="faster" className="text-xs">faster</SelectItem>
-                          <SelectItem value="fast" className="text-xs">fast</SelectItem>
-                          <SelectItem value="medium" className="text-xs">medium (баланс)</SelectItem>
-                          <SelectItem value="slow" className="text-xs">slow (макс. сжатие)</SelectItem>
+                          <SelectItem value="ultrafast" className="text-xs">{tr("media:ultrafastFastest")}</SelectItem>
+                          <SelectItem value="superfast" className="text-xs">{tr("common:superfast")}</SelectItem>
+                          <SelectItem value="veryfast" className="text-xs">{tr("common:veryfastRecommended")}</SelectItem>
+                          <SelectItem value="faster" className="text-xs">{tr("common:faster")}</SelectItem>
+                          <SelectItem value="fast" className="text-xs">{tr("common:fast")}</SelectItem>
+                          <SelectItem value="medium" className="text-xs">{tr("common:mediumBalanced")}</SelectItem>
+                          <SelectItem value="slow" className="text-xs">{tr("media:slowMaxCompression")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-medium text-muted-foreground">Качество звука</Label>
+                      <Label className="text-[11px] font-medium text-muted-foreground">{tr("media:audioQuality")}</Label>
                       <Select
                         value={audioBitrate}
                         onValueChange={(v) => { if (v) setAudioBitrate(v) }}
@@ -576,12 +570,12 @@ export function MediaUploadConfigModal({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="64k" className="text-xs">64 kbps (речь)</SelectItem>
-                          <SelectItem value="96k" className="text-xs">96 kbps</SelectItem>
-                          <SelectItem value="128k" className="text-xs">128 kbps (стандарт)</SelectItem>
-                          <SelectItem value="192k" className="text-xs">192 kbps (высокое)</SelectItem>
-                          <SelectItem value="256k" className="text-xs">256 kbps</SelectItem>
-                          <SelectItem value="320k" className="text-xs">320 kbps (макс.)</SelectItem>
+                          <SelectItem value="64k" className="text-xs">{tr("media:64KbpsSpeech")}</SelectItem>
+                          <SelectItem value="96k" className="text-xs">{tr("common:96Kbps")}</SelectItem>
+                          <SelectItem value="128k" className="text-xs">{tr("common:128KbpsStandard")}</SelectItem>
+                          <SelectItem value="192k" className="text-xs">{tr("media:192KbpsHigh")}</SelectItem>
+                          <SelectItem value="256k" className="text-xs">{tr("common:256Kbps")}</SelectItem>
+                          <SelectItem value="320k" className="text-xs">{tr("media:320KbpsMax")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -590,11 +584,10 @@ export function MediaUploadConfigModal({
                   {/* CRF Quality Slider */}
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium">
-                        Качество сжатия (CRF: <span className="font-mono font-semibold">{videoCrf}</span>)
+                      <span className="font-medium">{tr("media:compressionQualityCRF")} <span className="font-mono font-semibold">{videoCrf}</span>)
                       </span>
                       <span className="text-[10px] text-muted-foreground font-mono">
-                        {videoCrf <= 22 ? "высокое качество" : videoCrf <= 32 ? "оптимальный баланс" : "макс. сжатие"}
+                        {videoCrf <= 22 ? tr("media:highQuality") : videoCrf <= 32 ? tr("media:optimalBalance") : tr("media:maxCompression")}
                       </span>
                     </div>
                     <Slider
@@ -609,9 +602,9 @@ export function MediaUploadConfigModal({
                       className="py-1"
                     />
                     <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
-                      <span>18 (тяжёлый)</span>
-                      <span>32 (дефолт)</span>
-                      <span>38 (легчайший)</span>
+                      <span>{tr("media:18Heavy")}</span>
+                      <span>{tr("media:32Default")}</span>
+                      <span>{tr("media:38Lightest")}</span>
                     </div>
                   </div>
 
@@ -623,7 +616,7 @@ export function MediaUploadConfigModal({
                       ) : (
                         <Volume2 className="size-4 text-muted-foreground" />
                       )}
-                      <span>{muteAudio ? "Звук будет вырезан (Mute)" : "Аудиодорожка сохраняется"}</span>
+                      <span>{muteAudio ? tr("media:audioWillBeRemovedMute") : tr("media:theAudioTrackIsKept")}</span>
                     </div>
                     <Button
                       type="button"
@@ -632,7 +625,7 @@ export function MediaUploadConfigModal({
                       className="h-7 text-xs"
                       onClick={() => setMuteAudio(!muteAudio)}
                     >
-                      {muteAudio ? "Включить звук" : "Вырезать звук"}
+                      {muteAudio ? tr("media:unmute") : tr("media:removeAudio")}
                     </Button>
                   </div>
                 </div>
@@ -645,31 +638,29 @@ export function MediaUploadConfigModal({
         <div className="px-6 py-3.5 border-t border-border/60 bg-muted/40 shrink-0 flex items-center justify-between gap-3">
           <div className="text-[11px] text-muted-foreground truncate">
             {isBatch ? (
-              <span>Всего файлов: <strong className="text-foreground">{allFiles.length}</strong></span>
+              <span>{tr("media:totalFiles")} <strong className="text-foreground">{allFiles.length}</strong></span>
             ) : hasGifs ? (
               <span>
                 {gifChoice === "keep_gif"
-                  ? "Оригинальный .gif"
+                  ? tr("media:originalGif")
                   : gifChoice === "to_webm"
-                  ? "WebM видео"
-                  : "WebP фото"}
+                  ? tr("media:webmVideo")
+                  : tr("media:webpPhoto")}
               </span>
             ) : hasVideos ? (
               <span>
                 {videoMode === "original"
-                  ? `Оригинал (постер ${posterScale})`
+                  ? tr("media:originalPoster", { arg0: posterScale })
                   : `${videoFormat.toUpperCase()} · ${videoScale} · CRF ${videoCrf}`}
               </span>
             ) : (
-              <span>WebP</span>
+              <span>{tr("media:webp")}</span>
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Button variant="ghost" size="sm" onClick={onCancel}>
-              Отмена
-            </Button>
+            <Button variant="ghost" size="sm" onClick={onCancel}>{tr("common:cancel")}</Button>
             <Button size="sm" onClick={handleStart} className="gap-1.5 shadow-xs">
-              <span>{isBatch ? `Загрузить все (${allFiles.length})` : "Загрузить"}</span>
+              <span>{isBatch ? tr("media:uploadAll", { arg0: allFiles.length }) : tr("common:upload2")}</span>
             </Button>
           </div>
         </div>

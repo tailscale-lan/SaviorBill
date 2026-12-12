@@ -1,3 +1,5 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 
 import { useTaskLogFeed } from "@/hooks/use-task-log-feed"
@@ -21,11 +23,13 @@ function formatTimeMs(ts: number | string | Date | null | undefined): string {
   if (!ts) return "—"
   const d = typeof ts === "number" ? new Date(ts * 1000) : new Date(ts)
   if (isNaN(d.getTime())) return "—"
-  const h = String(d.getHours()).padStart(2, "0")
-  const m = String(d.getMinutes()).padStart(2, "0")
-  const s = String(d.getSeconds()).padStart(2, "0")
-  const ms = String(d.getMilliseconds()).padStart(3, "0")
-  return `${h}:${m}:${s}.${ms}`
+  return formatLocal(d, "time", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+    hourCycle: "h23",
+  })
 }
 
 function formatDurationMs(ms: number | null | undefined): string {
@@ -37,9 +41,9 @@ function formatDurationMs(ms: number | null | undefined): string {
   const s = totalSec % 60
   const timeStr = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(remMs).padStart(3, "0")}`
   if (ms < 1000) {
-    return `${ms} мс (${timeStr})`
+    return `${ms} ${translate("system:ms")} (${timeStr})`
   }
-  return `${timeStr} (${ms} мс)`
+  return `${timeStr} (${ms} ${translate("system:ms")})`
 }
 
 const STATE_VARIANT: Record<string, "outline" | "secondary" | "destructive" | "default"> = {
@@ -56,6 +60,7 @@ const STATE_VARIANT: Record<string, "outline" | "secondary" | "destructive" | "d
 type TaskService = "all" | "media" | "lua"
 
 export function SystemTasks() {
+  const { t: tr } = useTranslation()
   const [service, setService] = useState<TaskService>("all")
   const { items, connected, isLoading, isError } = useTaskLogFeed()
 
@@ -67,7 +72,7 @@ export function SystemTasks() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">Оперативный буфер событий</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{tr("system:liveEventBuffer")}</h2>
           <Badge variant={connected ? "default" : "outline"}>
             {connected ? "live" : "polling"}
           </Badge>
@@ -76,14 +81,14 @@ export function SystemTasks() {
           <SelectTrigger size="sm" className="w-40">
             <span>
               {service === "all"
-                ? "Все"
+                ? tr("system:all")
                 : service === "media"
                   ? "Mediaworker"
                   : "Lua"}
             </span>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Все</SelectItem>
+            <SelectItem value="all">{tr("system:all")}</SelectItem>
             <SelectItem value="media">Mediaworker</SelectItem>
             <SelectItem value="lua">Lua</SelectItem>
           </SelectContent>
@@ -94,35 +99,35 @@ export function SystemTasks() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Время</TableHead>
-              <TableHead>Источник</TableHead>
-              <TableHead>Операция</TableHead>
-              <TableHead>Токен/CID</TableHead>
-              <TableHead>Статус</TableHead>
-              <TableHead>Длительность</TableHead>
-              <TableHead>Владелец</TableHead>
-              <TableHead>Детали</TableHead>
+              <TableHead>{tr("common:time")}</TableHead>
+              <TableHead>{tr("settings:source3")}</TableHead>
+              <TableHead>{tr("system:operation")}</TableHead>
+              <TableHead>{tr("system:tokenCID")}</TableHead>
+              <TableHead>{tr("common:status")}</TableHead>
+              <TableHead>{tr("common:duration")}</TableHead>
+              <TableHead>{tr("system:owner")}</TableHead>
+              <TableHead>{tr("system:details")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка…
+                  {tr("common:loading2")}
                 </TableCell>
               </TableRow>
             )}
             {!isLoading && isError && (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-sm text-destructive">
-                  Не удалось загрузить журнал задач.
+                  {tr("system:failedToLoadTaskLog")}
                 </TableCell>
               </TableRow>
             )}
             {!isLoading && !isError && data.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                  Нет активных задач в буфере.
+                  {tr("system:noActiveTasksInTheBuffer")}
                 </TableCell>
               </TableRow>
             )}

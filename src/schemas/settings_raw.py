@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from models.system_settings import SystemSettingsModel
 from core.settings_def import SettingDef
+from i18n.catalog import request_language, translate, default_locale
 
 
 def effective_group(key: str, spec: SettingDef | None) -> str:
@@ -40,7 +41,7 @@ class SettingRawOut(BaseModel):
             is_secret=row.is_secret,
             editable=not row.is_secret,
             group=effective_group(row.key, spec),
-            desc=spec.desc if spec else None,
+            desc=translate(spec.desc, request_language.get() or default_locale()) if spec and spec.desc else None,
             created_at=row.created_at,
             updated_at=row.updated_at,
         )

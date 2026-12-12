@@ -1,0 +1,22 @@
+{
+  "amount": "Amount",
+  "balanceTopUp": "balance top-up",
+  "checkStatus": "Check status",
+  "conversionRate": "Conversion rate",
+  "failedToCheckThePayment": "Failed to check the payment",
+  "failedToIssueTheRefund": "Failed to issue the refund",
+  "goToPayment": "Go to payment",
+  "noPaymentsFound": "No payments found",
+  "payment": "Payment #",
+  "paymentLink": "Payment link",
+  "paymentStatusUpdated": "Payment status updated",
+  "provider": "Provider",
+  "providerID": "Provider ID",
+  "providerResponsePrivateData": "Provider response (private_data)",
+  "purpose": "Purpose",
+  "refund": "Refund",
+  "refundIssued": "Refund issued",
+  "searchByProviderExternalID": "Search by provider/external ID…",
+  "servicePayment": "service payment",
+  "userPaymentsWillAppearHere": "User payments will appear here."
+}

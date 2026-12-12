@@ -1,10 +1,20 @@
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { formatDateTime } from "@/i18n"
 import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, RefreshCw } from "lucide-react"
 
 import { api } from "@/api/api.ts"
-import { useAsyncOperation, isOperationActive, OPERATION_STATUS_VARIANT, type AsyncOperationJob, type Page } from "@/hooks/use-async-operation"
+import {
+  useAsyncOperation,
+  isOperationActive,
+  operationKindLabel,
+  operationStatusLabel,
+  OPERATION_STATUS_VARIANT,
+  type AsyncOperationJob,
+  type Page,
+} from "@/hooks/use-async-operation"
 import { DataTable, type DataTableColumn } from "@/components/data-table/DataTable"
 import { DataPropertySheet } from "@/components/common/DataPropertySheet"
 import { Badge } from "@/components/shadsnui/badge"
@@ -23,25 +33,12 @@ import {
   SelectValue,
 } from "@/components/shadsnui/select"
 
-const KIND_LABEL: Record<string, string> = {
-  "payment.create": "Создание платежа",
-  "payment.recheck": "Проверка платежа",
-  "payment.refund": "Возврат через провайдера",
-  "payment.refund_to_balance": "Возврат на баланс",
-  "service.create": "Выдача услуги",
-  "service.action": "Действие над услугой",
-  "service.renew": "Продление услуги",
-  "service.upgrade": "Апгрейд услуги",
-  "service.auto_renew": "Автопродление",
-  "service.retry": "Повтор выдачи",
-  "promo.redeem_service": "Услуга по промокоду",
-}
-
 function fmtDate(value?: string | null): string {
-  return value ? new Date(value).toLocaleString() : "—"
+  return value ? formatDateTime(value) : "—"
 }
 
 export function AsyncOperationsPage() {
+  const { t: tr } = useTranslation()
   const [statusFilter, setStatusFilter] = useState("")
   const [kindFilter, setKindFilter] = useState("")
   const [limit, setLimit] = useState(25)
@@ -81,11 +78,11 @@ export function AsyncOperationsPage() {
     },
     {
       key: "kind",
-      header: "Операция",
+      header: tr("system:operation"),
       render: (item) => (
         <div className="space-y-0.5">
           <div className="text-sm font-medium">
-            {KIND_LABEL[item.kind] ?? item.kind}
+            {operationKindLabel(item.kind)}
           </div>
           <div className="font-mono text-[11px] text-muted-foreground">
             {item.kind}
@@ -94,15 +91,15 @@ export function AsyncOperationsPage() {
       ),
     },
     {
-      header: "Статус",
+      header: tr("common:status"),
       render: (item) => (
         <Badge variant={OPERATION_STATUS_VARIANT[item.status] ?? "outline"}>
-          {item.status}
+          {operationStatusLabel(item.status)}
         </Badge>
       ),
     },
     {
-      header: "Цель",
+      header: tr("audit:target"),
       render: (item) => (
         <span className="font-mono text-xs">
           {item.target_type}
@@ -111,7 +108,7 @@ export function AsyncOperationsPage() {
       ),
     },
     {
-      header: "Аккаунт / инициатор",
+      header: tr("operations:accountInitiator"),
       render: (item) => (
         <span className="font-mono text-xs">
           #{item.account_id}
@@ -120,7 +117,7 @@ export function AsyncOperationsPage() {
       ),
     },
     {
-      header: "Ошибка",
+      header: tr("common:error2"),
       render: (item) =>
         item.error_code || item.error_message ? (
           <span className="text-xs text-destructive">
@@ -133,7 +130,7 @@ export function AsyncOperationsPage() {
     },
     {
       key: "created_at",
-      header: "Создана",
+      header: tr("system:created"),
       render: (item) => (
         <span className="whitespace-nowrap text-xs text-muted-foreground">
           {fmtDate(item.created_at)}
@@ -141,7 +138,7 @@ export function AsyncOperationsPage() {
       ),
     },
     {
-      header: "Завершена",
+      header: tr("system:finished"),
       render: (item) => (
         <span className="whitespace-nowrap text-xs text-muted-foreground">
           {fmtDate(item.finished_at)}
@@ -154,14 +151,13 @@ export function AsyncOperationsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">Асинхронные операции</h1>
+          <h1 className="text-xl font-semibold">{tr("common:asyncOperations")}</h1>
           <p className="text-xs text-muted-foreground">
-            Durable-операции billing: платежи, возвраты, действия и выдача услуг.
-            Активные операции обновляются автоматически.
+            {tr("operations:asyncSubtitle")}
           </p>
         </div>
         <Link to="/operations" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <ArrowLeft className="size-4" /> К очереди задач
+          <ArrowLeft className="size-4" /> {tr("operations:backToQueue")}
         </Link>
       </div>
 
@@ -180,9 +176,9 @@ export function AsyncOperationsPage() {
           setKindFilter(value)
           setOffset(0)
         }}
-        searchPlaceholder="Фильтр по типу операции (kind)"
-        emptyMessage="Операций нет"
-        emptyHint="Асинхронные операции появятся здесь после создания платежа или запуска действия."
+        searchPlaceholder={tr("operations:kindFilterPlaceholder")}
+        emptyMessage={tr("operations:noOperations")}
+        emptyHint={tr("operations:noOperationsHint")}
         limit={limit}
         offset={offset}
         hasMore={data?.has_more ?? false}
@@ -201,15 +197,15 @@ export function AsyncOperationsPage() {
               }}
             >
               <SelectTrigger className="w-40">
-                <SelectValue placeholder="Статус" />
+                <SelectValue placeholder={tr("common:status")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Все статусы</SelectItem>
-                <SelectItem value="pending,processing">Активные</SelectItem>
-                <SelectItem value="succeeded">succeeded</SelectItem>
-                <SelectItem value="failed">failed</SelectItem>
-                <SelectItem value="review">review</SelectItem>
-                <SelectItem value="cancelled">cancelled</SelectItem>
+                <SelectItem value="all">{tr("common:allStatuses")}</SelectItem>
+                <SelectItem value="pending,processing">{tr("common:active3")}</SelectItem>
+                <SelectItem value="succeeded">{operationStatusLabel("succeeded")}</SelectItem>
+                <SelectItem value="failed">{operationStatusLabel("failed")}</SelectItem>
+                <SelectItem value="review">{operationStatusLabel("review")}</SelectItem>
+                <SelectItem value="cancelled">{operationStatusLabel("cancelled")}</SelectItem>
               </SelectContent>
             </Select>
             <Button
@@ -219,7 +215,7 @@ export function AsyncOperationsPage() {
               disabled={isFetching}
             >
               <RefreshCw className={isFetching ? "size-4 animate-spin" : "size-4"} />
-              Обновить
+              {tr("common:refresh")}
             </Button>
           </div>
         }
@@ -229,49 +225,49 @@ export function AsyncOperationsPage() {
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Операция #{job?.id} — {job ? KIND_LABEL[job.kind] ?? job.kind : ""}
+              {tr("operations:operationNumber", { arg0: job?.id })} — {job ? operationKindLabel(job.kind) : ""}
             </DialogTitle>
           </DialogHeader>
           {job && (
             <div className="space-y-4 text-sm">
               <div className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/20 p-3">
                 <div>
-                  <p className="text-xs text-muted-foreground">Статус</p>
+                  <p className="text-xs text-muted-foreground">{tr("common:status")}</p>
                   <Badge variant={OPERATION_STATUS_VARIANT[job.status] ?? "outline"}>
-                    {job.status}
+                    {operationStatusLabel(job.status)}
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Тип / цель</p>
+                  <p className="text-xs text-muted-foreground">{tr("operations:kindTarget")}</p>
                   <p className="font-mono text-xs">
                     {job.kind} → {job.target_type}
                     {job.target_id != null ? ` #${job.target_id}` : ""}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Аккаунт</p>
+                  <p className="text-xs text-muted-foreground">{tr("operations:account")}</p>
                   <p className="font-mono text-xs">#{job.account_id}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Инициатор</p>
+                  <p className="text-xs text-muted-foreground">{tr("system:initiator")}</p>
                   <p className="font-mono text-xs">
                     {job.actor_id != null ? `#${job.actor_id}` : "—"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Создана</p>
+                  <p className="text-xs text-muted-foreground">{tr("system:created")}</p>
                   <p className="text-xs">{fmtDate(job.created_at)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Начата</p>
+                  <p className="text-xs text-muted-foreground">{tr("operations:started")}</p>
                   <p className="text-xs">{fmtDate(job.started_at)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Завершена</p>
+                  <p className="text-xs text-muted-foreground">{tr("system:finished")}</p>
                   <p className="text-xs">{fmtDate(job.finished_at)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Обновлена</p>
+                  <p className="text-xs text-muted-foreground">{tr("operations:updated")}</p>
                   <p className="text-xs">{fmtDate(job.updated_at)}</p>
                 </div>
                 {job.idempotency_key && (
@@ -292,12 +288,12 @@ export function AsyncOperationsPage() {
               <DataPropertySheet
                 title="request_payload"
                 data={job.request_payload ?? {}}
-                emptyText="Пустой запрос"
+                emptyText={tr("operations:emptyRequest")}
               />
               <DataPropertySheet
                 title="result"
                 data={job.result ?? {}}
-                emptyText="Результата пока нет"
+                emptyText={tr("operations:noResultYet")}
               />
             </div>
           )}

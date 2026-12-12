@@ -1,0 +1,150 @@
+import { createInstance, type ResourceLanguage } from "i18next"
+import LanguageDetector from "i18next-browser-languagedetector"
+import { initReactI18next } from "react-i18next"
+
+const modules = import.meta.glob<Record<string, string>>(
+  "../../locales/*/*.json",
+  { import: "default" }
+)
+const available = [
+  ...new Set(Object.keys(modules).map((file) => file.split("/").at(-2)!)),
+]
+const supported = (import.meta.env.VITE_SUPPORTED_LOCALES || "zh-CN,en,ru")
+  .split(",")
+  .map((s: string) => s.trim())
+  .filter((s: string) => available.includes(s)) as string[]
+if (!supported.length) throw new Error("No supported languages have catalogs")
+const fallback = supported.includes(import.meta.env.VITE_DEFAULT_LOCALE)
+  ? import.meta.env.VITE_DEFAULT_LOCALE
+  : supported[0]
+const storageKey = "sb.locale"
+export const i18n = createInstance()
+export const getLocales = () => supported.slice()
+export const getLocale = (): string => i18n.resolvedLanguage || fallback
+export function localeName(locale: string) {
+  if (locale === "zh-CN") return "简体中文"
+  const label =
+    new Intl.DisplayNames([locale], { type: "language" }).of(locale) || locale
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1)
+}
+
+function match(tag: string) {
+  const lower = tag.toLowerCase()
+  return (
+    supported.find((l) => l.toLowerCase() === lower) ??
+    supported.find((l) => l.toLowerCase().split("-")[0] === lower.split("-")[0])
+  )
+}
+
+async function load(locale: string) {
+  const entries = await Promise.all(
+    Object.entries(modules)
+      .filter(([file]) => file.includes("/" + locale + "/"))
+      .map(
+        async ([file, read]) =>
+          [file.split("/").pop()!.slice(0, -5), await read()] as const
+      )
+  )
+  return Object.fromEntries(entries) as ResourceLanguage
+}
+
+function sync(locale: string) {
+  document.documentElement.lang = locale
+  document.documentElement.dir = i18n.dir(locale)
+  document.cookie =
+    "sb_locale=" +
+    encodeURIComponent(locale) +
+    "; Path=/; Max-Age=31536000; SameSite=Lax"
+}
+
+export async function initI18n() {
+  const detector = new LanguageDetector()
+  detector.init(undefined, { lookupLocalStorage: storageKey, caches: [] })
+  const order =
+    import.meta.env.VITE_AUTO_DETECT_LOCALE === "false"
+      ? ["localStorage"]
+      : ["localStorage", "navigator"]
+  const choices = order.flatMap((source) => detector.detect([source]) || [])
+  const locale = choices.map(match).find(Boolean) || fallback
+  const resources = await load(locale)
+  await i18n.use(initReactI18next).init({
+    lng: locale,
+    supportedLngs: supported,
+    load: "currentOnly",
+    fallbackLng: false,
+    resources: { [locale]: resources },
+    ns: Object.keys(resources),
+    defaultNS: "common",
+    returnEmptyString: false,
+    react: { bindI18n: "languageChanged timeZoneChanged" },
+    // Keep literal {{ user.login }} and other server-side templates intact.
+    interpolation: { escapeValue: false, prefix: "%{", suffix: "}" },
+  })
+  sync(locale)
+}
+
+let revision = 0
+async function select(locale: string) {
+  if (!supported.includes(locale)) return false
+  const id = ++revision
+  if (!i18n.hasResourceBundle(locale, "common")) {
+    const resources = await load(locale)
+    for (const [ns, strings] of Object.entries(resources))
+      i18n.addResourceBundle(locale, ns, strings)
+  }
+  if (id !== revision) return false
+  if (locale !== getLocale()) {
+    sync(locale)
+    await i18n.changeLanguage(locale)
+  }
+  return true
+}
+
+export async function setLocale(locale: string) {
+  if (!(await select(locale))) return
+  try {
+    localStorage.setItem(storageKey, locale)
+  } catch {
+    /* Private browsing */
+  }
+}
+
+export function translate(
+  key: string,
+  values?: Record<string, unknown>
+): string {
+  return i18n.t(key, values ?? {})
+}
+
+let zone = "Asia/Shanghai"
+export function setTimeZone(next: string) {
+  if (!next || next === zone) return
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: next })
+    zone = next
+    if (i18n.isInitialized) i18n.emit("timeZoneChanged", zone)
+  } catch {
+    /* Keep the last valid site setting. */
+  }
+}
+
+setTimeZone(import.meta.env.VITE_DEFAULT_TIMEZONE)
+
+export function formatLocal(
+  value: Date | string | number,
+  kind: "date" | "time" | "dateTime",
+  options?: Intl.DateTimeFormatOptions
+) {
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return "—"
+  const defaults: Intl.DateTimeFormatOptions = {
+    ...(kind !== "time" && { dateStyle: "medium" }),
+    ...(kind !== "date" && { timeStyle: "short" }),
+  }
+  return new Intl.DateTimeFormat(getLocale(), {
+    ...(options ?? defaults),
+    timeZone: zone,
+  }).format(date)
+}
+export const formatDateTime = (value: Date | string | number) =>
+  formatLocal(value, "dateTime")

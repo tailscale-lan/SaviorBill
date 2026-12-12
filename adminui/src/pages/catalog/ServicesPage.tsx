@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -47,6 +48,7 @@ interface Page<T> {
 }
 
 export function ServicesPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -87,10 +89,10 @@ export function ServicesPage() {
       await api.post(`/v1/admin/services/${id}/unarchive`)
     },
     onSuccess: () => {
-      toastSuccess("Услуга восстановлена из архива")
+      toastSuccess(tr("catalog:serviceRestoredFromTheArchive"))
       queryClient.invalidateQueries({ queryKey: ["admin-services"] })
     },
-    onError: (e) => toastError("Ошибка восстановления", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:restoreError"), getErrorDetail(e)),
   })
 
   const columns: DataTableColumn<ServiceRow>[] = [
@@ -101,7 +103,7 @@ export function ServicesPage() {
     },
     {
       key: "name",
-      header: "Товар / Услуга",
+      header: tr("catalog:productService"),
       render: (s) => (
         <div className="flex flex-col">
           <span className="font-semibold text-foreground hover:text-primary transition-colors">
@@ -115,7 +117,7 @@ export function ServicesPage() {
     },
     {
       key: "catalog_id",
-      header: "Категория",
+      header: tr("common:category"),
       render: (s) => (
         <span className="text-xs text-muted-foreground">
           {catalogName(s.catalog_id) ?? "—"}
@@ -124,11 +126,11 @@ export function ServicesPage() {
     },
     {
       key: "price",
-      header: "Цена",
+      header: tr("common:price"),
       render: (s) => (
         <div className="flex flex-col">
           <span className="font-mono text-xs font-semibold">
-            {s.price_type && s.price_type !== "fixed" ? `от ${s.price}` : s.price} {s.currency}
+            {s.price_type && s.price_type !== "fixed" ? tr("catalog:from", { arg0: s.price }) : s.price} {s.currency}
           </span>
           {s.price_type && s.price_type !== "fixed" && (
             <span className="text-[10px] text-muted-foreground uppercase font-mono">
@@ -139,49 +141,42 @@ export function ServicesPage() {
       ),
     },
     {
-      header: "Выдача",
+      header: tr("catalog:delivery"),
       render: (s) => (
         <Badge variant="outline" className="text-[10px] gap-1 font-normal">
           {s.delivery === "lua" ? (
             <>
-              <span className="size-1.5 rounded-full bg-blue-500" /> Lua
-            </>
+              <span className="size-1.5 rounded-full bg-blue-500" /> {tr("common:lua")}</>
           ) : (
             <>
-              <span className="size-1.5 rounded-full bg-purple-500" /> Ключи
-            </>
+              <span className="size-1.5 rounded-full bg-purple-500" /> {tr("common:keys2")}</>
           )}
         </Badge>
       ),
     },
     {
-      header: "Статус",
+      header: tr("common:status"),
       render: (s) => {
         if (s.is_archived) {
           return (
             <Badge variant="outline" className="text-[10px] text-amber-500/90 border-amber-500/30 bg-amber-500/10 gap-1">
-              <Archive className="size-3" /> в архиве
-            </Badge>
+              <Archive className="size-3" /> {tr("catalog:archived")}</Badge>
           )
         }
         if (!s.is_active) {
           return (
-            <Badge variant="outline" className="text-[10px] text-muted-foreground border-border/80">
-              неактивна
-            </Badge>
+            <Badge variant="outline" className="text-[10px] text-muted-foreground border-border/80">{tr("catalog:inactive2")}</Badge>
           )
         }
         if (s.out_of_stock) {
           return (
             <Badge variant="destructive" className="text-[10px] gap-1">
-              <span className="size-1.5 rounded-full bg-red-400" /> нет ключей
-            </Badge>
+              <span className="size-1.5 rounded-full bg-red-400" /> {tr("catalog:noKeys")}</Badge>
           )
         }
         return (
           <Badge variant="outline" className="text-[10px] gap-1 border-emerald-500/40 text-emerald-500 bg-emerald-500/10">
-            <span className="size-1.5 rounded-full bg-emerald-500" /> активна
-          </Badge>
+            <span className="size-1.5 rounded-full bg-emerald-500" /> {tr("common:active")}</Badge>
         )
       },
     },
@@ -195,19 +190,18 @@ export function ServicesPage() {
               variant="outline"
               size="sm"
               className="h-7 text-xs gap-1 border-amber-500/30 hover:bg-amber-500/10 text-amber-500"
-              title="Восстановить услугу"
+              title={tr("catalog:restoreService")}
               onClick={() => unarchiveMutation.mutate(s.id)}
               disabled={unarchiveMutation.isPending}
             >
-              <ArchiveRestore className="size-3.5" /> Восстановить
-            </Button>
+              <ArchiveRestore className="size-3.5" /> {tr("catalog:restore")}</Button>
           )}
           {s.delivery === "key" && !s.is_archived && (
             <Button
               variant="ghost"
               size="icon"
               className="size-8"
-              title="Инвентарь ключей"
+              title={tr("catalog:keyInventory2")}
               onClick={() => navigate(`/service-keys?service_id=${s.id}&tab=keys`)}
             >
               <KeyRound className="size-3.5 text-muted-foreground" />
@@ -217,7 +211,7 @@ export function ServicesPage() {
             variant="ghost"
             size="icon"
             className="size-8"
-            title="Редактировать товар"
+            title={tr("catalog:editProduct")}
             onClick={() => navigate(`/services/${s.id}`)}
           >
             <Edit2 className="size-3.5 text-muted-foreground" />
@@ -234,18 +228,16 @@ export function ServicesPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             {isArchiveView ? (
               <>
-                <Archive className="size-6 text-amber-500" /> Архив услуг
-              </>
+                <Archive className="size-6 text-amber-500" /> {tr("catalog:serviceArchive")}</>
             ) : (
               <>
-                <Package className="size-6 text-primary" /> Каталог услуг
-              </>
+                <Package className="size-6 text-primary" /> {tr("catalog:serviceCatalog")}</>
             )}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             {isArchiveView
-              ? "Архивированные и скрытые услуги с сохранённой историей заказов."
-              : "Управление цифровыми товарами, тарифами и способами автоматической выдачи."}
+              ? tr("catalog:archivedAndHiddenServicesWithTheirOrderHistory")
+              : tr("catalog:manageDigitalProductsPlansAndAutomaticDeliveryMethods")}
           </p>
         </div>
 
@@ -262,8 +254,7 @@ export function ServicesPage() {
                 setSearchParams(next)
               }}
             >
-              <Package className="size-3.5" /> Каталог
-            </Button>
+              <Package className="size-3.5" /> {tr("common:catalog")}</Button>
             <Button
               variant={isArchiveView ? "secondary" : "ghost"}
               size="xs"
@@ -274,8 +265,7 @@ export function ServicesPage() {
                 setSearchParams(next)
               }}
             >
-              <Archive className="size-3.5" /> Архив
-            </Button>
+              <Archive className="size-3.5" /> {tr("common:archive")}</Button>
           </div>
 
           {!isArchiveView && (
@@ -284,14 +274,12 @@ export function ServicesPage() {
               onClick={() => navigate("/service-keys")}
               className="gap-1.5 text-xs"
             >
-              <KeyRound className="size-3.5 text-primary" /> Инвентарь ключей
-            </Button>
+              <KeyRound className="size-3.5 text-primary" /> {tr("catalog:keyInventory2")}</Button>
           )}
 
           {canCreate && !isArchiveView && (
             <Button onClick={() => navigate("/services/new")} className="gap-1.5 text-xs shadow-xs">
-              <Plus className="size-3.5" /> Создать услугу
-            </Button>
+              <Plus className="size-3.5" /> {tr("catalog:createService2")}</Button>
           )}
         </div>
       </div>
@@ -308,14 +296,14 @@ export function ServicesPage() {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Поиск по названию/описанию…"
-        emptyMessage={isArchiveView ? "Архив пуст" : "Услуги не найдены"}
+        searchPlaceholder={tr("catalog:searchByNameDescription")}
+        emptyMessage={isArchiveView ? tr("catalog:theArchiveIsEmpty") : tr("catalog:noServicesFound")}
         emptyHint={
           table.search
-            ? "Попробуйте изменить запрос."
+            ? tr("common:tryChangingTheQuery")
             : isArchiveView
-              ? "Здесь будут отображаться деактивированные и отправленные в архив товары."
-              : "Создайте первую услугу каталога."
+              ? tr("catalog:deactivatedAndArchivedProductsWillBeShownHere")
+              : tr("catalog:createTheFirstCatalogService")
         }
         limit={table.limit}
         offset={table.offset}
@@ -328,10 +316,10 @@ export function ServicesPage() {
             onValueChange={(v) => setCatalogFilter(v === "all" ? "" : (v ?? ""))}
           >
             <SelectTrigger className="w-48 h-8 text-xs">
-              <SelectValue placeholder="Все категории" />
+              <SelectValue placeholder={tr("catalog:allCategories")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Все категории</SelectItem>
+              <SelectItem value="all">{tr("catalog:allCategories")}</SelectItem>
               {catalogs?.map((c) => (
                 <SelectItem key={c.id} value={String(c.id)}>
                   {c.name}

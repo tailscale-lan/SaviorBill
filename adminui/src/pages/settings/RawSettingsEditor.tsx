@@ -1,3 +1,5 @@
+import { formatLocal, getLocale } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react"
@@ -62,6 +64,7 @@ interface Page<T> {
 const NEW_GROUP = "__new__"
 
 function GroupsList({ onOpen }: { onOpen: (group: string) => void }) {
+  const { t: tr } = useTranslation()
   const { data: groups, isLoading } = useQuery({
     queryKey: ["admin-settings-groups"],
     queryFn: async () => (await api.get<SettingsGroup[]>("/v1/admin/settings/raw/groups")).data,
@@ -70,7 +73,7 @@ function GroupsList({ onOpen }: { onOpen: (group: string) => void }) {
   return (
     <div className="rounded-lg border">
       {isLoading && (
-        <div className="py-8 text-center text-sm text-muted-foreground">Загрузка…</div>
+        <div className="py-8 text-center text-sm text-muted-foreground">{tr("common:loading2")}</div>
       )}
       <div className="divide-y">
         {groups?.map((g) => (
@@ -81,7 +84,7 @@ function GroupsList({ onOpen }: { onOpen: (group: string) => void }) {
           >
             <span className="font-mono">{g.name}</span>
             <span className="flex items-center gap-2 text-muted-foreground">
-              {g.count} {g.count === 1 ? "ключ" : "ключей"}
+              {g.count} {g.count === 1 ? tr("common:key") : tr("settings:keys")}
               <ChevronRight className="size-4" />
             </span>
           </button>
@@ -92,6 +95,7 @@ function GroupsList({ onOpen }: { onOpen: (group: string) => void }) {
 }
 
 function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const table = useDataTableQuery()
   const [editing, setEditing] = useState<SettingRow | null>(null)
@@ -101,7 +105,7 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
   const [deleting, setDeleting] = useState<SettingRow | null>(null)
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["admin-settings-raw", group, table.limit, table.offset, table.sort, table.search],
+    queryKey: ["admin-settings-raw", getLocale(), group, table.limit, table.offset, table.sort, table.search],
     queryFn: async () =>
       (
         await api.get<Page<SettingRow>>("/v1/admin/settings/raw", {
@@ -124,11 +128,11 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-settings-raw"] })
       qc.invalidateQueries({ queryKey: ["admin-settings-groups"] })
-      toastSuccess("Настройка сохранена")
+      toastSuccess(tr("settings:settingSaved"))
       setEditing(null)
       setCreating(false)
     },
-    onError: () => toastError("Не удалось сохранить настройку"),
+    onError: () => toastError(tr("settings:failedToSaveTheSetting")),
   })
 
   const del = useMutation({
@@ -138,19 +142,19 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-settings-raw"] })
       qc.invalidateQueries({ queryKey: ["admin-settings-groups"] })
-      toastSuccess("Настройка удалена")
+      toastSuccess(tr("settings:settingDeleted"))
       setDeleting(null)
     },
-    onError: () => toastError("Не удалось удалить настройку — возможно, она защищена"),
+    onError: () => toastError(tr("settings:failedToDeleteTheSettingItMayBe")),
   })
 
   const columns: DataTableColumn<SettingRow>[] = [
-    { key: "key", header: "Ключ", render: (r) => <span className="block max-w-[220px] truncate font-mono text-xs">{r.key}</span> },
+    { key: "key", header: tr("common:key2"), render: (r) => <span className="block max-w-[220px] truncate font-mono text-xs">{r.key}</span> },
     {
-      header: "Значение",
+      header: tr("common:value2"),
       render: (r) =>
         r.is_secret ? (
-          <Badge variant="secondary">секрет — скрыто</Badge>
+          <Badge variant="secondary">{tr("settings:secretHidden")}</Badge>
         ) : (
           <span
             className="block max-w-[240px] sm:max-w-xs lg:max-w-md truncate font-mono text-xs text-muted-foreground"
@@ -162,8 +166,8 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
     },
     {
       key: "updated_at",
-      header: "Обновлено",
-      render: (r) => new Date(r.updated_at).toLocaleString(),
+      header: tr("settings:updated"),
+      render: (r) => formatLocal(new Date(r.updated_at), "dateTime"),
     },
     {
       header: "",
@@ -173,8 +177,8 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
             size="icon-sm"
             variant="outline"
             disabled={!r.editable}
-            title="Изменить"
-            aria-label="Изменить"
+            title={tr("common:edit")}
+            aria-label={tr("common:edit")}
             onClick={() => {
               setDraftValue(r.value ?? "")
               setEditing(r)
@@ -186,8 +190,8 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
             size="icon-sm"
             variant="destructive"
             disabled={!r.editable}
-            title="Удалить"
-            aria-label="Удалить"
+            title={tr("common:delete")}
+            aria-label={tr("common:delete")}
             onClick={() => setDeleting(r)}
           >
             <Trash2 className="size-3.5" />
@@ -202,8 +206,7 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
       <div className="flex items-baseline justify-between">
         <div className="flex items-center gap-2">
           <Button size="sm" variant="ghost" onClick={onBack}>
-            <ChevronLeft className="size-4" /> Назад
-          </Button>
+            <ChevronLeft className="size-4" /> {tr("common:back")}</Button>
           <h2 className="text-lg font-semibold font-mono">{group}</h2>
         </div>
         <Button
@@ -213,9 +216,7 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
             setDraftValue("")
             setCreating(true)
           }}
-        >
-          Новая настройка
-        </Button>
+        >{tr("settings:newSetting")}</Button>
       </div>
 
       <DataTable
@@ -229,9 +230,9 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Поиск по ключу…"
-        emptyMessage="Настроек нет"
-        emptyHint="В этой группе пока не задано ни одного ключа."
+        searchPlaceholder={tr("settings:searchByKey")}
+        emptyMessage={tr("settings:noSettings")}
+        emptyHint={tr("settings:noKeysInThisGroupYet")}
         limit={table.limit}
         offset={table.offset}
         hasMore={data?.has_more ?? false}
@@ -242,7 +243,7 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Изменить «{editing?.key}»</DialogTitle>
+            <DialogTitle>{tr("settings:edit2")}{editing?.key}»</DialogTitle>
           </DialogHeader>
           <Textarea
             value={draftValue}
@@ -251,15 +252,11 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
             className="font-mono text-xs"
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              Отмена
-            </Button>
+            <Button variant="outline" onClick={() => setEditing(null)}>{tr("common:cancel")}</Button>
             <Button
               onClick={() => editing && upsert.mutate({ key: editing.key, value: draftValue })}
               disabled={upsert.isPending}
-            >
-              Сохранить
-            </Button>
+            >{tr("common:save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -267,14 +264,14 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Новая настройка в «{group}»</DialogTitle>
+            <DialogTitle>{tr("settings:newSettingIn")}{group}»</DialogTitle>
           </DialogHeader>
           <div className="flex items-center gap-1 font-mono text-sm">
             <span className="text-muted-foreground">{group}.</span>
             <Input
               value={newKeySuffix}
               onChange={(e) => setNewKeySuffix(e.target.value)}
-              placeholder="остаток.ключа"
+              placeholder={tr("settings:keyRemainder")}
               className="font-mono text-xs"
             />
           </div>
@@ -282,22 +279,18 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
             value={draftValue}
             onChange={(e) => setDraftValue(e.target.value)}
             rows={6}
-            placeholder="значение"
+            placeholder={tr("common:value")}
             className="font-mono text-xs"
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setCreating(false)}>
-              Отмена
-            </Button>
+            <Button variant="outline" onClick={() => setCreating(false)}>{tr("common:cancel")}</Button>
             <Button
               onClick={() =>
                 newKeySuffix.trim() &&
                 upsert.mutate({ key: `${group}.${newKeySuffix.trim()}`, value: draftValue })
               }
               disabled={upsert.isPending || !newKeySuffix.trim()}
-            >
-              Создать
-            </Button>
+            >{tr("common:create")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -305,20 +298,16 @@ function GroupTable({ group, onBack }: { group: string; onBack: () => void }) {
       <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Удалить «{deleting?.key}»?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Действие нельзя отменить. Значение будет удалено из таблицы settings.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("settings:delete")}{deleting?.key}»?</AlertDialogTitle>
+            <AlertDialogDescription>{tr("settings:thisCannotBeUndoneTheValueWillBe")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={del.isPending}
               onClick={() => deleting && del.mutate(deleting.key)}
-            >
-              Удалить
-            </AlertDialogAction>
+            >{tr("common:delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -335,6 +324,7 @@ function NewGroupDialog({
   onOpenChange: (v: boolean) => void
   onCreated: (group: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [groupChoice, setGroupChoice] = useState<string>("")
   const [customGroup, setCustomGroup] = useState("")
@@ -354,24 +344,24 @@ function NewGroupDialog({
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-settings-groups"] })
-      toastSuccess("Настройка создана")
+      toastSuccess(tr("settings:settingCreated"))
       onOpenChange(false)
       onCreated(finalGroup)
     },
-    onError: () => toastError("Не удалось создать настройку"),
+    onError: () => toastError(tr("settings:failedToCreateTheSetting")),
   })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Новая настройка</DialogTitle>
+          <DialogTitle>{tr("settings:newSetting")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-1">
-          <div className="text-sm text-muted-foreground">Группа (префикс)</div>
+          <div className="text-sm text-muted-foreground">{tr("settings:groupPrefix")}</div>
           <Select value={groupChoice} onValueChange={(v) => setGroupChoice(v ?? "")}>
             <SelectTrigger>
-              <SelectValue placeholder="Выберите группу…" />
+              <SelectValue placeholder={tr("settings:selectAGroup")} />
             </SelectTrigger>
             <SelectContent>
               {groups?.map((g) => (
@@ -379,7 +369,7 @@ function NewGroupDialog({
                   {g.name}
                 </SelectItem>
               ))}
-              <SelectItem value={NEW_GROUP}>+ новая группа…</SelectItem>
+              <SelectItem value={NEW_GROUP}>{tr("settings:newGroup")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -387,16 +377,16 @@ function NewGroupDialog({
           <Input
             value={customGroup}
             onChange={(e) => setCustomGroup(e.target.value)}
-            placeholder="название новой группы"
+            placeholder={tr("settings:newGroupName")}
             className="font-mono text-xs"
           />
         )}
         <div className="flex items-center gap-1 font-mono text-sm">
-          <span className="text-muted-foreground">{finalGroup || "группа"}.</span>
+          <span className="text-muted-foreground">{finalGroup || tr("settings:group")}.</span>
           <Input
             value={keySuffix}
             onChange={(e) => setKeySuffix(e.target.value)}
-            placeholder="остаток.ключа"
+            placeholder={tr("settings:keyRemainder")}
             className="font-mono text-xs"
           />
         </div>
@@ -404,19 +394,15 @@ function NewGroupDialog({
           value={draftValue}
           onChange={(e) => setDraftValue(e.target.value)}
           rows={6}
-          placeholder="значение"
+          placeholder={tr("common:value")}
           className="font-mono text-xs"
         />
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Отмена
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("common:cancel")}</Button>
           <Button
             disabled={!finalGroup || !keySuffix.trim() || create.isPending}
             onClick={() => create.mutate()}
-          >
-            Создать
-          </Button>
+          >{tr("common:create")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -424,6 +410,7 @@ function NewGroupDialog({
 }
 
 export function RawSettingsEditor() {
+  const { t: tr } = useTranslation()
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [creatingGroup, setCreatingGroup] = useState(false)
 
@@ -431,16 +418,11 @@ export function RawSettingsEditor() {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Raw-настройки</h2>
-          <p className="text-sm text-muted-foreground">
-            Прямой доступ к таблице settings. Секретные и системные ключи
-            только для чтения.
-          </p>
+          <h2 className="text-lg font-semibold">{tr("settings:rawSettings")}</h2>
+          <p className="text-sm text-muted-foreground">{tr("settings:directAccessToTheSettingsTableSecretAnd")}</p>
         </div>
         {!openGroup && (
-          <Button size="sm" onClick={() => setCreatingGroup(true)}>
-            Новая настройка
-          </Button>
+          <Button size="sm" onClick={() => setCreatingGroup(true)}>{tr("settings:newSetting")}</Button>
         )}
       </div>
 

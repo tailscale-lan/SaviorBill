@@ -1,0 +1,8 @@
+{
+  "backupDataIsUsed": "). Используются резервные данные.",
+  "failedToUpdateTheRatesOfSomeCurrencies": "Не удалось обновить курсы некоторых валют (",
+  "rateSettings": "Настройки курсов",
+  "sourcesWithErrors": "источников с ошибками",
+  "sourceWithAnError": "источник с ошибкой",
+  "warning": "Внимание:"
+}

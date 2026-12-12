@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { AlertCircle, Loader2, RefreshCw, RotateCcw, ServerCrash } from "lucide-react"
 
@@ -10,6 +11,7 @@ export function BackendUnavailablePage({
   onRetry?: () => void
   errorMessage?: string
 }) {
+  const { t: tr } = useTranslation()
   const [retrying, setRetrying] = useState(false)
   const [imgError, setImgError] = useState(false)
 
@@ -45,7 +47,7 @@ export function BackendUnavailablePage({
           {!imgError ? (
             <img
               src="/unvi/mascot/MaintenanceMascotUNVI.webp"
-              alt="Бэкенд недоступен"
+              alt={tr("errors:backendUnavailable")}
               onError={() => setImgError(true)}
               className="relative size-full object-contain drop-shadow-lg transition-transform duration-300 hover:scale-105"
             />
@@ -59,23 +61,19 @@ export function BackendUnavailablePage({
         {/* Status Badge */}
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-500 font-mono tracking-wide">
           <span className="size-2 rounded-full bg-amber-500 animate-ping" />
-          <span>HTTP 503 · Связь с сервером потеряна</span>
+          <span>{tr("errors:http503ConnectionToTheServerLost")}</span>
         </div>
 
         {/* Title & Description */}
-        <h1 className="mb-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Сервис временно недоступен
-        </h1>
-        <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Не удалось связаться с API-сервером SaviorBill. Возможно, ведутся технические работы, обновляется система или перезапускается инстанс контейнера.
-        </p>
+        <h1 className="mb-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{tr("errors:serviceTemporarilyUnavailable")}</h1>
+        <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">{tr("errors:couldNotReachTheSaviorBillAPIServerMaintenance")}</p>
 
         {/* Error message detail box */}
         {errorMessage && (
           <div className="mb-6 w-full max-w-md rounded-xl border border-destructive/25 bg-destructive/10 p-3.5 text-left text-xs text-destructive/90">
             <div className="flex items-center gap-1.5 font-semibold text-destructive mb-1">
               <AlertCircle className="size-3.5 shrink-0" />
-              <span>Технические детали</span>
+              <span>{tr("errors:technicalDetails")}</span>
             </div>
             <p className="font-mono break-all leading-normal opacity-90">{errorMessage}</p>
           </div>
@@ -94,7 +92,7 @@ export function BackendUnavailablePage({
             ) : (
               <RefreshCw className="size-4" />
             )}
-            {retrying ? "Проверка связи…" : "Повторить подключение"}
+            {retrying ? tr("errors:checkingConnection") : tr("errors:reconnect")}
           </Button>
 
           <Button
@@ -103,9 +101,7 @@ export function BackendUnavailablePage({
             onClick={() => window.location.reload()}
             className="w-full sm:w-auto gap-2"
           >
-            <RotateCcw className="size-4" />
-            Обновить страницу
-          </Button>
+            <RotateCcw className="size-4" />{tr("errors:reloadPage")}</Button>
         </div>
       </div>
     </div>

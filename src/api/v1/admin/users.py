@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from decimal import Decimal
 
 import valkey.asyncio as valkey
@@ -16,6 +17,7 @@ from dependencies.db import get_db_session
 from dependencies.auth import get_token_svc
 from dependencies.media import get_media_mngr
 from dependencies.rbac import require_perm
+from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from dependencies.sec import make_secbox
 from security.owner_guard import (
     assert_account_deletable,
@@ -185,10 +187,15 @@ async def user_stats(
 async def user_stats_by_day(
     days: int = 30,
     session: AsyncSession = Depends(get_db_session),
+    mngr: SystemSettingsMngr = Depends(get_settings_mngr),
 ) -> list[RegistrationsByDay]:
     days = max(1, min(days, 365))
-    since = utc_now() - timedelta(days=days - 1)
-    day_col = func.date(UserModel.created_at)
+    zone = await _display_zone(mngr)
+    today = utc_now().astimezone(zone).date()
+    first_day = today - timedelta(days=days - 1)
+    since = datetime.combine(first_day, datetime.min.time(), tzinfo=zone)
+    # 按显示时区的日期分组，和后台显示的时间一致。
+    day_col = func.date(func.timezone(zone.key, UserModel.created_at))
     rows = (
         await session.execute(
             select(day_col.label("day"), func.count().label("count"))
@@ -198,12 +205,24 @@ async def user_stats_by_day(
         )
     ).all()
     by_day = {str(r.day): int(r.count) for r in rows}
-    now = utc_now()
     series = []
     for i in range(days):
-        d = (now - timedelta(days=days - 1 - i)).date().isoformat()
+        d = (first_day + timedelta(days=i)).isoformat()
         series.append(RegistrationsByDay(day=d, count=by_day.get(d, 0)))
     return series
+
+
+# 与后台、个人中心未设置时区时的默认值一致。
+DEFAULT_DISPLAY_TIMEZONE = "Asia/Shanghai"
+
+
+async def _display_zone(mngr: SystemSettingsMngr) -> ZoneInfo:
+    name = await mngr.get("display.timezone") or DEFAULT_DISPLAY_TIMEZONE
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        # 前端遇到无效时区同样回到默认值，两边按同一个时区显示。
+        return ZoneInfo(DEFAULT_DISPLAY_TIMEZONE)
 
 
 @router.post(

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -27,6 +28,7 @@ export const EyeDropper = React.forwardRef<HTMLButtonElement, EyeDropperProps>(f
   { className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const { setColor } = useColorPickerContext();
   // Client-only feature detection without a hydration mismatch and without the
   // two-paint flash that an `useEffect(setState)` pattern introduces. The
@@ -63,7 +65,7 @@ export const EyeDropper = React.forwardRef<HTMLButtonElement, EyeDropperProps>(f
       type="button"
       variant="outline"
       size="icon-sm"
-      aria-label="Pick color from screen"
+      aria-label={tr("shadsnui:pickColorFromScreen")}
       aria-pressed={active}
       onClick={onClick}
       className={cn(
