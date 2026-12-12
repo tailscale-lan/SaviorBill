@@ -22,6 +22,7 @@ htmlcov
 # Рантайм-данные и примеры не нужны в образе billing.
 data
 examples
+!examples/plugins/antiabuse
 !examples/plugins/epay
 !examples/plugins/remnawave
 !examples/lua/payments/epay_payment.lua
