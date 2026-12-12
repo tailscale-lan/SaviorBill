@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
@@ -76,6 +77,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
 }
 
 export function PluginsSettingsPage() {
+  const { t: tr } = useTranslation()
   const queryClient = useQueryClient()
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const [dropTargetSlug, setDropTargetSlug] = useState<string | null>(null)
@@ -96,11 +98,11 @@ export function PluginsSettingsPage() {
       return res.data
     },
     onSuccess: (data) => {
-      toast.success(`Плагины перезагружены (активно: ${data.loaded_count})`)
+      toast.success(tr("settings:pluginsReloadedActive", { arg0: data.loaded_count }))
       queryClient.invalidateQueries({ queryKey: ["admin", "plugins"] })
     },
     onError: (err: unknown) => {
-      toast.error(getErrorDetail(err) || "Ошибка пересканирования плагинов")
+      toast.error(getErrorDetail(err) || tr("settings:errorRescanningPlugins"))
     },
   })
 
@@ -111,13 +113,13 @@ export function PluginsSettingsPage() {
       return res.data
     },
     onSuccess: (_, slug) => {
-      toast.success(`Данные плагина '${slug}' удалены из БД`)
+      toast.success(tr("settings:pluginDataDeletedFromTheDatabase", { arg0: slug }))
       if (selectedSlug === slug) setSelectedSlug(null)
       setDropTargetSlug(null)
       queryClient.invalidateQueries({ queryKey: ["admin", "plugins"] })
     },
     onError: (err: unknown) => {
-      toast.error(getErrorDetail(err) || "Ошибка удаления данных")
+      toast.error(getErrorDetail(err) || tr("settings:errorDeletingData"))
     },
   })
 
@@ -129,10 +131,8 @@ export function PluginsSettingsPage() {
       {/* Шапка страницы */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Плагины ядра</h2>
-          <p className="text-xs text-muted-foreground">
-            Расширения SaviorBill с изолированными схемами PostgreSQL, фоновыми задачами и UI-микробандлами
-          </p>
+          <h2 className="text-lg font-semibold tracking-tight">{tr("settings:corePlugins")}</h2>
+          <p className="text-xs text-muted-foreground">{tr("settings:saviorbillExtensionsWithIsolatedPostgreSQLSchemasBackgroundJobs")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -142,16 +142,12 @@ export function PluginsSettingsPage() {
             disabled={reindexMutation.isPending}
             className="cursor-pointer gap-2"
           >
-            <RefreshCw className={`size-3.5 ${reindexMutation.isPending ? "animate-spin" : ""}`} />
-            Пересканировать
-          </Button>
+            <RefreshCw className={`size-3.5 ${reindexMutation.isPending ? "animate-spin" : ""}`} />{tr("settings:rescan")}</Button>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="py-12 text-center text-xs text-muted-foreground">
-          Загрузка установленных плагинов...
-        </div>
+        <div className="py-12 text-center text-xs text-muted-foreground">{tr("settings:loadingInstalledPlugins")}</div>
       ) : plugins.length === 0 ? (
         <Card className="border-border/60 bg-card/60">
           <CardContent className="py-12 text-center space-y-3">
@@ -159,11 +155,9 @@ export function PluginsSettingsPage() {
               <Plug className="size-6 text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-sm font-medium">Нет установленных плагинов</h3>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Поместите папку с плагином и файлом <code>manifest.json</code> в каталог{" "}
-                <code>./data/plugins/</code> и нажмите «Пересканировать».
-              </p>
+              <h3 className="text-sm font-medium">{tr("settings:noPluginsInstalled")}</h3>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">{tr("settings:putTheFolderWithThePluginAndThe")} <code>{tr("common:manifestJson")}</code> {tr("settings:toCatalog")}{" "}
+                <code>{tr("settings:dataPlugins")}</code> {tr("settings:andClickRescan")}</p>
             </div>
           </CardContent>
         </Card>
@@ -208,7 +202,7 @@ export function PluginsSettingsPage() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground line-clamp-2">
-                          {plugin.description || "Без описания"}
+                          {plugin.description || tr("settings:noDescription")}
                         </p>
                       </div>
                     </div>
@@ -217,18 +211,15 @@ export function PluginsSettingsPage() {
                     <div className="shrink-0">
                       {plugin.status === "active" && (
                         <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-[10px] gap-1">
-                          <CheckCircle2 className="size-3" /> Активен
-                        </Badge>
+                          <CheckCircle2 className="size-3" /> {tr("common:active2")}</Badge>
                       )}
                       {plugin.status === "error" && (
                         <Badge variant="destructive" className="text-[10px] gap-1">
-                          <XCircle className="size-3" /> Ошибка
-                        </Badge>
+                          <XCircle className="size-3" /> {tr("common:error2")}</Badge>
                       )}
                       {plugin.status === "orphaned" && (
                         <Badge variant="outline" className="text-amber-400 border-amber-500/40 text-[10px] gap-1">
-                          <Database className="size-3" /> Архив БД
-                        </Badge>
+                          <Database className="size-3" /> {tr("settings:databaseArchive")}</Badge>
                       )}
                     </div>
                   </div>
@@ -261,8 +252,7 @@ export function PluginsSettingsPage() {
                           href={`/plugins/${plugin.slug}`}
                           onClick={(e) => e.stopPropagation()}
                           className="flex items-center gap-1 text-[11px] text-primary hover:underline"
-                        >
-                          Открыть <ExternalLink className="size-3" />
+                        >{tr("settings:open")} <ExternalLink className="size-3" />
                         </a>
                       )}
 
@@ -276,13 +266,12 @@ export function PluginsSettingsPage() {
                           }}
                           className="text-destructive hover:bg-destructive/15 text-[11px] h-6 px-2 cursor-pointer"
                         >
-                          <Trash2 className="size-3 mr-1" /> Удалить БД
-                        </Button>
+                          <Trash2 className="size-3 mr-1" /> {tr("settings:deleteDB")}</Button>
                       )}
 
                       {plugin.has_settings && plugin.status !== "orphaned" && (
                         <span className="text-[11px] text-muted-foreground group-hover:text-foreground">
-                          {isSelected ? "Редактирование →" : "Настройки"}
+                          {isSelected ? tr("settings:edit") : tr("common:settings")}
                         </span>
                       )}
                     </div>
@@ -300,7 +289,7 @@ export function PluginsSettingsPage() {
               <Card className="border-border/60 bg-card/30 border-dashed">
                 <CardContent className="py-16 text-center text-xs text-muted-foreground space-y-2">
                   <SlidersHorizontal className="size-8 mx-auto text-muted-foreground/60" />
-                  <p>Выберите плагин из списка слева для редактирования его параметров</p>
+                  <p>{tr("settings:selectAPluginOnTheLeftToEdit")}</p>
                 </CardContent>
               </Card>
             )}
@@ -313,30 +302,21 @@ export function PluginsSettingsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="size-5" /> Удаление данных плагина
-            </DialogTitle>
+              <AlertTriangle className="size-5" /> {tr("settings:deletePluginData")}</DialogTitle>
             <DialogDescription className="space-y-2 pt-2 text-xs">
-              <p>
-                Вы уверены, что хотите удалить схему <code>plugin_{dropTargetSlug}</code> и все
-                сохранённые параметры плагина из базы данных?
-              </p>
-              <p className="font-semibold text-destructive">
-                Это действие необратимо. Все таблицы, записи и настройки этого плагина будут
-                безвозвратно удалены (DROP SCHEMA CASCADE).
-              </p>
+              <p>{tr("settings:areYouSureYouWantToDeleteThe")} <code>{tr("settings:plugin")}{dropTargetSlug}</code> {tr("settings:andAllSavedPluginParametersFromTheDatabase")}</p>
+              <p className="font-semibold text-destructive">{tr("settings:thisCannotBeUndoneAllTablesRecordsAnd")}</p>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button variant="ghost" onClick={() => setDropTargetSlug(null)}>
-              Отмена
-            </Button>
+            <Button variant="ghost" onClick={() => setDropTargetSlug(null)}>{tr("common:cancel")}</Button>
             <Button
               variant="destructive"
               onClick={() => dropTargetSlug && dropDataMutation.mutate(dropTargetSlug)}
               disabled={dropDataMutation.isPending}
               className="cursor-pointer"
             >
-              {dropDataMutation.isPending ? "Удаление..." : "Удалить данные из БД"}
+              {dropDataMutation.isPending ? tr("settings:deleting") : tr("settings:deleteDataFromTheDatabase")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -346,6 +326,7 @@ export function PluginsSettingsPage() {
 }
 
 function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) {
+  const { t: tr } = useTranslation()
   const queryClient = useQueryClient()
 
   const { data, isLoading } = useQuery({
@@ -375,21 +356,19 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
       return res.data
     },
     onSuccess: () => {
-      toast.success(`Настройки плагина '${name}' сохранены`)
+      toast.success(tr("settings:pluginSettingsSaved", { arg0: name }))
       setIsDirty(false)
       queryClient.invalidateQueries({ queryKey: ["admin", "plugin-settings", slug] })
     },
     onError: (err: unknown) => {
-      toast.error(getErrorDetail(err) || "Ошибка сохранения настроек")
+      toast.error(getErrorDetail(err) || tr("settings:errorSavingTheSettings"))
     },
   })
 
   if (isLoading) {
     return (
       <Card className="border-border/60 bg-card/60">
-        <CardContent className="py-12 text-center text-xs text-muted-foreground">
-          Загрузка настроек плагина...
-        </CardContent>
+        <CardContent className="py-12 text-center text-xs text-muted-foreground">{tr("settings:loadingPluginSettings")}</CardContent>
       </Card>
     )
   }
@@ -401,7 +380,7 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
     <Card className="border-border/60 bg-card/60">
       <CardHeader className="pb-4">
         <CardTitle className="text-base flex items-center justify-between">
-          <span>Настройки: {name}</span>
+          <span>{tr("settings:settings")} {name}</span>
           <Badge variant="outline" className="font-mono text-xs">
             {slug}
           </Badge>
@@ -429,16 +408,14 @@ function PluginSettingsFormCard({ slug, name }: { slug: string; name: string }) 
               setIsDirty(false)
             }}
             disabled={!isDirty || saveMutation.isPending}
-          >
-            Сбросить
-          </Button>
+          >{tr("common:reset")}</Button>
           <Button
             size="sm"
             onClick={() => saveMutation.mutate(formValues)}
             disabled={!isDirty || saveMutation.isPending}
             className="cursor-pointer"
           >
-            {saveMutation.isPending ? "Сохранение..." : "Сохранить параметры"}
+            {saveMutation.isPending ? tr("common:saving") : tr("settings:saveParameters")}
           </Button>
         </div>
       </CardContent>

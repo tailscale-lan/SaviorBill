@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ChevronRight, Minus, Search, X } from "lucide-react"
@@ -60,6 +61,7 @@ export function PermsPicker({
   catalog: propCatalog,
   availablePerms,
 }: PermsPickerProps) {
+  const { t: tr } = useTranslation()
   const [filter, setFilter] = useState("")
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
 
@@ -142,7 +144,7 @@ export function PermsPicker({
             <button
               type="button"
               className="flex size-6 shrink-0 items-center justify-center rounded hover:bg-muted"
-              aria-label={isCollapsed ? `Развернуть ${key}` : `Свернуть ${key}`}
+              aria-label={isCollapsed ? tr("common:expand", { arg0: key }) : tr("common:collapse", { arg0: key })}
               onClick={() => togglePermissionGroup(path)}
             >
               <ChevronRight
@@ -157,7 +159,7 @@ export function PermsPicker({
               selectedDescendants.length === descendants.length && descendants.length > 0
             }
             onCheckedChange={(v) => togglePermission(path, !!v)}
-            aria-label={`Выбрать ${path}`}
+            aria-label={tr("common:select", { arg0: path })}
           />
           <span
             className={`cursor-pointer select-none ${
@@ -173,7 +175,7 @@ export function PermsPicker({
             </span>
           )}
           {!isLeaf && isPartiallySelected && (
-            <Minus className="ml-auto mr-1 size-3.5 text-primary" aria-label="Выбрано частично" />
+            <Minus className="ml-auto mr-1 size-3.5 text-primary" aria-label={tr("common:partiallySelected")} />
           )}
         </div>
       )
@@ -196,7 +198,7 @@ export function PermsPicker({
           <Input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Быстрый поиск права (например: apptokens, orders, services)..."
+            placeholder={tr("common:quickPermissionSearchForExampleApptokensOrdersServices")}
             className="h-8 pl-8 pr-8 text-xs"
           />
           {filter && (
@@ -216,8 +218,7 @@ export function PermsPicker({
             variant="outline"
             className="h-8 text-xs px-2.5"
             onClick={selectAll}
-          >
-            Выбрать все ({flatPerms.length})
+          >{tr("common:selectAll")}{flatPerms.length})
           </Button>
           <Button
             type="button"
@@ -226,9 +227,7 @@ export function PermsPicker({
             className="h-8 text-xs px-2.5 text-muted-foreground hover:text-destructive"
             onClick={clearAll}
             disabled={selected.size === 0}
-          >
-            Снять все
-          </Button>
+          >{tr("common:deselectAll")}</Button>
         </div>
       </div>
 
@@ -250,8 +249,7 @@ export function PermsPicker({
               </label>
             ))
           ) : (
-            <p className="p-4 text-center text-xs text-muted-foreground">
-              Ничего не найдено по запросу «{filter}»
+            <p className="p-4 text-center text-xs text-muted-foreground">{tr("common:nothingFoundFor")}{filter}»
             </p>
           )
         ) : (

@@ -1,0 +1,11 @@
+{
+  "aboutSaviorBill": "关于 SaviorBill（",
+  "automation": "自动化",
+  "extensions": "扩展",
+  "language": "语言",
+  "redoc": "ReDoc",
+  "redocAPISpecificationApiRedoc": "ReDoc API 规范（/api/redoc）",
+  "signOut": "退出登录",
+  "swagger": "Swagger",
+  "swaggerAPIDocumentationApiDocs": "Swagger API 文档（/api/docs）"
+}

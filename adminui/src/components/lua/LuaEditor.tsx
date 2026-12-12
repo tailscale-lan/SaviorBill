@@ -1,3 +1,6 @@
+import { scriptKind as kindLabel } from "@/lib/script-labels"
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import * as monaco from "monaco-editor"
@@ -74,7 +77,7 @@ export interface LuaEditorProps {
 }
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("ru-RU", {
+  return formatLocal(new Date(iso), "dateTime", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -103,6 +106,7 @@ export function LuaEditor({
   canEdit,
   canTest,
 }: LuaEditorProps) {
+  const { t: tr } = useTranslation()
   const isPaymentScript = scriptKind === "payment"
   const [showPaymentNotice, setShowPaymentNotice] = useState<boolean>(() => {
     try {
@@ -246,10 +250,10 @@ export function LuaEditor({
       try {
         settings = JSON.parse(settingsText || "{}")
       } catch {
-        throw new Error("Настройки скрипта должны быть валидным JSON")
+        throw new Error(tr("lua:scriptSettingsMustBeValidJSON"))
       }
       if (settings === null || typeof settings !== "object" || Array.isArray(settings)) {
-        throw new Error("Настройки скрипта должны быть JSON-объектом")
+        throw new Error(tr("lua:scriptSettingsMustBeAJSONObject"))
       }
       return (
         await api.patch(`/v1/admin/lua/${scriptId}`, {
@@ -264,7 +268,7 @@ export function LuaEditor({
       setCommitMessage("")
       setDirty(false)
       setConflict(false)
-      toastSuccess("Новая версия скрипта сохранена")
+      toastSuccess(tr("lua:newScriptVersionSaved"))
       void qc.invalidateQueries({ queryKey: ["admin-lua-script", scriptId] })
       void qc.invalidateQueries({ queryKey: ["admin-lua-scripts"] })
       void qc.invalidateQueries({ queryKey: ["admin-lua-versions", scriptId] })
@@ -273,13 +277,13 @@ export function LuaEditor({
       if (getErrorStatus(err) === 409) {
         setConflict(true)
         toastError(
-          "Скрипт изменили в другой вкладке/другим админом",
-          "Обновите страницу, чтобы не потерять чужие правки.",
+          tr("lua:theScriptWasChangedInAnotherTabBy"),
+          tr("lua:reloadThePageSoYouDoNotLose"),
         )
         return
       }
       toastError(
-        "Не удалось сохранить скрипт",
+        tr("lua:failedToSaveTheScript"),
         err instanceof Error ? err.message : getErrorDetail(err),
       )
     },
@@ -310,7 +314,7 @@ export function LuaEditor({
         })
       ).data,
     onSuccess: (_data, version) => {
-      toastSuccess(`Версия №${version} стала активной`)
+      toastSuccess(tr("lua:versionIsNowActive", { arg0: version }))
       setActivateTarget(null)
       setDiffAgainst(null)
       void qc.invalidateQueries({ queryKey: ["admin-lua-script", scriptId] })
@@ -320,10 +324,10 @@ export function LuaEditor({
     onError: (err: unknown) => {
       if (getErrorStatus(err) === 409) {
         setConflict(true)
-        toastError("Скрипт изменили в другой вкладке/другим админом", "Обновите страницу.")
+        toastError(tr("lua:theScriptWasChangedInAnotherTabBy"), tr("lua:reloadThePage"))
         return
       }
-      toastError("Не удалось активировать версию", getErrorDetail(err))
+      toastError(tr("lua:failedToActivateTheVersion"), getErrorDetail(err))
     },
   })
 
@@ -335,23 +339,23 @@ export function LuaEditor({
     },
     onSuccess: (data) => {
       setLintResult(data)
-      if (data.ok) toastSuccess("Скрипт компилируется без ошибок")
-      else toastError("Ошибка в скрипте", data.error ?? undefined)
+      if (data.ok) toastSuccess(tr("lua:theScriptCompilesWithoutErrors"))
+      else toastError(tr("lua:scriptError"), data.error ?? undefined)
     },
-    onError: (err: unknown) => toastError("Не удалось проверить скрипт", getErrorDetail(err)),
+    onError: (err: unknown) => toastError(tr("lua:failedToCheckTheScript"), getErrorDetail(err)),
   })
 
   async function copyLintResult() {
     if (!lintResult) return
     const text = lintResult.ok
-      ? "Компилируется без ошибок."
-      : lintResult.error || "Ошибка компиляции без дополнительного описания."
+      ? tr("lua:compilesWithoutErrors")
+      : lintResult.error || tr("lua:compilationErrorWithNoFurtherDescription")
     try {
       await navigator.clipboard.writeText(text)
       setLintCopied(true)
       window.setTimeout(() => setLintCopied(false), 1500)
     } catch {
-      toastError("Не удалось скопировать результат", "Скопируйте текст вручную.")
+      toastError(tr("lua:failedToCopyTheResult"), tr("lua:copyTheTextManually"))
     }
   }
 
@@ -363,7 +367,7 @@ export function LuaEditor({
       try {
         ctx = JSON.parse(testCtx || "{}")
       } catch {
-        throw new Error("ctx должен быть валидным JSON")
+        throw new SyntaxError(tr("lua:ctxMustBeValidJSON"))
       }
       return (
         await api.post(`/v1/admin/lua/${scriptId}/test-run`, {
@@ -374,13 +378,13 @@ export function LuaEditor({
     },
     onSuccess: (data) => {
       setTestResult(data)
-      if (data.error) toastError("Test-run завершился ошибкой", data.error)
-      else toastSuccess("Test-run выполнен (песочница — без реальных http/billing)")
+      if (data.error) toastError(tr("lua:testRunFailed"), data.error)
+      else toastSuccess(tr("lua:testRunCompletedSandboxNoRealHttpBilling"))
     },
     onError: (err: unknown) =>
       toastError(
-        "Не удалось выполнить test-run",
-        err instanceof Error && err.message === "ctx должен быть валидным JSON"
+        tr("lua:failedToRunTheTest"),
+        err instanceof SyntaxError
           ? err.message
           : getErrorDetail(err),
       ),
@@ -393,14 +397,10 @@ export function LuaEditor({
   const versionsList = (
     <>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Версии</h3>
-        <Button size="sm" variant="ghost" onClick={refreshVersions}>
-          Обновить
-        </Button>
+        <h3 className="text-sm font-semibold">{tr("lua:versions")}</h3>
+        <Button size="sm" variant="ghost" onClick={refreshVersions}>{tr("common:refresh")}</Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Сохранение без правок не создаёт новую версию.
-      </p>
+      <p className="text-xs text-muted-foreground">{tr("lua:savingWithoutChangesDoesNotCreateANew")}</p>
       <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
         {!versions && (
           <div className="space-y-1.5">
@@ -409,9 +409,7 @@ export function LuaEditor({
           </div>
         )}
         {versions?.length === 0 && (
-          <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">
-            Пока нет сохранённых версий
-          </p>
+          <p className="rounded-md border border-dashed p-3 text-center text-xs text-muted-foreground">{tr("lua:noSavedVersionsYet")}</p>
         )}
         {versions?.map((v) => (
           <div key={v.version} className="space-y-1.5 rounded-md border p-2.5 text-sm">
@@ -419,11 +417,11 @@ export function LuaEditor({
               <span className="font-medium">
                 №{v.version}
                 {v.version === currentVersion && (
-                  <Badge variant="secondary" className="ml-1.5 text-[10px]">активна</Badge>
+                  <Badge variant="secondary" className="ml-1.5 text-[10px]">{tr("common:active")}</Badge>
                 )}
                 {v.artifact_status !== "ready" && (
                   <Badge variant="destructive" className="ml-1.5 text-[10px]">
-                    {v.artifact_status === "missing" ? "файл отсутствует" : "файл повреждён"}
+                    {v.artifact_status === "missing" ? tr("common:fileMissing") : tr("common:fileCorrupted")}
                   </Badge>
                 )}
               </span>
@@ -441,9 +439,7 @@ export function LuaEditor({
                   setDiffAgainst(v.version)
                   setVersionsSheetOpen(false)
                 }}
-              >
-                Diff
-              </Button>
+              >{tr("lua:diff")}</Button>
               {canEdit && v.version !== currentVersion && (
                 <Button
                   size="sm"
@@ -453,9 +449,7 @@ export function LuaEditor({
                     setActivateTarget(v.version)
                     setVersionsSheetOpen(false)
                   }}
-                >
-                  Активировать
-                </Button>
+                >{tr("lua:activate")}</Button>
               )}
             </div>
           </div>
@@ -469,8 +463,8 @@ export function LuaEditor({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">Lua</Badge>
-            {scriptKind && <Badge variant="secondary">{scriptKind}</Badge>}
+            <Badge variant="outline">{tr("common:lua")}</Badge>
+            {scriptKind && <Badge variant="secondary">{kindLabel(scriptKind)}</Badge>}
             <Badge variant="outline">v{currentVersion}</Badge>
             {isPaymentScript && (
               <Tooltip>
@@ -480,22 +474,20 @@ export function LuaEditor({
                       type="button"
                       onClick={() => setShowPaymentNotice((v) => !v)}
                       className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-600 hover:bg-amber-500/20 dark:text-amber-400 cursor-pointer border border-amber-500/30"
-                      title="Требования к валютам и суммам платежа"
+                      title={tr("lua:paymentCurrencyAndAmountRequirements")}
                     >
                       <AlertTriangle className="size-3.5 text-amber-500" />
-                      <span>Сумма и валюта</span>
+                      <span>{tr("lua:amountAndCurrency")}</span>
                     </button>
                   }
                 />
-                <TooltipContent className="max-w-xs text-xs">
-                  Нажмите, чтобы открыть или скрыть требования к суммам и валютам (ctx.payment.amount, paid_amount)
-                </TooltipContent>
+                <TooltipContent className="max-w-xs text-xs">{tr("lua:clickToShowOrHideTheAmountAnd")}</TooltipContent>
               </Tooltip>
             )}
-            {dirty && <Badge variant="secondary">не сохранено</Badge>}
-            {conflict && <Badge variant="destructive">конфликт версий — обновите страницу</Badge>}
+            {dirty && <Badge variant="secondary">{tr("lua:notSaved")}</Badge>}
+            {conflict && <Badge variant="destructive">{tr("lua:versionConflictReloadThePage")}</Badge>}
             {diffAgainst !== null && (
-              <Badge variant="secondary">сравнение с версией №{diffAgainst}</Badge>
+              <Badge variant="secondary">{tr("lua:comparisonWithVersion")}{diffAgainst}</Badge>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -512,10 +504,10 @@ export function LuaEditor({
                     navigate(`/services/new?from_script=${scriptId}`)
                   }
                 }}
-                title="Создать услугу или шлюз с предустановками из манифеста"
+                title={tr("lua:createAServiceOrGatewayWithPresetsFrom")}
               >
                 <Sparkles className="size-3.5" />
-                <span>Создать {isPaymentScript ? "шлюз" : "услугу"}</span>
+                <span>{tr("common:create")} {isPaymentScript ? tr("lua:gateway") : tr("lua:service")}</span>
               </Button>
             )}
             <DropdownMenu>
@@ -525,7 +517,7 @@ export function LuaEditor({
                     type="button"
                     size="icon"
                     variant="outline"
-                    aria-label="Дополнительные действия скрипта"
+                    aria-label={tr("lua:additionalScriptActions")}
                   />
                 }
               >
@@ -534,28 +526,22 @@ export function LuaEditor({
               <DropdownMenuContent align="end" className="min-w-[200px] w-max">
                 {canTest && (
                   <DropdownMenuItem className="whitespace-nowrap" onClick={() => setTestRunOpen((v) => !v)}>
-                    <History className="size-4" /> Запустить тест
-                  </DropdownMenuItem>
+                    <History className="size-4" /> {tr("lua:runTest")}</DropdownMenuItem>
                 )}
                 {canEdit && (
                   <DropdownMenuItem className="whitespace-nowrap" disabled={lint.isPending} onClick={() => lint.mutate()}>
-                    <Settings2 className="size-4" /> Проверить код
-                  </DropdownMenuItem>
+                    <Settings2 className="size-4" /> {tr("lua:verifyCode")}</DropdownMenuItem>
                 )}
                 {canEdit && (
                   <DropdownMenuItem className="whitespace-nowrap" onClick={() => setSettingsOpen(true)}>
-                    <Settings2 className="size-4" /> Настройки скрипта
-                  </DropdownMenuItem>
+                    <Settings2 className="size-4" /> {tr("common:scriptSettings")}</DropdownMenuItem>
                 )}
                 <DropdownMenuItem className="whitespace-nowrap" onClick={() => navigate(`/lua/${scriptId}/manifest`)}>
-                  <Layers className="size-4" /> Манифест формы
-                </DropdownMenuItem>
+                  <Layers className="size-4" /> {tr("lua:formManifest")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             {diffAgainst !== null && (
-              <Button size="sm" variant="outline" onClick={() => setDiffAgainst(null)}>
-                Закрыть diff
-              </Button>
+              <Button size="sm" variant="outline" onClick={() => setDiffAgainst(null)}>{tr("lua:closeDiff")}</Button>
             )}
             <Button
               size="sm"
@@ -563,8 +549,7 @@ export function LuaEditor({
               className="xl:hidden"
               onClick={() => setVersionsSheetOpen(true)}
             >
-              <History className="size-4" /> Версии
-            </Button>
+              <History className="size-4" /> {tr("lua:versions")}</Button>
           </div>
         </div>
 
@@ -574,18 +559,15 @@ export function LuaEditor({
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-500" />
                 <div className="space-y-1">
-                  <p className="font-semibold text-xs text-foreground">
-                    Требования к платёжным скриптам (kind = payment){scriptName ? ` · ${scriptName}` : ""}
+                  <p className="font-semibold text-xs text-foreground">{tr("lua:requirementsForPaymentScriptsKindPayment")}{scriptName ? ` · ${scriptName}` : ""}
                   </p>
                   <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-muted-foreground leading-relaxed">
                     <li>
-                      <strong>action = &quot;create&quot;</strong>: сумма и валюта в <code className="font-mono text-foreground">ctx.payment.amount</code> и <code className="font-mono text-foreground">ctx.payment.currency</code> уже автоматически сконвертированы ядром в валюту провайдера по зафиксированному курсу счёта.
-                    </li>
+                      <strong>{tr("lua:actionCreate")}</strong>{tr("lua:theAmountAndCurrencyIn")} <code className="font-mono text-foreground">{tr("lua:ctxPaymentAmount")}</code> {tr("lua:and")} <code className="font-mono text-foreground">{tr("lua:ctxPaymentCurrency")}</code> {tr("lua:haveAlreadyBeenConvertedByTheCoreTo")}</li>
                     <li>
-                      <strong>action = &quot;callback&quot; / &quot;check&quot;</strong>: скрипт обязан возвращать фактически подтверждённые шлюзом сумму и валюту (<code className="font-mono text-foreground">private.paid_amount</code>, <code className="font-mono text-foreground">private.paid_currency</code>). Ядро выполнит обратную конвертацию в базовую валюту по зафиксированному курсу платежа.
-                    </li>
+                      <strong>{tr("lua:actionCallbackCheck")}</strong>{tr("lua:theScriptMustReturnTheAmountAndCurrency")}<code className="font-mono text-foreground">{tr("lua:privatePaidAmount")}</code>, <code className="font-mono text-foreground">{tr("lua:privatePaidCurrency")}</code>{tr("lua:theCoreWillConvertBackToTheBase")}</li>
                     <li>
-                      <strong>Контекст счёта</strong>: в <code className="font-mono text-foreground">ctx.payment</code> также передаются исходные <code className="font-mono text-foreground">base_amount</code>, <code className="font-mono text-foreground">base_currency</code> и <code className="font-mono text-foreground">fx_rate</code>.
+                      <strong>{tr("lua:billContext")}</strong>{tr("lua:in")} <code className="font-mono text-foreground">{tr("lua:ctxPayment")}</code> {tr("lua:theOriginalValuesAreAlsoPassed")} <code className="font-mono text-foreground">{tr("lua:baseAmount")}</code>, <code className="font-mono text-foreground">{tr("lua:baseCurrency")}</code> {tr("lua:and")} <code className="font-mono text-foreground">{tr("lua:fxRate")}</code>.
                     </li>
                   </ul>
                 </div>
@@ -595,8 +577,8 @@ export function LuaEditor({
                 size="icon"
                 variant="ghost"
                 className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
-                aria-label="Закрыть напоминание"
-                title="Закрыть напоминание"
+                aria-label={tr("lua:closeReminder")}
+                title={tr("lua:closeReminder")}
                 onClick={() => {
                   setShowPaymentNotice(false)
                   try {
@@ -624,8 +606,8 @@ export function LuaEditor({
             <div className="flex items-start justify-between gap-3">
               <span className="min-w-0 break-words">
                 {lintResult.ok
-                  ? "Компилируется без ошибок."
-                  : lintResult.error || "Ошибка компиляции без дополнительного описания."}
+                  ? tr("lua:compilesWithoutErrors")
+                  : lintResult.error || tr("lua:compilationErrorWithNoFurtherDescription")}
               </span>
               <div className="flex shrink-0 items-center gap-1">
                 <Button
@@ -633,8 +615,8 @@ export function LuaEditor({
                   size="icon"
                   variant="ghost"
                   className="size-7"
-                  aria-label="Скопировать результат проверки"
-                  title="Скопировать результат"
+                  aria-label={tr("lua:copyCheckResult")}
+                  title={tr("lua:copyResult")}
                   onClick={() => void copyLintResult()}
                 >
                   {lintCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -644,8 +626,8 @@ export function LuaEditor({
                   size="icon"
                   variant="ghost"
                   className="size-7"
-                  aria-label="Закрыть результат проверки"
-                  title="Закрыть"
+                  aria-label={tr("lua:closeCheckResult")}
+                  title={tr("common:close")}
                   onClick={() => {
                     setLintResult(null)
                     setLintCopied(false)
@@ -660,9 +642,7 @@ export function LuaEditor({
 
         {testRunOpen && (
           <div className="space-y-2 rounded-md border p-3">
-            <label className="text-xs font-medium text-muted-foreground">
-              ctx (JSON) — передаётся в handle(ctx) в песочнице (http/billing заглушены)
-            </label>
+            <label className="text-xs font-medium text-muted-foreground">{tr("lua:ctxJSONIsPassedToHandleCtxIn")}</label>
             <Textarea
               value={testCtx}
               onChange={(e) => setTestCtx(e.target.value)}
@@ -670,7 +650,7 @@ export function LuaEditor({
               className="font-mono text-xs"
             />
             <Button size="sm" disabled={testRun.isPending} onClick={() => testRun.mutate()}>
-              {testRun.isPending ? "Выполняется…" : "Запустить"}
+              {testRun.isPending ? tr("lua:running") : tr("common:run")}
             </Button>
             {testResult && (
               <pre className="max-h-40 overflow-auto rounded-md bg-muted/60 p-2 text-xs">
@@ -690,17 +670,14 @@ export function LuaEditor({
           {diffAgainst !== null && (
             <div className="flex h-9 items-center justify-between border-b border-border/70 bg-muted/40 px-3 text-xs shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="font-semibold text-muted-foreground truncate">
-                  ← Версия №{diffAgainst}
+                <span className="font-semibold text-muted-foreground truncate">{tr("lua:version")}{diffAgainst}
                 </span>
-                <span className="text-muted-foreground/50">vs</span>
+                <span className="text-muted-foreground/50">{tr("lua:vs")}</span>
                 <span className="font-semibold text-foreground truncate">
-                  → {dirty ? "Текущий код (не сохранено)" : `Версия №${currentVersion} (активная)`}
+                  → {dirty ? tr("lua:currentCodeNotSaved") : tr("lua:versionActive", { arg0: currentVersion })}
                 </span>
                 {diffCode !== undefined && diffCode.trim() === editorCode.trim() && (
-                  <Badge variant="outline" className="text-emerald-500 border-emerald-500/40 bg-emerald-500/10 text-[10px] hidden sm:inline-flex">
-                    Код полностью идентичен (различий нет)
-                  </Badge>
+                  <Badge variant="outline" className="text-emerald-500 border-emerald-500/40 bg-emerald-500/10 text-[10px] hidden sm:inline-flex">{tr("lua:theCodeIsIdenticalNoDifferences")}</Badge>
                 )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -710,16 +687,14 @@ export function LuaEditor({
                   className="h-6 text-[11px] px-2"
                   onClick={() => setDiffSideBySide(!diffSideBySide)}
                 >
-                  {diffSideBySide ? "Построчно (Inline)" : "Рядом (Split)"}
+                  {diffSideBySide ? tr("lua:inline") : tr("lua:sideBySideSplit")}
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   className="h-6 text-[11px] px-2"
                   onClick={() => setDiffAgainst(null)}
-                >
-                  ✕ Закрыть diff
-                </Button>
+                >{tr("lua:closeDiff2")}</Button>
               </div>
             </div>
           )}
@@ -760,19 +735,17 @@ export function LuaEditor({
         {versionsList}
         {canEdit && (
           <div className="space-y-2 border-t pt-3">
-            <label className="text-xs font-medium text-muted-foreground">
-              Описание изменений (commit message)
-            </label>
+            <label className="text-xs font-medium text-muted-foreground">{tr("lua:changeDescriptionCommitMessage")}</label>
             <Textarea
               value={commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
-              placeholder="например, исправлена обработка ошибки таймаута"
+              placeholder={tr("lua:forExampleFixedTimeoutErrorHandling")}
               rows={3}
               disabled={save.isPending}
             />
             {dirty && (
               <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
-                {save.isPending ? "Сохранение…" : "Сохранить версию (Ctrl+S)"}
+                {save.isPending ? tr("common:saving2") : tr("lua:saveVersionCtrlS")}
               </Button>
             )}
           </div>
@@ -786,25 +759,23 @@ export function LuaEditor({
       <Sheet open={versionsSheetOpen} onOpenChange={setVersionsSheetOpen}>
         <SheetContent side="right" className="w-[85vw] max-w-sm">
           <SheetHeader>
-            <SheetTitle>Версии</SheetTitle>
+            <SheetTitle>{tr("lua:versions")}</SheetTitle>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-4 pb-4">
             {versionsList}
             {canEdit && (
               <div className="space-y-2 border-t pt-3">
-                <label className="text-xs font-medium text-muted-foreground">
-                  Описание изменений (commit message)
-                </label>
+                <label className="text-xs font-medium text-muted-foreground">{tr("lua:changeDescriptionCommitMessage")}</label>
                 <Textarea
                   value={commitMessage}
                   onChange={(e) => setCommitMessage(e.target.value)}
-                  placeholder="например, исправлена обработка ошибки таймаута"
+                  placeholder={tr("lua:forExampleFixedTimeoutErrorHandling")}
                   rows={3}
                   disabled={save.isPending}
                 />
                 {dirty && (
                   <Button className="w-full" onClick={() => save.mutate()} disabled={save.isPending}>
-                    {save.isPending ? "Сохранение…" : "Сохранить версию (Ctrl+S)"}
+                    {save.isPending ? tr("common:saving2") : tr("lua:saveVersionCtrlS")}
                   </Button>
                 )}
               </div>
@@ -816,20 +787,15 @@ export function LuaEditor({
       <AlertDialog open={activateTarget !== null} onOpenChange={(v) => !v && setActivateTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Активировать версию №{activateTarget}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Скрипт начнёт исполняться версией №{activateTarget} немедленно —
-              без создания нового файла (откат к уже сохранённому снимку).
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("lua:activateVersion")}{activateTarget}?</AlertDialogTitle>
+            <AlertDialogDescription>{tr("lua:theScriptWillStartRunningVersion")}{activateTarget} {tr("lua:immediatelyWithoutCreatingANewFileRollbackTo")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={activate.isPending}
               onClick={() => activateTarget !== null && activate.mutate(activateTarget)}
-            >
-              Активировать
-            </AlertDialogAction>
+            >{tr("lua:activate")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

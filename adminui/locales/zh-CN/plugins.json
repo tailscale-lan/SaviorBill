@@ -1,0 +1,11 @@
+{
+  "errorLoadingThePluginInterface": "插件界面加载失败",
+  "loadingPluginManifest": "正在加载插件清单...",
+  "mountingTheMicroFrontend": "正在挂载插件界面",
+  "notFoundOrDisabled": "”不存在或已停用",
+  "plugin": "插件“",
+  "pluginHasNoAdminUiEntryInterfaceDeclaration": "插件“%{arg0}”没有声明 admin_ui.entry 界面",
+  "thePluginModuleMustExportAMountFunction": "插件模块必须导出 mount 函数或默认组件",
+  "toPluginSettings": "前往插件设置",
+  "toThePluginList": "返回插件列表"
+}

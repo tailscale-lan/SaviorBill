@@ -1,0 +1,18 @@
+{
+  "backendUnavailable": "Backend unavailable",
+  "checkingConnection": "Checking connection…",
+  "couldNotReachTheSaviorBillAPIServerMaintenance": "Could not reach the SaviorBill API server. Maintenance may be in progress, the system may be updating or the container instance may be restarting.",
+  "error404": "Error 404",
+  "http503ConnectionToTheServerLost": "HTTP 503 · Connection to the server lost",
+  "pageNotFound": "Page not found",
+  "reconnect": "Reconnect",
+  "reloadPage": "Reload page",
+  "serviceTemporarilyUnavailable": "Service temporarily unavailable",
+  "technicalDetails": "Technical details",
+  "theRequestedSaviorBillAdminPageWasMovedDeleted": "The requested SaviorBill admin page was moved, deleted or never existed.",
+  "AUTH_INVALID_CREDENTIALS": "Invalid username or password",
+  "AUTH_REQUIRED": "Sign in required",
+  "AUTH_TOTP_REQUIRED": "Enter your verification code",
+  "AUTH_TOTP_INVALID": "Invalid verification code",
+  "AUTH_TOTP_SETUP_REQUIRED": "Set up two-factor authentication"
+}

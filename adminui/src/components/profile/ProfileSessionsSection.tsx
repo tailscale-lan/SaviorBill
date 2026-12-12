@@ -1,3 +1,5 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Laptop, ShieldOff, Smartphone, Tv } from "lucide-react"
 
@@ -25,7 +27,7 @@ interface DeviceInfo {
 }
 
 export function parseDeviceInfo(ua: string | null): DeviceInfo {
-  if (!ua) return { title: "Неизвестное устройство", icon: "pc" }
+  if (!ua) return { title: translate("profile:unknownDevice"), icon: "pc" }
   const lower = ua.toLowerCase()
 
   if (
@@ -72,14 +74,14 @@ export function parseDeviceInfo(ua: string | null): DeviceInfo {
     return { title: "PC (Linux)", icon: "pc" }
   }
 
-  return { title: "Компьютер", icon: "pc" }
+  return { title: translate("profile:computer"), icon: "pc" }
 }
 
 function fmt(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime())
-    ? "Дата неизвестна"
-    : date.toLocaleString("ru-RU", {
+    ? translate("profile:dateUnknown")
+    : formatLocal(date, "dateTime", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -97,6 +99,7 @@ export function ProfileSessionsSection({
   userId?: number
   mode?: "own" | "view"
 }) {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const allowed = mode === "own" || can("admin.user.sessions.manage")
@@ -111,12 +114,12 @@ export function ProfileSessionsSection({
   const revoke = useMutation({
     mutationFn: async (sessionId: string) => api.delete(`${basePath}/${sessionId}`),
     onSuccess: () => {
-      toastSuccess("Сессия завершена")
+      toastSuccess(tr("profile:sessionEnded"))
       void qc.invalidateQueries({
         queryKey: [mode === "own" ? "my-sessions" : "admin-user-sessions", userId],
       })
     },
-    onError: () => toastError("Не удалось завершить сессию"),
+    onError: () => toastError(tr("profile:failedToEndTheSession")),
   })
 
   if (!allowed) {
@@ -125,8 +128,8 @@ export function ProfileSessionsSection({
         <EmptyMedia>
           <ShieldOff className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Недостаточно прав</EmptyTitle>
-        <EmptyDescription>Нужно право admin.user.sessions.manage.</EmptyDescription>
+        <EmptyTitle>{tr("profile:insufficientPermissions")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:requiresTheAdminUserSessionsManagePermission")}</EmptyDescription>
       </Empty>
     )
   }
@@ -146,10 +149,8 @@ export function ProfileSessionsSection({
         <EmptyMedia>
           <Laptop className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Нет активных сессий</EmptyTitle>
-        <EmptyDescription>
-          Пользователь сейчас не авторизован ни на одном устройстве.
-        </EmptyDescription>
+        <EmptyTitle>{tr("profile:noActiveSessions")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:theUserIsNotSignedInOnAny")}</EmptyDescription>
       </Empty>
     )
   }
@@ -177,16 +178,13 @@ export function ProfileSessionsSection({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-foreground">{dev.title}</span>
                   {s.is_current && (
-                    <Badge variant="outline" className="border-primary/40 text-primary font-normal text-[11px]">
-                      текущая сессия
-                    </Badge>
+                    <Badge variant="outline" className="border-primary/40 text-primary font-normal text-[11px]">{tr("profile:currentSession")}</Badge>
                   )}
                 </div>
                 <p className="truncate text-xs text-muted-foreground font-mono">
-                  {s.ip ?? "IP неизвестен"} · вход {fmt(s.created_at)}
+                  {s.ip ?? tr("profile:ipUnknown")} {tr("profile:signIn")} {fmt(s.created_at)}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  последняя активность: {fmt(s.last_seen_at)}
+                <p className="truncate text-xs text-muted-foreground">{tr("profile:lastActivity")} {fmt(s.last_seen_at)}
                 </p>
               </div>
             </div>
@@ -199,9 +197,7 @@ export function ProfileSessionsSection({
                 className="shrink-0 text-xs"
                 disabled={revoke.isPending}
                 onClick={() => revoke.mutate(s.session_id)}
-              >
-                Завершить
-              </Button>
+              >{tr("profile:end")}</Button>
             )}
           </div>
         )

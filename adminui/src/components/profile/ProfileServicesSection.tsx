@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 
 import { api } from "@/api/api.ts"
@@ -36,8 +37,9 @@ export function ProfileServicesSection({
   mode: "own" | "view"
   userId?: number
 }) {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
-  const { symbol } = useInstanceCurrency()
+  const { formatMoney } = useInstanceCurrency()
   const allowed = mode === "own" || can("orders.read")
   const { data, isLoading } = useQuery({
     queryKey: mode === "own" ? ["user-services"] : ["admin-user-services", userId],
@@ -57,8 +59,8 @@ export function ProfileServicesSection({
         <EmptyMedia>
           <ShieldOff className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Недостаточно прав</EmptyTitle>
-        <EmptyDescription>Нужно право orders.read, чтобы смотреть чужие заказы.</EmptyDescription>
+        <EmptyTitle>{tr("profile:insufficientPermissions")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:requiresTheOrdersReadPermissionToViewOther")}</EmptyDescription>
       </Empty>
     )
   }
@@ -79,8 +81,8 @@ export function ProfileServicesSection({
         <EmptyMedia>
           <PackageOpen className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Пока нет товаров</EmptyTitle>
-        <EmptyDescription>Выданные услуги появятся здесь после покупки.</EmptyDescription>
+        <EmptyTitle>{tr("profile:noProductsYet")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:issuedServicesWillAppearHereAfterPurchase")}</EmptyDescription>
       </Empty>
     )
   }
@@ -93,11 +95,11 @@ export function ProfileServicesSection({
           className="flex items-center justify-between rounded-lg border p-3 text-sm"
         >
           <div>
-            <p className="font-medium">Услуга #{o.service_id}</p>
-            <p className="text-xs text-muted-foreground">Заказ #{o.id}</p>
+            <p className="font-medium">{tr("profile:service")}{o.service_id}</p>
+            <p className="text-xs text-muted-foreground">{tr("common:order")}{o.id}</p>
           </div>
           <div className="flex items-center gap-3">
-            <span className="tabular-nums">{o.price} {symbol}</span>
+            <span className="tabular-nums">{formatMoney(o.price)}</span>
             <Badge variant={STATUS_VARIANT[o.status] ?? "outline"}>{o.status}</Badge>
           </div>
         </div>

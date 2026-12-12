@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { SettingsSection } from "./SettingsSection"
 
 /**
@@ -12,161 +13,175 @@ import { SettingsSection } from "./SettingsSection"
  * заполняют место справа, на узком схлопываются в один.
  */
 export function SettingsGeneral() {
+  const { t: tr } = useTranslation()
   return (
     <div className="columns-1 gap-4 xl:columns-2 [&>*]:break-inside-avoid">
       <SettingsSection
-        title="Безопасность"
+        title={tr("common:security")}
         fields={[
           {
             key: "auth.registration_enabled",
-            label: "Регистрация пользователей",
+            label: tr("settings:userSignUp"),
             kind: "switch",
-            hint: "Разрешить новым пользователям самостоятельно регистрироваться в системе (включено по умолчанию).",
+            hint: tr("settings:allowNewUsersToSignUpByThemselves"),
           },
           {
             key: "auth.2fa.required_for_admin",
-            label: "Обязательная 2FA для админов",
+            label: tr("settings:mandatory2FAForAdmins"),
             kind: "switch",
-            hint: "Роли с доступом в панель не смогут выполнять никаких действий, пока не включат второй фактор.",
+            hint: tr("settings:rolesWithPanelAccessCannotPerformAnyActions"),
           },
           {
             key: "auth.2fa.email_reset_enabled",
-            label: "Сброс 2FA по коду из письма",
+            label: tr("settings:2faResetWithACodeFromEmail"),
             kind: "switch",
-            hint: "Разрешить пользователям с подтверждённой почтой сбрасывать 2FA одноразовым кодом (по умолчанию выключено).",
+            hint: tr("settings:allowUsersWithAConfirmedEmailToReset"),
           },
           {
             key: "auth.security_mail.first_verified_only",
-            label: "Письма безопасности только на первую почту",
+            label: tr("settings:securityEmailsOnlyToTheFirstEmail"),
             kind: "switch",
-            hint: "Отправлять коды сброса пароля и 2FA только на первую подтверждённую почту аккаунта.",
+            hint: tr("settings:sendPasswordResetAnd2FACodesOnlyTo"),
           },
           {
             key: "auth.lockout.max_attempts",
-            label: "Попыток входа до блокировки",
+            label: tr("settings:signInAttemptsBeforeABlock"),
             kind: "number",
-            hint: "Считается по логину и по IP отдельно.",
+            hint: tr("settings:countedSeparatelyPerLoginAndPerIP"),
           },
           {
             key: "auth.lockout.window_sec",
-            label: "Длительность блокировки",
+            label: tr("common:blockDuration"),
             kind: "number",
-            suffix: "сек",
+            suffix: tr("settings:s"),
           },
           {
             key: "session.ttl",
-            label: "Время жизни сессии",
+            label: tr("settings:sessionLifetime"),
             kind: "number",
-            suffix: "сек",
+            suffix: tr("settings:s"),
             placeholder: "86400",
-            hint: "Запись об активной сессии (IP/устройство). Не путать со временем жизни токена.",
+            hint: tr("settings:activeSessionRecordIPDeviceNotTheSame"),
           },
         ]}
       />
 
       <SettingsSection
-        title="GDPR и приватность"
-        description="Включается отдельно в зависимости от юрисдикции (по умолчанию выключено)."
+        title={tr("settings:region")}
+        fields={[
+          {
+            key: "display.timezone",
+            label: tr("settings:timeZone"),
+            kind: "text",
+            placeholder: "Asia/Shanghai",
+            hint: tr("settings:datesInTheAdminPanelUserAccountAnd"),
+          },
+        ]}
+      />
+
+      <SettingsSection
+        title={tr("settings:gdprAndPrivacy")}
+        description={tr("settings:enabledSeparatelyDependingOnJurisdictionOffByDefault")}
         fields={[
           {
             key: "gdpr.enabled",
-            label: "Включить модуль GDPR",
+            label: tr("settings:enableTheGDPRModule"),
             kind: "switch",
-            hint: "Главный переключатель функций соответствия GDPR в личном кабинете.",
+            hint: tr("settings:mainSwitchForGDPRComplianceFeaturesInThe"),
           },
           {
             key: "gdpr.export.enabled",
-            label: "Выгрузка данных (Art. 15/20)",
+            label: tr("settings:dataExportArt1520"),
             kind: "switch",
-            hint: "Разрешить пользователям скачивать JSON-архив своих персональных данных.",
+            hint: tr("settings:allowUsersToDownloadAJSONArchiveOf"),
           },
           {
             key: "gdpr.erasure.enabled",
-            label: "Удаление / анонимизация (Art. 17)",
+            label: tr("settings:deletionAnonymizationArt17"),
             kind: "switch",
-            hint: "Анонимизирует ПДн аккаунта с сохранением бухгалтерских записей по заказам и платежам.",
+            hint: tr("settings:anonymizesTheAccountSPersonalDataWhileKeeping"),
           },
           {
             key: "gdpr.export.security_cooldown_hours",
-            label: "Кулдаун выгрузки после смены почты/пароля",
+            label: tr("settings:exportCooldownAfterAnEmailPasswordChange"),
             kind: "number",
-            suffix: "ч",
+            suffix: tr("settings:h"),
             placeholder: "24",
-            hint: "Защита от выгрузки данных при захвате аккаунта (0 — отключить).",
+            hint: tr("settings:protectionAgainstDataExportAfterAnAccountTakeover"),
           },
           {
             key: "gdpr.export.allow_cooldown_bypass_with_2fa",
-            label: "Обход кулдауна по 2FA-коду",
+            label: tr("settings:bypassTheCooldownWithA2FACode"),
             kind: "switch",
-            hint: "Разрешить мгновенную выгрузку в период кулдауна при подтверждении кодом 2FA.",
+            hint: tr("settings:allowAnInstantExportDuringTheCooldownWhen"),
           },
           {
             key: "gdpr.export.rate_limit_hours",
-            label: "Интервал между выгрузками",
+            label: tr("settings:intervalBetweenExports"),
             kind: "number",
-            suffix: "ч",
+            suffix: tr("settings:h"),
             placeholder: "24",
-            hint: "Минимальное время между повторными выгрузками данных одного пользователя.",
+            hint: tr("settings:minimumTimeBetweenRepeatedDataExportsOfOne"),
           },
         ]}
       />
 
       <SettingsSection
-        title="Заказы"
-        description="Что делать, если выдача услуги упала."
+        title={tr("common:orders")}
+        description={tr("settings:whatToDoIfServiceDeliveryFails")}
         fields={[
           {
             key: "orders.delivery.max_attempts",
-            label: "Попыток выдачи",
+            label: tr("settings:deliveryAttempts"),
             kind: "number",
-            hint: "После исчерпания заказ признаётся проваленным, а сумма возвращается на внутренний баланс.",
+            hint: tr("settings:whenAttemptsRunOutTheOrderIsMarked"),
           },
           {
             key: "orders.delivery.retry_backoff_sec",
-            label: "Пауза между попытками",
+            label: tr("settings:pauseBetweenAttempts"),
             kind: "number",
-            suffix: "сек",
+            suffix: tr("settings:s"),
           },
         ]}
       />
 
       <SettingsSection
-        title="Реферальная программа"
+        title={tr("common:referralProgram")}
         fields={[
           {
             key: "referral.percent",
-            label: "Отчисления рефереру",
+            label: tr("settings:referralCommission"),
             kind: "number",
             suffix: "%",
-            hint: "Начисляется на бонусный баланс пригласившего с каждого платежа приглашённого.",
+            hint: tr("settings:creditedToTheInviterSBonusBalanceFrom"),
           },
         ]}
       />
 
       <SettingsSection
-        title="Lua"
-        description="Исполнение скриптов интеграций в воркере."
+        title={tr("common:lua")}
+        description={tr("settings:runningIntegrationScriptsInTheWorker")}
         fields={[
-          { key: "lua.call_timeout_sec", label: "Таймаут вызова", kind: "number", suffix: "сек" },
+          { key: "lua.call_timeout_sec", label: tr("settings:callTimeout"), kind: "number", suffix: tr("settings:s") },
           {
             key: "lua.max_retries",
-            label: "Повторов при таймауте",
+            label: tr("settings:retriesOnTimeout"),
             kind: "number",
-            hint: "Скрипт должен быть идемпотентным — иначе повтор может выдать услугу дважды.",
+            hint: tr("settings:theScriptMustBeIdempotentOtherwiseARetry"),
           },
-          { key: "lua.retry_backoff_sec", label: "Пауза перед повтором", kind: "number", suffix: "сек" },
+          { key: "lua.retry_backoff_sec", label: tr("settings:pauseBeforeRetry"), kind: "number", suffix: tr("settings:s") },
         ]}
       />
 
       <SettingsSection
-        title="Триггеры"
+        title={tr("common:triggers")}
         fields={[
-          { key: "triggers.max_retries", label: "Попыток выполнения действия", kind: "number" },
+          { key: "triggers.max_retries", label: tr("settings:actionAttempts"), kind: "number" },
           {
             key: "triggers.max_fires_per_event_per_minute",
-            label: "Срабатываний события в минуту",
+            label: tr("settings:eventFiringsPerMinute"),
             kind: "number",
-            hint: "Анти-петля: защита от триггера, который своим действием запускает сам себя.",
+            hint: tr("settings:antiLoopProtectionAgainstATriggerWhoseAction"),
           },
         ]}
       />

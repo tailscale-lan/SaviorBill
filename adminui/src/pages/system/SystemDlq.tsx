@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircle2, RotateCcw, Trash2 } from "lucide-react"
@@ -37,9 +39,9 @@ interface DlqQueueOverview {
 type DlqOverview = Record<string, DlqQueueOverview>
 
 const QUEUE_TITLES: Record<string, string> = {
-  billing: "Биллинг",
-  media_tasks: "Медиа: конвертация",
-  media_results: "Медиа: результаты",
+  get billing() { return translate("system:billing") },
+  get media_tasks() { return translate("system:mediaConversion") },
+  get media_results() { return translate("system:mediaResults") },
 }
 
 /** Мёртвые очереди (DLQ) — задачи, исчерпавшие попытки, раньше просто
@@ -48,6 +50,7 @@ const QUEUE_TITLES: Record<string, string> = {
  * за раз — намеренно (это разбор конкретных сломанных задач, не массовая
  * операция). */
 export function SystemDlq() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const [queue, setQueue] = useState<string>("billing")
@@ -63,20 +66,20 @@ export function SystemDlq() {
     mutationFn: async (entryId: string) =>
       api.post(`/v1/admin/tasks/dlq/${queue}/${entryId}/retry`),
     onSuccess: () => {
-      toastSuccess("Задача возвращена в рабочую очередь")
+      toastSuccess(tr("system:taskReturnedToTheWorkQueue"))
       void qc.invalidateQueries({ queryKey: ["system-dlq"] })
     },
-    onError: () => toastError("Не удалось повторить задачу"),
+    onError: () => toastError(tr("system:failedToRetryTheTask")),
   })
 
   const drop = useMutation({
     mutationFn: async (entryId: string) =>
       api.delete(`/v1/admin/tasks/dlq/${queue}/${entryId}`),
     onSuccess: () => {
-      toastSuccess("Запись удалена из DLQ")
+      toastSuccess(tr("system:recordRemovedFromTheDLQ"))
       void qc.invalidateQueries({ queryKey: ["system-dlq"] })
     },
-    onError: () => toastError("Не удалось удалить запись"),
+    onError: () => toastError(tr("system:failedToDeleteTheRecord")),
   })
 
   const current = data?.[queue]
@@ -86,10 +89,8 @@ export function SystemDlq() {
       <FxHealthBanner />
       <div className="flex items-baseline justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Мёртвые очереди</h2>
-          <p className="text-sm text-muted-foreground">
-            Задачи, исчерпавшие попытки. Без разбора теряются навсегда.
-          </p>
+          <h2 className="text-lg font-semibold">{tr("system:deadLetterQueues")}</h2>
+          <p className="text-sm text-muted-foreground">{tr("system:tasksThatRanOutOfAttemptsWithoutReview")}</p>
         </div>
         <Select value={queue} onValueChange={(v) => v && setQueue(v)}>
           <SelectTrigger size="sm" className="w-52">
@@ -118,17 +119,15 @@ export function SystemDlq() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>ID записи</TableHead>
-              <TableHead>Поля</TableHead>
-              {canRetry && <TableHead className="w-32">Действия</TableHead>}
+              <TableHead>{tr("system:recordID")}</TableHead>
+              <TableHead>{tr("common:fields")}</TableHead>
+              {canRetry && <TableHead className="w-32">{tr("common:actions")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={canRetry ? 3 : 2} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка…
-                </TableCell>
+                <TableCell colSpan={canRetry ? 3 : 2} className="py-8 text-center text-sm text-muted-foreground">{tr("common:loading2")}</TableCell>
               </TableRow>
             )}
             {!isLoading && (current?.items.length ?? 0) === 0 && (
@@ -136,10 +135,8 @@ export function SystemDlq() {
                 <TableCell colSpan={canRetry ? 3 : 2} className="py-12 text-center">
                   <div className="flex flex-col items-center gap-1.5">
                     <CheckCircle2 className="size-8 text-emerald-500/50" />
-                    <p className="text-sm font-medium">Очередь пуста</p>
-                    <p className="text-sm text-muted-foreground">
-                      Проваленных задач нет.
-                    </p>
+                    <p className="text-sm font-medium">{tr("system:theQueueIsEmpty")}</p>
+                    <p className="text-sm text-muted-foreground">{tr("system:noFailedTasks")}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -161,7 +158,7 @@ export function SystemDlq() {
                         className="h-7 px-2"
                         disabled={retry.isPending}
                         onClick={() => retry.mutate(item.id)}
-                        title="Вернуть в рабочую очередь"
+                        title={tr("system:returnToTheWorkQueue")}
                       >
                         <RotateCcw className="size-3.5" />
                       </Button>
@@ -171,7 +168,7 @@ export function SystemDlq() {
                         className="h-7 px-2"
                         disabled={drop.isPending}
                         onClick={() => drop.mutate(item.id)}
-                        title="Удалить без повтора"
+                        title={tr("system:deleteWithoutRetry")}
                       >
                         <Trash2 className="size-3.5" />
                       </Button>

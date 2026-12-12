@@ -1,3 +1,6 @@
+import { scriptKind, scriptName } from "@/lib/script-labels"
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, useRef, useEffect } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -54,37 +57,37 @@ export function getScriptKindBadge(kind?: string | null) {
   switch (k) {
     case "payment":
       return {
-        label: "Платёж",
+        label: scriptKind(k),
         icon: CreditCard,
         className: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
       }
     case "service":
       return {
-        label: "Услуга",
+        label: scriptKind(k),
         icon: Package,
         className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
       }
     case "auth":
       return {
-        label: "Авторизация",
+        label: scriptKind(k),
         icon: KeyRound,
         className: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
       }
     case "trigger":
       return {
-        label: "Триггер",
+        label: scriptKind(k),
         icon: Zap,
         className: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
       }
     case "email":
       return {
-        label: "Почта",
+        label: scriptKind(k),
         icon: Mail,
         className: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
       }
     default:
       return {
-        label: "Скрипт",
+        label: scriptKind(k),
         icon: FileCode2,
         className: "bg-muted text-muted-foreground border-border",
       }
@@ -98,13 +101,14 @@ export function LuaScriptSelect({
   onChange,
   scripts: propScripts,
   kind,
-  placeholder = "Выберите скрипт автоматизации",
+  placeholder = translate("common:selectAnAutomationScript"),
   disabled = false,
   hasError = false,
   className = "",
   showKindBadge = true,
   valueField = "id",
 }: LuaScriptSelectProps) {
+  const { t: tr } = useTranslation()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -152,20 +156,14 @@ export function LuaScriptSelect({
   }, [availableScripts, selectedValue, valueField])
 
   // Фильтрация по поисковой строке
-  const searchFilteredScripts = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return kindFilteredScripts
-    return kindFilteredScripts.filter((s) => {
-      const nameMatch = s.name?.toLowerCase().includes(q)
-      const slugMatch = s.slug?.toLowerCase().includes(q)
-      const idMatch = String(s.id).includes(q)
-      const kindMatch = s.kind?.toLowerCase().includes(q)
-      return Boolean(nameMatch || slugMatch || idMatch || kindMatch)
-    })
-  }, [kindFilteredScripts, search])
+  const query = search.trim().toLowerCase()
+  const searchFilteredScripts = !query ? kindFilteredScripts : kindFilteredScripts.filter((s) =>
+    [s.name, scriptName(s), s.slug, String(s.id), s.kind, s.kind && scriptKind(s.kind)]
+      .some((value) => value?.toLowerCase().includes(query))
+  )
 
   const displayName = selectedScript
-    ? (selectedScript.name?.trim() || selectedScript.slug || `Скрипт #${selectedScript.id}`)
+    ? (scriptName(selectedScript) || tr("common:script2", { arg0: selectedScript.id }))
     : null
 
   const selectedBadge = selectedScript ? getScriptKindBadge(selectedScript.kind) : null
@@ -213,7 +211,7 @@ export function LuaScriptSelect({
                 onChange("", null)
               }}
               className="p-0.5 hover:text-foreground rounded cursor-pointer transition-colors"
-              title="Очистить выбор"
+              title={tr("common:clearSelection")}
             >
               <X className="size-3" />
             </span>
@@ -236,7 +234,7 @@ export function LuaScriptSelect({
               ref={searchInputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Поиск скрипта по названию, slug, ID или типу…"
+              placeholder={tr("common:searchScriptsByNameSlugIDOrType")}
               className="h-8 pl-8 text-xs bg-background"
             />
             {search && (
@@ -254,18 +252,16 @@ export function LuaScriptSelect({
         {/* Список скриптов */}
         <ScrollArea className="max-h-64 overflow-y-auto p-1">
           {isLoading && (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              Загрузка скриптов…
-            </div>
+            <div className="py-6 text-center text-xs text-muted-foreground">{tr("common:loadingScripts")}</div>
           )}
 
           {!isLoading && searchFilteredScripts.length === 0 && (
             <div className="py-6 text-center text-xs text-muted-foreground">
               {search
-                ? "Скрипты не найдены"
+                ? tr("common:noScriptsFound")
                 : kind
-                ? `Нет доступных скриптов с типом «${Array.isArray(kind) ? kind.join(", ") : kind}»`
-                : "Список скриптов пуст"}
+                ? tr("common:noAvailableScriptsOfType", { arg0: Array.isArray(kind) ? kind.map(scriptKind).join(", ") : scriptKind(kind) })
+                : tr("common:theScriptListIsEmpty")}
             </div>
           )}
 
@@ -276,7 +272,7 @@ export function LuaScriptSelect({
                 const isSelected = valueField === "slug"
                   ? script.slug === selectedValue
                   : (String(script.id) === selectedValue || script.slug === selectedValue)
-                const title = script.name?.trim() || script.slug || `Скрипт #${script.id}`
+                const title = scriptName(script) || tr("common:script2", { arg0: script.id })
                 const badge = getScriptKindBadge(script.kind)
                 const ItemIcon = badge.icon
 
@@ -322,9 +318,7 @@ export function LuaScriptSelect({
                         {badge.label}
                       </Badge>
                       {script.is_active === false && (
-                        <span className="text-[9px] text-muted-foreground italic">
-                          (неактивен)
-                        </span>
+                        <span className="text-[9px] text-muted-foreground italic">{tr("common:inactive")}</span>
                       )}
                       {isSelected && <Check className="size-3.5 text-primary shrink-0 ml-1" />}
                     </div>

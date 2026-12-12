@@ -1,0 +1,11 @@
+{
+  "errorLoadingThePluginInterface": "Error loading the plugin interface",
+  "loadingPluginManifest": "Loading plugin manifest...",
+  "mountingTheMicroFrontend": "Mounting the micro-frontend",
+  "notFoundOrDisabled": "' not found or disabled",
+  "plugin": "Plugin '",
+  "pluginHasNoAdminUiEntryInterfaceDeclaration": "Plugin '%{arg0}' has no admin_ui.entry interface declaration",
+  "thePluginModuleMustExportAMountFunction": "The plugin module must export a 'mount' function or a default component",
+  "toPluginSettings": "To plugin settings",
+  "toThePluginList": "To the plugin list"
+}

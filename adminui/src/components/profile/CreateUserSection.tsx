@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Camera, ImagePlus, Trash2, UserRound } from "lucide-react"
@@ -39,6 +40,7 @@ export function CreateUserSection({
   onCreated: (userId: number) => void
   onCancel: () => void
 }) {
+  const { t: tr } = useTranslation()
   const [login, setLogin] = useState("")
   const [password, setPassword] = useState("")
   const [email, setEmail] = useState("")
@@ -67,14 +69,14 @@ export function CreateUserSection({
         })
       ).data,
     onSuccess: (res) => {
-      toastSuccess(`Пользователь «${login.trim()}» создан`)
+      toastSuccess(tr("profile:userCreated", { arg0: login.trim() }))
       void qc.invalidateQueries({ queryKey: ["admin-users"] })
       void qc.invalidateQueries({ queryKey: ["admin-users-stats"] })
       void qc.invalidateQueries({ queryKey: ["admin-users-stats-by-day"] })
       onCreated(res.id)
     },
     onError: (e: unknown) => {
-      toastError("Не удалось создать пользователя", getErrorDetail(e))
+      toastError(tr("profile:failedToCreateTheUser"), getErrorDetail(e))
     },
   })
 
@@ -88,7 +90,7 @@ export function CreateUserSection({
           <div
             className="group relative size-16 shrink-0 cursor-pointer"
             onClick={() => setPickerOpen(true)}
-            title="Выбрать аватар"
+            title={tr("profile:selectAvatar")}
           >
             <Avatar className="size-16 ring-2 ring-border/50 transition-all group-hover:ring-primary">
               {avatar?.url && <AvatarImage src={avatar.url} alt={login} />}
@@ -110,8 +112,8 @@ export function CreateUserSection({
             <div className="flex flex-wrap items-center gap-2">
               <Select value={roleId} onValueChange={(v) => setRoleId(v ?? "")}>
                 <SelectTrigger id="create-role" size="sm" className="h-7 w-auto min-w-[130px] px-2 text-xs">
-                  <SelectValue placeholder="Роль: user">
-                    {selectedRole ? selectedRole.name : "Роль: user"}
+                  <SelectValue placeholder={tr("profile:roleUser")}>
+                    {selectedRole ? selectedRole.name : tr("profile:roleUser")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -134,15 +136,14 @@ export function CreateUserSection({
                     setAvatar(null)
                   }}
                 >
-                  <Trash2 className="mr-1 size-3" /> Удалить аватар
-                </Button>
+                  <Trash2 className="mr-1 size-3" /> {tr("profile:deleteAvatar")}</Button>
               )}
             </div>
 
             <p className="text-xs text-muted-foreground">
               {avatar
-                ? "Аватар выбран из медиатеки"
-                : "Нажмите на аватар для выбора картинки из медиатеки"}
+                ? tr("profile:avatarSelectedFromTheMediaLibrary")
+                : tr("profile:clickTheAvatarToChooseAnImageFrom")}
             </p>
           </div>
         </div>
@@ -150,59 +151,51 @@ export function CreateUserSection({
         {/* Поля ввода: 2 колонки (Логин и Email), затем Пароль */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="create-login">Логин</Label>
+            <Label htmlFor="create-login">{tr("common:login")}</Label>
             <Input
               id="create-login"
               value={login}
               onChange={(e) => setLogin(e.target.value)}
-              placeholder="ivanov"
+              placeholder={tr("profile:ivanov")}
               autoFocus
             />
-            <p className="text-[11px] text-muted-foreground">
-              От 3 символов (латиница, кириллица, цифры)
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("profile:atLeast3CharactersLatinCyrillicDigits")}</p>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="create-email">Email (опционально)</Label>
+            <Label htmlFor="create-email">{tr("profile:emailOptional")}</Label>
             <Input
               id="create-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="user@example.com"
+              placeholder={tr("profile:userExampleCom")}
             />
-            <p className="text-[11px] text-muted-foreground">
-              Для уведомлений и сброса пароля
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("profile:forNotificationsAndPasswordReset")}</p>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="create-password">Пароль</Label>
+          <Label htmlFor="create-password">{tr("common:password")}</Label>
           <Input
             id="create-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="минимум 8 символов"
+            placeholder={tr("profile:atLeast8Characters")}
           />
-          <p className="text-[11px] text-muted-foreground">
-            Минимум 8 символов
-          </p>
+          <p className="text-[11px] text-muted-foreground">{tr("profile:atLeast8Characters2")}</p>
         </div>
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Отмена
-        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>{tr("common:cancel")}</Button>
         <Button
           type="button"
           disabled={!isValid || create.isPending}
           onClick={() => create.mutate()}
         >
-          {create.isPending ? "Создание…" : "Создать пользователя"}
+          {create.isPending ? tr("common:creating") : tr("profile:createUser")}
         </Button>
       </div>
 

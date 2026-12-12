@@ -19,6 +19,7 @@ from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from models.system_media import SystemMediaModel
 from models.user import UserModel
 from services.audit import audit
+from schemas.localization import LanguageTag
 from services.fx import DEFAULT_CURRENCY
 
 router = APIRouter(prefix="/api/v1/branding", tags=["branding"])
@@ -156,6 +157,11 @@ def _build_body(
     return {
         "name": raw.get(f"ui.{scope}.name"),
         "login_notice": login_notice or None,
+        "login_notices": {
+            key.removeprefix(f"ui.{scope}.login_notice."): value
+            for key, value in raw.items()
+            if key.startswith(f"ui.{scope}.login_notice.") and value
+        },
         "logo_url": f"{_media_url(logo)}?v={ver}" if logo else None,
         "favicon_url": f"{_media_url(favicon)}?v={ver}" if favicon else None,
         "mascot_url": f"{_media_url(mascot)}?v={ver}" if mascot else None,
@@ -170,6 +176,7 @@ def _build_body(
 class BrandingUpdateIn(BaseModel):
     name: str | None = None
     login_notice: str | None = None
+    login_notices: dict[LanguageTag, str] = Field(default_factory=dict, max_length=32)
     logo: str | None = None
     favicon: str | None = None
     mascot: str | None = None
@@ -200,6 +207,7 @@ async def get_branding(
     ready_tokens = await _existing_ready_tokens(session, candidate_tokens)
     body = _build_body(scope, raw, ready_tokens=ready_tokens)
     body["currency"] = (await mngr.get("billing.currency")) or DEFAULT_CURRENCY
+    body["timezone"] = await mngr.get("display.timezone")
     body["registration_enabled"] = await mngr.get_bool("auth.registration_enabled", default=True)
     etag = f'W/"{hashlib.md5(json.dumps(body, sort_keys=True).encode()).hexdigest()}"'
 
@@ -233,6 +241,11 @@ async def update_branding(
     if body.name is not None:
         await mngr.set(f"ui.{scope}.name", body.name, is_secret=False)
         updated_fields.append("name")
+
+    for language, notice in body.login_notices.items():
+        await mngr.set(f"ui.{scope}.login_notice.{language}", notice.strip() or None, is_secret=False)
+    if body.login_notices:
+        updated_fields.append("login_notices")
 
     if body.login_notice is not None:
         clean_notice = body.login_notice.strip() if body.login_notice.strip() else None

@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next"
 import { ChevronsUpDown, LogOut, User as UserIcon } from "lucide-react"
 
+import { LocaleMenuItems } from "@/components/layout/LocaleMenuItems"
 import { useAuth } from "@/hooks/use-auth"
 import { useProfileDialog } from "@/hooks/use-profile-dialog"
 import { useUserProfile } from "@/hooks/use-user-profile"
@@ -26,6 +28,7 @@ function initials(login: string): string {
 
 /** Карточка текущего админа в подвале сайдбара (аватар + логин/роль → меню). */
 export function NavUser() {
+  const { t: tr } = useTranslation()
   const { me, logout } = useAuth()
   const { openProfile } = useProfileDialog()
   // AdminMe (useAuth) не содержит avatar_url — берём его из более полного
@@ -86,14 +89,12 @@ export function NavUser() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={openProfile}>
-              <UserIcon />
-              Профиль
-            </DropdownMenuItem>
+              <UserIcon />{tr("common:profile")}</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <LocaleMenuItems />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout}>
-              <LogOut />
-              Выйти
-            </DropdownMenuItem>
+              <LogOut />{tr("layout:signOut")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

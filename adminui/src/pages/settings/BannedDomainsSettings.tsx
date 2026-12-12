@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileUp, Plus, Trash2 } from "lucide-react"
@@ -69,6 +71,7 @@ const PREVIEW_ITEM_LIMIT = 100
  * с почтой на таком домене отклоняется на бэкенде (защита от временной
  * почты/спама). Список маленький — без пагинации, простая таблица. */
 export function BannedDomainsSettings() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkText, setBulkText] = useState("")
@@ -89,12 +92,12 @@ export function BannedDomainsSettings() {
     mutationFn: async (domains: string[]) =>
       (await api.post<{ requested: number; removed: number }>("/v1/admin/settings/email-domains/bulk/delete", { domains })).data,
     onSuccess: (res) => {
-      toastSuccess(`Удалено доменов: ${res.removed}`)
+      toastSuccess(tr("settings:domainsDeleted", { arg0: res.removed }))
       setSelected(new Set())
       setBulkDeleteOpen(false)
       void qc.invalidateQueries({ queryKey: ["admin-banned-domains"] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить домены", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("settings:failedToDeleteTheDomains"), getErrorDetail(e)),
   })
 
   const { data, isLoading } = useQuery({
@@ -115,10 +118,10 @@ export function BannedDomainsSettings() {
   const remove = useMutation({
     mutationFn: async (domain: string) => api.delete(`/v1/admin/settings/email-domains/${encodeURIComponent(domain)}`),
     onSuccess: () => {
-      toastSuccess("Домен разблокирован")
+      toastSuccess(tr("settings:domainUnblocked"))
       void qc.invalidateQueries({ queryKey: ["admin-banned-domains"] })
     },
-    onError: (e: unknown) => toastError("Не удалось разблокировать домен", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("settings:failedToUnblockTheDomain"), getErrorDetail(e)),
   })
 
   const bulkPreview = useMutation({
@@ -133,7 +136,7 @@ export function BannedDomainsSettings() {
       setPreview(result)
       setPreviewFilter("all")
     },
-    onError: (e: unknown) => toastError("Не удалось проверить список", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("settings:failedToCheckTheList"), getErrorDetail(e)),
   })
   const previewMutateRef = useRef(bulkPreview.mutate)
   const previewResetRef = useRef(bulkPreview.reset)
@@ -147,11 +150,11 @@ export function BannedDomainsSettings() {
       })
     ).data,
     onSuccess: (result) => {
-      toastSuccess(`Добавлено доменов: ${result.new_count}`)
+      toastSuccess(tr("settings:domainsAdded", { arg0: result.new_count }))
       void qc.invalidateQueries({ queryKey: ["admin-banned-domains"] })
       closeBulk()
     },
-    onError: (e: unknown) => toastError("Не удалось импортировать список", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("settings:failedToImportTheList"), getErrorDetail(e)),
   })
   const bulkBusy = bulkPreview.isPending || bulkImport.isPending
 
@@ -179,7 +182,7 @@ export function BannedDomainsSettings() {
 
   async function loadFile(file: File) {
     if (!file.name.toLowerCase().endsWith(".txt") && !file.name.toLowerCase().endsWith(".csv")) {
-      toastError("Неподдерживаемый файл", "Выберите файл .txt или .csv")
+      toastError(tr("settings:unsupportedFile"), tr("settings:selectATxtOrCsvFile"))
       return
     }
     try {
@@ -188,7 +191,7 @@ export function BannedDomainsSettings() {
       setSourceMode("text")
       setBulkText(await file.text())
     } catch (error) {
-      toastError("Не удалось прочитать файл", getErrorDetail(error))
+      toastError(tr("settings:failedToReadTheFile"), getErrorDetail(error))
     }
   }
 
@@ -200,29 +203,28 @@ export function BannedDomainsSettings() {
     <Card>
       <CardHeader className="flex-row items-center justify-between">
         <div>
-          <CardTitle>Заблокированные почтовые домены</CardTitle>
-          <CardDescription>Регистрация с почтой на этих доменах отклоняется.</CardDescription>
+          <CardTitle>{tr("settings:blockedEmailDomains")}</CardTitle>
+          <CardDescription>{tr("settings:signUpsWithEmailsOnTheseDomainsAre")}</CardDescription>
         </div>
         {canEdit && (
           <Button size="sm" onClick={() => setBulkOpen(true)}>
-            <Plus className="size-4" /> Добавить домены
-          </Button>
+            <Plus className="size-4" /> {tr("settings:addDomains")}</Button>
         )}
       </CardHeader>
       <CardContent>
-        {isLoading && <p className="text-sm text-muted-foreground">Загрузка…</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">{tr("common:loading2")}</p>}
         <DataTable
           columns={[
-            { key: "domain", header: "Домен", render: (d) => <span className="font-mono text-xs">{d.domain}</span> },
-            { key: "reason", header: "Причина", render: (d) => <span className="text-muted-foreground">{d.reason ?? "—"}</span> },
+            { key: "domain", header: tr("settings:domain"), render: (d) => <span className="font-mono text-xs">{d.domain}</span> },
+            { key: "reason", header: tr("common:reason"), render: (d) => <span className="text-muted-foreground">{d.reason ?? "—"}</span> },
             {
               key: "created_at",
-              header: "Добавлен",
-              render: (d) => <span className="text-xs text-muted-foreground">{new Date(d.created_at).toLocaleDateString()}</span>,
+              header: tr("common:added"),
+              render: (d) => <span className="text-xs text-muted-foreground">{formatLocal(new Date(d.created_at), "date")}</span>,
             },
             ...(canEdit
               ? [{
-                  header: <span className="block text-right">Действия</span>,
+                  header: <span className="block text-right">{tr("common:actions")}</span>,
                   render: (d: BannedDomain) => (
                     <div className="text-right">
                       <Button
@@ -252,7 +254,7 @@ export function BannedDomainsSettings() {
                 size="sm"
                 onClick={() => setBulkDeleteOpen(true)}
               >
-                <Trash2 className="size-4" /> Удалить выбранные ({selected.size})
+                <Trash2 className="size-4" /> {tr("settings:deleteSelected")}{selected.size})
               </Button>
             ) : null
           }
@@ -260,14 +262,14 @@ export function BannedDomainsSettings() {
           onToggleSort={table.toggleSort}
           searchValue={table.searchInput}
           onSearchChange={table.setSearchInput}
-          searchPlaceholder="Поиск по домену или причине…"
+          searchPlaceholder={tr("settings:searchByDomainOrReason")}
           limit={table.limit}
           offset={table.offset}
           hasMore={data?.has_more ?? false}
           onLimitChange={table.changeLimit}
           onOffsetChange={table.setOffset}
-          emptyMessage="Заблокированные домены не найдены"
-          emptyHint={table.search ? "Попробуйте изменить поисковый запрос." : "Здесь появятся добавленные домены."}
+          emptyMessage={tr("settings:noBlockedDomainsFound")}
+          emptyHint={table.search ? tr("settings:tryChangingTheSearchQuery") : tr("settings:addedDomainsWillAppearHere")}
         />
       </CardContent>
       <Dialog open={bulkOpen} onOpenChange={(open) => {
@@ -287,11 +289,10 @@ export function BannedDomainsSettings() {
           )}
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
             <DialogHeader>
-              <DialogTitle>Добавить заблокированные домены</DialogTitle>
+              <DialogTitle>{tr("settings:addBlockedDomains")}</DialogTitle>
             </DialogHeader>
-            <p className="text-sm text-muted-foreground">
-            Добавьте один домен или список: по одному домену на строку либо CSV в формате{" "}
-            <code>домен,причина</code>.
+            <p className="text-sm text-muted-foreground">{tr("settings:addOneDomainOrAListOneDomain")}{" "}
+            <code>{tr("settings:domainReason")}</code>.
             </p>
             <div className="flex gap-1 rounded-md bg-muted p-1">
             <Button
@@ -305,9 +306,7 @@ export function BannedDomainsSettings() {
                 setPreview(null)
                 setPreviewFilter("all")
               }}
-            >
-              Текст / файл
-            </Button>
+            >{tr("settings:textFile")}</Button>
             <Button
               type="button"
               size="sm"
@@ -319,9 +318,7 @@ export function BannedDomainsSettings() {
                 setPreview(null)
                 setPreviewFilter("all")
               }}
-            >
-              Ссылка
-            </Button>
+            >{tr("settings:link")}</Button>
             </div>
             {sourceMode === "text" ? (
             <>
@@ -350,9 +347,7 @@ export function BannedDomainsSettings() {
                     if (file) void loadFile(file)
                   }}
                 >
-                  <FileUp className="size-4" />
-                  Загрузить .csv / .txt или перетащить файл
-                </button>
+                  <FileUp className="size-4" />{tr("settings:uploadACsvTxtOrDragAFile")}</button>
               </div>
               <textarea
                 value={bulkText}
@@ -361,13 +356,13 @@ export function BannedDomainsSettings() {
                   setPreview(null)
                   setBulkText(event.target.value)
                 }}
-                placeholder={"tempmail.com\nexample.org,временная почта"}
+                placeholder={tr("settings:tempmailComExampleOrgTemporaryMail")}
                 className="min-h-40 max-h-[300px] w-full resize-y overflow-y-auto rounded-md border bg-background px-3 py-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </>
             ) : (
               <div className="space-y-2">
-              <Label>Ссылка на документ GitHub</Label>
+              <Label>{tr("settings:githubDocumentLink")}</Label>
                 <Input
                   className="min-w-0"
                 value={bulkUrl}
@@ -376,7 +371,7 @@ export function BannedDomainsSettings() {
                   setPreview(null)
                   setBulkUrl(event.target.value)
                 }}
-                placeholder="https://raw.githubusercontent.com/.../domains.txt"
+                placeholder={tr("settings:httpsRawGithubusercontentComDomainsTxt")}
                 type="url"
               />
               <Button
@@ -385,41 +380,34 @@ export function BannedDomainsSettings() {
                 className="w-full"
                 disabled={!bulkUrl.trim() || bulkBusy}
                 onClick={() => bulkPreview.mutate()}
-              >
-                Загрузить и проверить ссылку
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Разрешён только raw.githubusercontent.com. Запрос выполняется только по этой кнопке.
-              </p>
+              >{tr("settings:uploadAndCheckTheLink")}</Button>
+              <p className="text-xs text-muted-foreground">{tr("settings:onlyRawGithubusercontentComIsAllowedTheRequest")}</p>
               </div>
             )}
             <div className="space-y-1">
-            <Label>Общая причина (опционально)</Label>
-            <Input disabled={bulkBusy} value={bulkReason} onChange={(event) => setBulkReason(event.target.value)} placeholder="временная почта" />
+            <Label>{tr("settings:commonReasonOptional")}</Label>
+            <Input disabled={bulkBusy} value={bulkReason} onChange={(event) => setBulkReason(event.target.value)} placeholder={tr("settings:temporaryMail")} />
             </div>
             <div className="min-h-5 text-sm">
-            {bulkPreview.isPending && <span className="text-muted-foreground">Проверяем список…</span>}
+            {bulkPreview.isPending && <span className="text-muted-foreground">{tr("settings:checkingTheList")}</span>}
             {!bulkPreview.isPending && preview && (
-              <span className="text-muted-foreground">
-                Готово к импорту: <strong className="text-emerald-500">{preview.new_count}</strong>
-                {" · "}Дубликаты: {preview.duplicate_count + preview.existing_count}
-                {" · "}Ошибки: <strong className={preview.invalid_count ? "text-destructive" : "text-emerald-500"}>{preview.invalid_count}</strong>
+              <span className="text-muted-foreground">{tr("settings:readyToImport")} <strong className="text-emerald-500">{preview.new_count}</strong>
+                {" · "}{tr("settings:duplicates")} {preview.duplicate_count + preview.existing_count}
+                {" · "}{tr("settings:errors")} <strong className={preview.invalid_count ? "text-destructive" : "text-emerald-500"}>{preview.invalid_count}</strong>
               </span>
             )}
             </div>
             {preview && preview.invalid_count > 0 && (
-              <p className="text-xs text-amber-500">
-                Некорректные строки будут пропущены и не добавятся. Остальные домены можно импортировать.
-              </p>
+              <p className="text-xs text-amber-500">{tr("settings:invalidLinesWillBeSkippedAndNotAdded")}</p>
             )}
             {preview && (
             <div className="min-h-0 w-full space-y-2 rounded-md border p-3 text-sm">
               <div className="flex flex-wrap gap-3">
                 {([
-                  ["new", "Новые", preview.new_count, "text-emerald-500"],
-                  ["existing", "Уже есть", preview.existing_count, "text-muted-foreground"],
-                  ["duplicate", "Дубли", preview.duplicate_count, "text-amber-500"],
-                  ["invalid", "Ошибки", preview.invalid_count, "text-destructive"],
+                  ["new", tr("settings:new"), preview.new_count, "text-emerald-500"],
+                  ["existing", tr("settings:alreadyExists"), preview.existing_count, "text-muted-foreground"],
+                  ["duplicate", tr("settings:duplicates2"), preview.duplicate_count, "text-amber-500"],
+                  ["invalid", tr("settings:errors2"), preview.invalid_count, "text-destructive"],
                 ] as const).map(([filter, label, count, color]) => (
                   <button
                     key={filter}
@@ -445,25 +433,23 @@ export function BannedDomainsSettings() {
                   </div>
                 ))}
                 {filteredPreviewItems.length > PREVIEW_ITEM_LIMIT && (
-                  <div className="border-t pt-2 text-xs text-muted-foreground">
-                    И ещё {filteredPreviewItems.length - PREVIEW_ITEM_LIMIT} элементов…
-                  </div>
+                  <div className="border-t pt-2 text-xs text-muted-foreground">{tr("settings:and")} {filteredPreviewItems.length - PREVIEW_ITEM_LIMIT} {tr("settings:items")}</div>
                 )}
                 {filteredPreviewItems.length === 0 && (
-                  <div className="py-4 text-center text-xs text-muted-foreground">В этой категории нет элементов.</div>
+                  <div className="py-4 text-center text-xs text-muted-foreground">{tr("settings:noItemsInThisCategory")}</div>
                 )}
               </div>
             </div>
             )}
           </div>
           <DialogFooter className="-mx-6 -mb-6 flex-shrink-0 flex-wrap pt-4">
-            <Button disabled={bulkBusy} variant="outline" className="min-w-24" onClick={closeBulk}>Отмена</Button>
+            <Button disabled={bulkBusy} variant="outline" className="min-w-24" onClick={closeBulk}>{tr("common:cancel")}</Button>
             <Button
               className="min-w-32"
               disabled={!preview || preview.new_count === 0 || bulkBusy}
               onClick={() => bulkImport.mutate()}
             >
-              {preview?.invalid_count ? "Импортировать валидные" : "Импортировать"}
+              {preview?.invalid_count ? tr("settings:importValid") : tr("common:import")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -471,19 +457,17 @@ export function BannedDomainsSettings() {
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Удалить выбранные домены?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Будет разблокировано доменов: {selected.size}. Пользователи смогут снова регистрироваться с почтой на этих доменах.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("settings:deleteTheSelectedDomains")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("settings:domainsToUnblock")} {selected.size}{tr("settings:usersWillBeAbleToSignUpWith")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={bulkDelete.isPending}>Отмена</AlertDialogCancel>
+            <AlertDialogCancel disabled={bulkDelete.isPending}>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={bulkDelete.isPending}
               onClick={() => bulkDelete.mutate(Array.from(selected) as string[])}
             >
-              {bulkDelete.isPending ? "Удаление…" : "Удалить"}
+              {bulkDelete.isPending ? tr("common:deleting") : tr("common:delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -492,13 +476,11 @@ export function BannedDomainsSettings() {
       <AlertDialog open={!!singleDeleteDomain} onOpenChange={(v) => !v && setSingleDeleteDomain(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Разблокировать домен?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Домен <code className="rounded bg-muted px-1 py-0.5">{singleDeleteDomain}</code> будет удалён из списка заблокированных.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("settings:unblockTheDomain")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("settings:domain")} <code className="rounded bg-muted px-1 py-0.5">{singleDeleteDomain}</code> {tr("settings:willBeRemovedFromTheBlockList")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>Отмена</AlertDialogCancel>
+            <AlertDialogCancel disabled={remove.isPending}>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={remove.isPending}
@@ -509,7 +491,7 @@ export function BannedDomainsSettings() {
                 }
               }}
             >
-              {remove.isPending ? "Удаление…" : "Разблокировать"}
+              {remove.isPending ? tr("common:deleting") : tr("common:unblock")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

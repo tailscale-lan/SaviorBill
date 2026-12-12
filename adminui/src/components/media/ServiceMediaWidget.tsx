@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { ImagePlus, Video } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -21,6 +22,7 @@ export function ServiceMediaWidget({
   onRefresh,
   disabled,
 }: ServiceMediaWidgetProps) {
+  const { t: tr } = useTranslation()
   const [dialogOpen, setDialogOpen] = useState(false)
 
   // Первые 5 миниатюр
@@ -33,14 +35,14 @@ export function ServiceMediaWidget({
 
   const summaryParts: string[] = []
   if (attachments.length === 0) {
-    summaryParts.push("НЕТ МЕДИАФАЙЛОВ")
+    summaryParts.push(tr("media:noMEDIAFILES"))
   } else {
-    summaryParts.push(`${attachments.length} ФАЙЛ${attachments.length === 1 ? "" : attachments.length < 5 ? "А" : "ОВ"}`)
+    summaryParts.push(tr("media:files", { count: attachments.length }))
     if (imageCount > 0) {
-      summaryParts.push(`${imageCount} ИЗОБР.`)
+      summaryParts.push(tr("media:img", { arg0: imageCount }))
     }
     if (videoCount > 0) {
-      summaryParts.push(`${videoCount} ВИДЕО`)
+      summaryParts.push(tr("media:video3", { arg0: videoCount }))
     }
   }
 
@@ -53,7 +55,7 @@ export function ServiceMediaWidget({
         {attachments.length === 0 ? (
           <div className="flex h-16 flex-1 items-center justify-center rounded-xl border border-dashed border-border/70 bg-muted/20 text-xs text-muted-foreground gap-2">
             <ImagePlus className="size-4 opacity-50" />
-            <span>Медиафайлы пока не добавлены</span>
+            <span>{tr("media:noMediaFilesAddedYet")}</span>
           </div>
         ) : (
           <>
@@ -102,9 +104,7 @@ export function ServiceMediaWidget({
           disabled={disabled}
           onClick={() => setDialogOpen(true)}
           className="h-8 rounded-lg px-4 text-xs font-semibold shadow-xs"
-        >
-          Управление медиа
-        </Button>
+        >{tr("media:mediaManagement")}</Button>
       </div>
 
       {/* Полноразмерный диалог управления медиа (Стиль Photo 2) */}

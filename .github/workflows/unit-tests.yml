@@ -60,4 +60,4 @@ jobs:
           cache-dependency-path: adminui/package-lock.json
       - name: Install and typecheck adminui
         working-directory: adminui
-        run: npm ci && npm run typecheck
+        run: npm ci && npm run typecheck && npm run i18n:check

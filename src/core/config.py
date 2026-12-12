@@ -61,6 +61,12 @@ class AppConfig(BaseSettings):
     RELEASE_CHANNEL: str = Field(default="latest")
     DEBUG: bool = Field(default=False)
     DOCS_ENABLED: bool = Field(default=True)
+    # 客户端没带 cookie sb_locale / 请求头 X-SB-Locale 时，API 错误和系统邮件使用的语言。
+    DEFAULT_LOCALE: str = Field(default="ru")
+    # 可用语言，逗号分隔；每种语言需要 src/locales/<语言>.json，源语言 ru 总是可用。
+    LOCALES: str = Field(default="zh-CN,en")
+    # 首次启动时写入设置（之后以后台设置为准）。
+    DISPLAY_TIMEZONE: str | None = Field(default=None)
 
     # Публичные домены проекта
     DOMAIN: str | None = Field(default=None)

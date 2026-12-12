@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams } from "react-router-dom"
@@ -78,6 +80,7 @@ interface Stock {
 }
 
 function GeneralTab({ service }: { service: ServiceAdmin }) {
+  const { t: tr } = useTranslation()
   const [name, setName] = useState(service.name)
   const [description, setDescription] = useState(service.description ?? "")
   const [catalogId, setCatalogId] = useState(service.catalog_id ? String(service.catalog_id) : "")
@@ -99,7 +102,7 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
         params = JSON.parse(paramsText)
         settings = JSON.parse(settingsText)
       } catch {
-        setJsonError("params/settings должны быть корректным JSON")
+        setJsonError(tr("catalog:paramsSettingsMustBeValidJSON"))
         throw new Error("invalid json")
       }
       setJsonError(null)
@@ -118,13 +121,13 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
     },
     onSuccess: (res) => {
       const warnings = (res.data as ServiceAdmin).warnings
-      toastSuccess("Услуга сохранена")
-      warnings?.forEach((w) => toastError("Предупреждение", w))
+      toastSuccess(tr("catalog:serviceSaved"))
+      warnings?.forEach((w) => toastError(tr("catalog:warning"), w))
       void qc.invalidateQueries({ queryKey: ["admin-service", service.id] })
       void qc.invalidateQueries({ queryKey: ["admin-services"] })
     },
     onError: (e: unknown) => {
-      if ((e as Error).message !== "invalid json") toastError("Не удалось сохранить услугу", getErrorDetail(e))
+      if ((e as Error).message !== "invalid json") toastError(tr("catalog:failedToSaveTheService"), getErrorDetail(e))
     },
   })
 
@@ -132,19 +135,19 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Основное</CardTitle>
+          <CardTitle>{tr("common:general")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1">
-            <Label>Название</Label>
+            <Label>{tr("common:name")}</Label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label>Описание</Label>
+            <Label>{tr("catalog:description")}</Label>
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </div>
           <div className="space-y-1">
-            <Label>Каталог</Label>
+            <Label>{tr("common:catalog")}</Label>
             <CatalogTreeSelect
               value={catalogId ? Number(catalogId) : null}
               onChange={(id) => setCatalogId(id !== null ? String(id) : "")}
@@ -152,16 +155,16 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Цена</Label>
+              <Label>{tr("common:price")}</Label>
               <Input type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Валюта</Label>
+              <Label>{tr("common:currency")}</Label>
               <CurrencySelect value={currency} onChange={setCurrency} />
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <Label>Активна</Label>
+            <Label>{tr("catalog:active")}</Label>
             <Switch checked={isActive} onCheckedChange={setIsActive} />
           </div>
         </CardContent>
@@ -169,34 +172,34 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Выдача</CardTitle>
+          <CardTitle>{tr("catalog:delivery")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1">
-            <Label>Способ выдачи</Label>
+            <Label>{tr("catalog:deliveryMethod")}</Label>
             <Select value={delivery} onValueChange={(v) => setDelivery((v as "key" | "lua") ?? "key")}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="key">Ключи из пула</SelectItem>
-                <SelectItem value="lua">Lua-скрипт</SelectItem>
+                <SelectItem value="key">{tr("catalog:keysFromThePool")}</SelectItem>
+                <SelectItem value="lua">{tr("common:luaScript")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {delivery === "lua" && (
             <div className="space-y-1">
-              <Label>Скрипт</Label>
+              <Label>{tr("common:script")}</Label>
               <LuaScriptSelect
                 value={luaScriptId}
                 onChange={setLuaScriptId}
                 kind={["service", "generic"]}
-                placeholder="Выберите скрипт автоматизации..."
+                placeholder={tr("catalog:selectAnAutomationScript")}
               />
             </div>
           )}
           <div className="space-y-1">
-            <Label>Params (JSON)</Label>
+            <Label>{tr("catalog:paramsJSON")}</Label>
             <Textarea
               className="font-mono text-xs"
               rows={5}
@@ -205,7 +208,7 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
             />
           </div>
           <div className="space-y-1">
-            <Label>Settings (JSON, доступно скрипту как service.settings.*)</Label>
+            <Label>{tr("catalog:settingsJSONAvailableToTheScriptAsService")}</Label>
             <Textarea
               className="font-mono text-xs"
               rows={5}
@@ -218,15 +221,14 @@ function GeneralTab({ service }: { service: ServiceAdmin }) {
       </Card>
 
       <div className="lg:col-span-2">
-        <Button onClick={() => save.mutate()} disabled={save.isPending}>
-          Сохранить
-        </Button>
+        <Button onClick={() => save.mutate()} disabled={save.isPending}>{tr("common:save")}</Button>
       </div>
     </div>
   )
 }
 
 function AttachmentsTab({ serviceId }: { serviceId: number }) {
+  const { t: tr } = useTranslation()
   const [pickerOpen, setPickerOpen] = useState(false)
   const qc = useQueryClient()
 
@@ -239,33 +241,32 @@ function AttachmentsTab({ serviceId }: { serviceId: number }) {
     mutationFn: async (mediaId: number) =>
       api.post(`/v1/admin/services/${serviceId}/attachments`, { media_id: mediaId, position: data?.length ?? 0 }),
     onSuccess: () => {
-      toastSuccess("Вложение добавлено")
+      toastSuccess(tr("catalog:attachmentAdded"))
       void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
     },
-    onError: (e: unknown) => toastError("Не удалось добавить вложение", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("catalog:failedToAddTheAttachment"), getErrorDetail(e)),
   })
 
   const remove = useMutation({
     mutationFn: async (attId: number) => api.delete(`/v1/admin/services/${serviceId}/attachments/${attId}`),
     onSuccess: () => {
-      toastSuccess("Вложение удалено")
+      toastSuccess(tr("catalog:attachmentDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить вложение", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("catalog:failedToDeleteTheAttachment"), getErrorDetail(e)),
   })
 
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Вложения (изображения/видео карточки услуги)</CardTitle>
+        <CardTitle>{tr("catalog:attachmentsServiceCardImagesVideos")}</CardTitle>
         <Button size="sm" onClick={() => setPickerOpen(true)}>
-          <ImagePlus className="size-4" /> Добавить
-        </Button>
+          <ImagePlus className="size-4" /> {tr("common:add2")}</Button>
       </CardHeader>
       <CardContent>
-        {isLoading && <p className="text-sm text-muted-foreground">Загрузка…</p>}
+        {isLoading && <p className="text-sm text-muted-foreground">{tr("common:loading2")}</p>}
         {!isLoading && (data?.length ?? 0) === 0 && (
-          <p className="text-sm text-muted-foreground">Вложений пока нет.</p>
+          <p className="text-sm text-muted-foreground">{tr("catalog:noAttachmentsYet")}</p>
         )}
         {!isLoading && (data?.length ?? 0) > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -297,6 +298,7 @@ function AttachmentsTab({ serviceId }: { serviceId: number }) {
 }
 
 function KeysTab({ serviceId }: { serviceId: number }) {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const canReveal = can("ownersec.servicekeys.read")
   const [importText, setImportText] = useState("")
@@ -308,9 +310,9 @@ function KeysTab({ serviceId }: { serviceId: number }) {
     try {
       const content = await file.text()
       setImportText(content)
-      toastSuccess(`Файл ${file.name} загружен`)
+      toastSuccess(tr("catalog:fileUploaded", { arg0: file.name }))
     } catch (err) {
-      toastError("Ошибка чтения файла", String(err))
+      toastError(tr("catalog:errorReadingTheFile"), String(err))
     }
     e.target.value = ""
   }
@@ -339,22 +341,22 @@ function KeysTab({ serviceId }: { serviceId: number }) {
     },
     onSuccess: (res) => {
       const body = res.data as { added: number; skipped: number }
-      toastSuccess(`Импортировано: ${body.added}${body.skipped ? `, пропущено дублей: ${body.skipped}` : ""}`)
+      toastSuccess(tr("catalog:imported", { arg0: body.added, arg1: body.skipped ? tr("catalog:duplicatesSkipped", { arg0: body.skipped }) : "" }))
       setImportText("")
       void qc.invalidateQueries({ queryKey: ["admin-service-keys", serviceId] })
       void qc.invalidateQueries({ queryKey: ["admin-service-stock", serviceId] })
     },
-    onError: (e: unknown) => toastError("Не удалось импортировать ключи", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("catalog:failedToImportKeys"), getErrorDetail(e)),
   })
 
   const removeKey = useMutation({
     mutationFn: async (keyId: number) => api.delete(`/v1/admin/services/${serviceId}/keys/${keyId}`),
     onSuccess: () => {
-      toastSuccess("Ключ удалён")
+      toastSuccess(tr("catalog:keyDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-service-keys", serviceId] })
       void qc.invalidateQueries({ queryKey: ["admin-service-stock", serviceId] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить ключ", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("catalog:failedToDeleteTheKey"), getErrorDetail(e)),
   })
 
   const reveal = async (keyId: number) => {
@@ -366,7 +368,7 @@ function KeysTab({ serviceId }: { serviceId: number }) {
       const res = await api.get<{ value: string }>(`/v1/admin/services/${serviceId}/keys/${keyId}/reveal`)
       setRevealed((prev) => ({ ...prev, [keyId]: res.data.value }))
     } catch (e) {
-      toastError("Не удалось раскрыть ключ", getErrorDetail(e))
+      toastError(tr("catalog:failedToRevealTheKey"), getErrorDetail(e))
     }
   }
 
@@ -375,20 +377,18 @@ function KeysTab({ serviceId }: { serviceId: number }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <Card size="sm">
           <CardContent className="py-4">
-            <p className="text-xs text-muted-foreground">Доступно</p>
+            <p className="text-xs text-muted-foreground">{tr("catalog:available")}</p>
             <p className="text-2xl font-semibold tabular-nums">{stock?.available ?? "—"}</p>
           </CardContent>
         </Card>
         <Card size="sm" className="sm:col-span-2">
           <CardContent className="py-4">
             {stock?.out_of_stock ? (
-              <Badge variant="destructive">Ключи закончились — импортируйте новые</Badge>
+              <Badge variant="destructive">{tr("catalog:outOfKeysImportNewOnes")}</Badge>
             ) : stock?.available != null && stock.available < 5 ? (
-              <Badge variant="destructive" className="bg-amber-600 hover:bg-amber-700">
-                Внимание: низкий остаток ключей (&lt; 5)
-              </Badge>
+              <Badge variant="destructive" className="bg-amber-600 hover:bg-amber-700">{tr("catalog:warningLowKeyStock5")}</Badge>
             ) : (
-              <Badge variant="outline">Ключей достаточно</Badge>
+              <Badge variant="outline">{tr("catalog:enoughKeys")}</Badge>
             )}
           </CardContent>
         </Card>
@@ -396,13 +396,13 @@ function KeysTab({ serviceId }: { serviceId: number }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Импорт ключей</CardTitle>
+          <CardTitle>{tr("catalog:keyImport")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <Textarea
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
-            placeholder={"По одному ключу на строку\nKEY-AAAA-1111\nKEY-BBBB-2222"}
+            placeholder={tr("catalog:oneKeyPerLineKEYAAAA1111KEY")}
             rows={5}
             className="font-mono text-xs"
           />
@@ -419,43 +419,39 @@ function KeysTab({ serviceId }: { serviceId: number }) {
               disabled={!importText.trim() || importKeys.isPending}
               onClick={() => importKeys.mutate()}
             >
-              <Plus className="size-4" /> Импортировать
-            </Button>
+              <Plus className="size-4" /> {tr("common:import")}</Button>
             <Button
               variant="outline"
               size="sm"
               type="button"
               onClick={() => fileInputRef.current?.click()}
             >
-              <FileUp className="size-4" /> Загрузить файл
-            </Button>
+              <FileUp className="size-4" /> {tr("catalog:uploadFile")}</Button>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Ключи в пуле</CardTitle>
+          <CardTitle>{tr("catalog:keysInThePool")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoading && <p className="text-sm text-muted-foreground">Загрузка…</p>}
+          {isLoading && <p className="text-sm text-muted-foreground">{tr("common:loading2")}</p>}
           {!isLoading && (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Значение</TableHead>
-                  <TableHead>Статус</TableHead>
-                  <TableHead>Заказ</TableHead>
-                  <TableHead>Создан</TableHead>
-                  <TableHead className="text-right">Действия</TableHead>
+                  <TableHead>{tr("common:value2")}</TableHead>
+                  <TableHead>{tr("common:status")}</TableHead>
+                  <TableHead>{tr("catalog:order")}</TableHead>
+                  <TableHead>{tr("common:created")}</TableHead>
+                  <TableHead className="text-right">{tr("common:actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(keys?.length ?? 0) === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
-                      Пул ключей пуст
-                    </TableCell>
+                    <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">{tr("catalog:theKeyPoolIsEmpty")}</TableCell>
                   </TableRow>
                 )}
                 {keys?.map((k) => (
@@ -464,7 +460,7 @@ function KeysTab({ serviceId }: { serviceId: number }) {
                       {revealed[k.id] ?? "•".repeat(12)}
                     </TableCell>
                     <TableCell>
-                      {k.is_used ? <Badge variant="outline">использован</Badge> : <Badge>свободен</Badge>}
+                      {k.is_used ? <Badge variant="outline">{tr("catalog:used")}</Badge> : <Badge>{tr("catalog:free")}</Badge>}
                     </TableCell>
                     <TableCell>
                       {k.order_id ? (
@@ -474,7 +470,7 @@ function KeysTab({ serviceId }: { serviceId: number }) {
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {new Date(k.created_at).toLocaleString()}
+                      {formatLocal(new Date(k.created_at), "dateTime")}
                     </TableCell>
                     <TableCell className="flex justify-end gap-1">
                       {canReveal && (
@@ -505,6 +501,7 @@ function KeysTab({ serviceId }: { serviceId: number }) {
 }
 
 export function ServiceDetailPage() {
+  const { t: tr } = useTranslation()
   const { id } = useParams()
   const navigate = useNavigate()
   const serviceId = Number(id)
@@ -516,7 +513,7 @@ export function ServiceDetailPage() {
   })
 
   if (isLoading || !service) {
-    return <p className="text-sm text-muted-foreground">Загрузка…</p>
+    return <p className="text-sm text-muted-foreground">{tr("common:loading2")}</p>
   }
 
   return (
@@ -531,12 +528,11 @@ export function ServiceDetailPage() {
 
       <Tabs defaultValue="general">
         <TabsList>
-          <TabsTrigger value="general">Основное</TabsTrigger>
-          <TabsTrigger value="attachments">Вложения</TabsTrigger>
+          <TabsTrigger value="general">{tr("common:general")}</TabsTrigger>
+          <TabsTrigger value="attachments">{tr("catalog:attachments")}</TabsTrigger>
           {service.delivery === "key" && (
             <TabsTrigger value="keys">
-              <KeyRound className="size-3.5" /> Ключи
-            </TabsTrigger>
+              <KeyRound className="size-3.5" /> {tr("common:keys2")}</TabsTrigger>
           )}
         </TabsList>
         <TabsContent value="general">

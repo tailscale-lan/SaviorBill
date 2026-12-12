@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useEffect, useRef, type ReactNode, type ComponentType } from "react"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils.ts"
@@ -73,6 +74,7 @@ export function TabbedDialog({
   disablePointerDismissal,
   className,
 }: TabbedDialogProps) {
+  const { t: tr } = useTranslation()
   const isMobile = useIsMobile()
   const firstTabId = tabs[0]?.id
   const [internalActiveTab, setInternalActiveTab] = useState(firstTabId || "")
@@ -123,7 +125,7 @@ export function TabbedDialog({
             onClick={primaryAction.onClick}
             disabled={primaryAction.disabled || primaryAction.loading}
           >
-            {primaryAction.loading ? "Сохранение..." : primaryAction.label}
+            {primaryAction.loading ? tr("common:saving") : primaryAction.label}
           </Button>
         )}
       </div>
@@ -192,9 +194,7 @@ export function TabbedDialog({
             </div>
             <div className="flex items-center gap-2">
               {headerActions}
-              <DrawerClose render={<Button variant="ghost" size="sm" />}>
-                Закрыть
-              </DrawerClose>
+              <DrawerClose render={<Button variant="ghost" size="sm" />}>{tr("common:close")}</DrawerClose>
             </div>
           </DrawerHeader>
 

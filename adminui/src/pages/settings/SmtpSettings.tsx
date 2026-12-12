@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -67,6 +68,7 @@ interface SmtpData {
 }
 
 export function SmtpSettings() {
+  const { t: tr } = useTranslation()
   const { me, can } = useAuth()
   const canEdit = can("settings.raw.edit") || can("settings.edit") || can("smtp.edit")
   const qc = useQueryClient()
@@ -150,12 +152,12 @@ export function SmtpSettings() {
       })
     },
     onSuccess: () => {
-      toastSuccess("Настройки почтового транспорта успешно сохранены")
+      toastSuccess(tr("settings:mailTransportSettingsSaved"))
       setPassword("")
       setClearPassword(false)
       void qc.invalidateQueries({ queryKey: ["admin-settings-smtp"] })
     },
-    onError: (e) => toastError("Не удалось сохранить настройки", getErrorDetail(e)),
+    onError: (e) => toastError(tr("settings:failedToSaveTheSettings"), getErrorDetail(e)),
   })
 
   const resetMutation = useMutation({
@@ -163,7 +165,7 @@ export function SmtpSettings() {
       await api.delete("/v1/admin/settings/smtp")
     },
     onSuccess: () => {
-      toastSuccess("Настройки почтового транспорта очищены")
+      toastSuccess(tr("settings:mailTransportSettingsCleared"))
       setDriver("smtp")
       setLuaScriptId("")
       setLuaScriptVersion("")
@@ -179,7 +181,7 @@ export function SmtpSettings() {
       setIsResetDialogOpen(false)
       void qc.invalidateQueries({ queryKey: ["admin-settings-smtp"] })
     },
-    onError: (e) => toastError("Не удалось сбросить настройки", getErrorDetail(e)),
+    onError: (e) => toastError(tr("settings:failedToResetTheSettings"), getErrorDetail(e)),
   })
 
   const testMutation = useMutation({
@@ -194,12 +196,12 @@ export function SmtpSettings() {
     },
     onSuccess: (res) => {
       setTestResult({ ok: true, message: res.message })
-      toastSuccess("Тестовое письмо отправлено")
+      toastSuccess(tr("settings:testEmailSent"))
     },
     onError: (e) => {
-      const err = getErrorDetail(e) || "Ошибка отправки"
+      const err = getErrorDetail(e) || tr("settings:sendingError")
       setTestResult({ ok: false, message: err })
-      toastError("Ошибка отправки тестового письма", err)
+      toastError(tr("settings:errorSendingTheTestEmail"), err)
     },
   })
 
@@ -207,8 +209,7 @@ export function SmtpSettings() {
     return (
       <Card className="bg-card/70 border-border/80">
         <CardContent className="p-12 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-          <Loader2 className="size-4 animate-spin" /> Загрузка настроек почты…
-        </CardContent>
+          <Loader2 className="size-4 animate-spin" /> {tr("settings:loadingMailSettings")}</CardContent>
       </Card>
     )
   }
@@ -223,20 +224,15 @@ export function SmtpSettings() {
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Server className="size-4 text-primary" /> Почтовый транспорт (Email Delivery)
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Выберите транспорт для отправки системных писем, кодов подтверждения и чеков клиентам: встроенный SMTP или Lua-скрипт API-провайдера.
-              </CardDescription>
+                <Server className="size-4 text-primary" /> {tr("settings:mailTransportEmailDelivery")}</CardTitle>
+              <CardDescription className="text-xs">{tr("settings:selectTheTransportForSystemEmailsConfirmationCodes")}</CardDescription>
             </div>
             {isConfigured ? (
               <Badge variant="outline" className="border-emerald-500/40 text-emerald-500 bg-emerald-500/10 gap-1 text-[11px]">
-                <CheckCircle2 className="size-3.5" /> Настроен
-              </Badge>
+                <CheckCircle2 className="size-3.5" /> {tr("settings:configured")}</Badge>
             ) : (
               <Badge variant="outline" className="border-amber-500/40 text-amber-500 bg-amber-500/10 gap-1 text-[11px]">
-                <XCircle className="size-3.5" /> Не настроен
-              </Badge>
+                <XCircle className="size-3.5" /> {tr("settings:notConfigured")}</Badge>
             )}
           </div>
         </CardHeader>
@@ -253,9 +249,7 @@ export function SmtpSettings() {
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:bg-muted"
               }`}
-            >
-              Встроенный SMTP
-            </button>
+            >{tr("settings:builtInSMTP")}</button>
             <button
               type="button"
               disabled={!canEdit}
@@ -266,8 +260,7 @@ export function SmtpSettings() {
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
-              <Code2 className="size-3.5" /> Lua-скрипт (API-провайдер)
-            </button>
+              <Code2 className="size-3.5" /> {tr("settings:luaScriptAPIProvider")}</button>
           </div>
 
           {/* Режим Lua-драйвера */}
@@ -275,12 +268,12 @@ export function SmtpSettings() {
             <div className="space-y-4">
               <div className="flex items-center gap-2.5 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-xs text-muted-foreground">
                 <Info className="size-4 text-sky-400 shrink-0" />
-                <span>Подключение почтового провайдера через внешний HTTP REST API с помощью Lua-скрипта.</span>
+                <span>{tr("settings:connectAMailProviderViaAnExternalHTTP")}</span>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-12">
                 <div className={`space-y-1.5 ${luaScriptId ? "sm:col-span-6" : "sm:col-span-12"}`}>
-                  <Label>Выберите Lua-скрипт транспорта *</Label>
+                  <Label>{tr("settings:selectATransportLuaScript")}</Label>
                   <LuaScriptSelect
                     kind={["email", "generic"]}
                     value={luaScriptId}
@@ -288,34 +281,34 @@ export function SmtpSettings() {
                       setLuaScriptId(id || "")
                       setLuaScriptVersion("")
                     }}
-                    placeholder="Выберите скрипт почтового транспорта…"
+                    placeholder={tr("settings:selectAMailTransportScript")}
                   />
-                  <span className="text-[10px] text-muted-foreground">Скрипты вида «email» или «generic»</span>
+                  <span className="text-[10px] text-muted-foreground">{tr("settings:scriptsOfKindEmailOrGeneric")}</span>
                 </div>
 
                 {luaScriptId && (
                   <div className="space-y-1.5 sm:col-span-6">
-                    <Label htmlFor="lua-script-ver">Версия скрипта</Label>
+                    <Label htmlFor="lua-script-ver">{tr("settings:scriptVersion")}</Label>
                     <Select
                       value={luaScriptVersion || "__latest__"}
                       onValueChange={(val) => setLuaScriptVersion(val === "__latest__" || !val ? "" : val)}
                     >
                       <SelectTrigger id="lua-script-ver" className="w-full">
-                        <SelectValue placeholder="Последняя активная" />
+                        <SelectValue placeholder={tr("settings:latestActive")} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__latest__">Последняя активная версия (по умолчанию)</SelectItem>
+                        <SelectItem value="__latest__">{tr("settings:latestActiveVersionDefault")}</SelectItem>
                         {scriptVersions.map((v) => (
                           <SelectItem key={v.version} value={v.version}>
-                            {v.version} {v.is_active ? " (активная)" : ""}
+                            {v.version} {v.is_active ? tr("settings:active") : ""}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                     <span className="text-[10px] text-muted-foreground">
                       {scriptVersions.length === 0
-                        ? "Загрузка доступных версий…"
-                        : `Доступно версий: ${scriptVersions.length}`}
+                        ? tr("settings:loadingAvailableVersions")
+                        : tr("settings:versionsAvailable", { arg0: scriptVersions.length })}
                     </span>
                   </div>
                 )}
@@ -326,17 +319,17 @@ export function SmtpSettings() {
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-12">
                 <div className="space-y-1.5 sm:col-span-6">
-                  <Label htmlFor="smtp-host">Хост сервера (SMTP Host) *</Label>
+                  <Label htmlFor="smtp-host">{tr("settings:serverHostSMTPHost")}</Label>
                   <Input
                     id="smtp-host"
-                    placeholder="smtp.bz, smtp.mailgun.org, smtp.yandex.ru"
+                    placeholder={tr("settings:smtpBzSmtpMailgunOrgSmtpYandexRu")}
                     value={host}
                     onChange={(e) => setHost(e.target.value)}
                   />
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="smtp-port">Порт *</Label>
+                  <Label htmlFor="smtp-port">{tr("settings:port")}</Label>
                   <Input
                     id="smtp-port"
                     type="number"
@@ -350,8 +343,7 @@ export function SmtpSettings() {
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="smtp-encryption" className="flex items-center gap-1">
-                    <Shield className="size-3 text-primary" /> Шифрование *
-                  </Label>
+                    <Shield className="size-3 text-primary" /> {tr("settings:encryption")}</Label>
                   <Select
                     value={encryption}
                     onValueChange={(val) => setEncryption(val as "starttls" | "ssl" | "none")}
@@ -360,17 +352,16 @@ export function SmtpSettings() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="starttls">STARTTLS</SelectItem>
-                      <SelectItem value="ssl">SSL / TLS</SelectItem>
-                      <SelectItem value="none">Без шифрования</SelectItem>
+                      <SelectItem value="starttls">{tr("settings:starttls")}</SelectItem>
+                      <SelectItem value="ssl">{tr("settings:sslTLS")}</SelectItem>
+                      <SelectItem value="none">{tr("settings:noEncryption")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="smtp-timeout" className="flex items-center gap-1">
-                    <Clock className="size-3 text-muted-foreground" /> Таймаут (сек)
-                  </Label>
+                    <Clock className="size-3 text-muted-foreground" /> {tr("settings:timeoutS")}</Label>
                   <Input
                     id="smtp-timeout"
                     type="number"
@@ -386,10 +377,10 @@ export function SmtpSettings() {
               {/* Аутентификация SMTP */}
               <div className="grid gap-4 sm:grid-cols-12 pt-2 border-t border-border/60">
                 <div className="space-y-1.5 sm:col-span-6">
-                  <Label htmlFor="smtp-user">Логин / Пользователь</Label>
+                  <Label htmlFor="smtp-user">{tr("settings:loginUser")}</Label>
                   <Input
                     id="smtp-user"
-                    placeholder="user@example.com или API-логин"
+                    placeholder={tr("settings:userExampleComOrAPILogin")}
                     value={user}
                     onChange={(e) => setUser(e.target.value)}
                   />
@@ -397,14 +388,13 @@ export function SmtpSettings() {
 
                 <div className="space-y-1.5 sm:col-span-6">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="smtp-pass">Пароль</Label>
+                    <Label htmlFor="smtp-pass">{tr("common:password")}</Label>
                     {data?.has_password && !clearPassword && (
                       <span className="text-[10px] text-emerald-500 font-medium flex items-center gap-1">
-                        <Key className="size-3" /> Пароль сохранён в SecBox
-                      </span>
+                        <Key className="size-3" /> {tr("settings:passwordSavedInSecBox")}</span>
                     )}
                     {clearPassword && (
-                      <span className="text-[10px] text-destructive font-medium">Будет удалён при сохранении</span>
+                      <span className="text-[10px] text-destructive font-medium">{tr("settings:willBeDeletedOnSave")}</span>
                     )}
                   </div>
                   <Input
@@ -412,10 +402,10 @@ export function SmtpSettings() {
                     type="password"
                     placeholder={
                       clearPassword
-                        ? "Пароль будет очищен"
+                        ? tr("settings:thePasswordWillBeCleared")
                         : data?.has_password
-                        ? "•••••••••••• (не изменен)"
-                        : "Пароль приложения или токен"
+                        ? tr("settings:unchanged")
+                        : tr("settings:appPasswordOrToken")
                     }
                     value={password}
                     disabled={clearPassword}
@@ -432,7 +422,7 @@ export function SmtpSettings() {
                         className="text-[11px] text-destructive hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="size-3" />
-                        {clearPassword ? "Отменить удаление пароля" : "Очистить сохранённый пароль"}
+                        {clearPassword ? tr("settings:undoPasswordRemoval") : tr("settings:clearTheSavedPassword")}
                       </button>
                     </div>
                   )}
@@ -444,26 +434,26 @@ export function SmtpSettings() {
           {/* Отправитель (From) — общий для обоих режимов */}
           <div className="grid gap-4 sm:grid-cols-12 pt-2 border-t border-border/60">
             <div className="space-y-1.5 sm:col-span-6">
-              <Label htmlFor="smtp-from">Адрес отправителя по умолчанию (From Email) *</Label>
+              <Label htmlFor="smtp-from">{tr("settings:defaultSenderAddressFromEmail")}</Label>
               <Input
                 id="smtp-from"
                 type="email"
-                placeholder="noreply@myshop.com"
+                placeholder={tr("settings:noreplyMyshopCom")}
                 value={fromEmail}
                 onChange={(e) => setFromEmail(e.target.value)}
               />
-              <span className="text-[10px] text-muted-foreground">Email, от имени которого будут доставляться системные письма</span>
+              <span className="text-[10px] text-muted-foreground">{tr("settings:emailAddressSystemEmailsAreSentFrom")}</span>
             </div>
 
             <div className="space-y-1.5 sm:col-span-6">
-              <Label htmlFor="smtp-from-name">Имя отправителя (From Name, опционально)</Label>
+              <Label htmlFor="smtp-from-name">{tr("settings:senderNameFromNameOptional")}</Label>
               <Input
                 id="smtp-from-name"
-                placeholder="SaviorBill Shop, Техподдержка"
+                placeholder={tr("settings:saviorbillShopSupport")}
                 value={fromName}
                 onChange={(e) => setFromName(e.target.value)}
               />
-              <span className="text-[10px] text-muted-foreground">Отображаемое имя в почтовом клиенте получателя</span>
+              <span className="text-[10px] text-muted-foreground">{tr("settings:displayNameInTheRecipientSMailClient")}</span>
             </div>
           </div>
         </CardContent>
@@ -477,14 +467,13 @@ export function SmtpSettings() {
               disabled={saveMutation.isPending || resetMutation.isPending || !data?.configured}
               className="text-destructive border-destructive/30 hover:bg-destructive/10 gap-1.5"
             >
-              <RotateCcw className="size-3.5" /> Сбросить настройки
-            </Button>
+              <RotateCcw className="size-3.5" /> {tr("settings:resetSettings")}</Button>
 
             <Button
               size="sm"
               onClick={() => {
                 if (driver === "smtp" && (!host.trim() || !fromEmail.trim())) {
-                  toastError("Заполните обязательные поля: SMTP Host и From Email")
+                  toastError(tr("settings:fillInTheRequiredFieldsSMTPHostAnd"))
                   return
                 }
                 saveMutation.mutate()
@@ -492,14 +481,10 @@ export function SmtpSettings() {
               disabled={saveMutation.isPending || resetMutation.isPending}
               className="gap-2"
             >
-              {saveMutation.isPending && <Loader2 className="size-4 animate-spin" />}
-              Сохранить настройки
-            </Button>
+              {saveMutation.isPending && <Loader2 className="size-4 animate-spin" />}{tr("settings:saveSettings")}</Button>
           </CardFooter>
         ) : (
-          <CardFooter className="border-t pt-4 text-xs text-muted-foreground">
-            Режим только для чтения. Для изменения настроек почты требуются права администратора.
-          </CardFooter>
+          <CardFooter className="border-t pt-4 text-xs text-muted-foreground">{tr("settings:readOnlyModeChangingMailSettingsRequiresAdministrator")}</CardFooter>
         )}
       </Card>
 
@@ -507,25 +492,23 @@ export function SmtpSettings() {
       <Card className="bg-card/70 border-border/80 shadow-2xs">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Send className="size-4 text-primary" /> Проверка доставки (Тест транспорта)
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Отправьте тестовое письмо через текущий настроенный транспорт ({driver === "lua" ? "Lua-скрипт API" : "SMTP"}).
+            <Send className="size-4 text-primary" /> {tr("settings:deliveryCheckTransportTest")}</CardTitle>
+          <CardDescription className="text-xs">{tr("settings:sendATestEmailViaTheCurrentlyConfigured")}{driver === "lua" ? tr("settings:apiLuaScript") : "SMTP"}).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5 sm:col-span-1">
-              <Label htmlFor="test-email">Email получателя *</Label>
+              <Label htmlFor="test-email">{tr("settings:recipientEmail")}</Label>
               <Input
                 id="test-email"
-                placeholder="your-email@example.com"
+                placeholder={tr("settings:yourEmailExampleCom")}
                 value={testEmail}
                 onChange={(e) => setTestEmail(e.target.value)}
               />
             </div>
             <div className="space-y-1.5 sm:col-span-1">
-              <Label htmlFor="test-from-email">Переопределить From Email (опционально)</Label>
+              <Label htmlFor="test-from-email">{tr("settings:overrideFromEmailOptional")}</Label>
               <Input
                 id="test-from-email"
                 placeholder={fromEmail || "custom-from@domain.com"}
@@ -534,7 +517,7 @@ export function SmtpSettings() {
               />
             </div>
             <div className="space-y-1.5 sm:col-span-1">
-              <Label htmlFor="test-from-name">Переопределить From Name (опционально)</Label>
+              <Label htmlFor="test-from-name">{tr("settings:overrideFromNameOptional")}</Label>
               <Input
                 id="test-from-name"
                 placeholder={fromName || "Custom Sender Name"}
@@ -553,12 +536,11 @@ export function SmtpSettings() {
             >
               {testMutation.isPending ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" /> Отправка через {driver === "lua" ? "Lua API" : "SMTP"}…
+                  <Loader2 className="size-4 animate-spin" /> {tr("settings:sendingVia")} {driver === "lua" ? "Lua API" : "SMTP"}…
                 </>
               ) : (
                 <>
-                  <Send className="size-4" /> Отправить тестовое письмо
-                </>
+                  <Send className="size-4" /> {tr("settings:sendATestEmail")}</>
               )}
             </Button>
           </div>
@@ -578,7 +560,7 @@ export function SmtpSettings() {
                 <AlertCircle className="size-4 shrink-0 mt-0.5" />
               )}
               <div className="space-y-1 flex-1">
-                <div className="font-semibold">{testResult.ok ? "Успешная доставка" : "Ошибка доставки"}</div>
+                <div className="font-semibold">{testResult.ok ? tr("settings:delivered") : tr("settings:deliveryError")}</div>
                 <div className="font-mono text-[11px] whitespace-pre-wrap break-all">{testResult.message}</div>
               </div>
             </div>
@@ -590,19 +572,15 @@ export function SmtpSettings() {
       <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Сбросить настройки почтового транспорта?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Все сохранённые параметры почты (выбранный драйвер, SMTP-хост, логин, пароль, привязанный Lua-скрипт) будут удалены из базы данных.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("settings:resetTheMailTransportSettings")}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("settings:allSavedMailSettingsSelectedDriverSMTPHost")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => resetMutation.mutate()}
               className="bg-destructive hover:bg-destructive/90 text-white"
-            >
-              Сбросить настройки
-            </AlertDialogAction>
+            >{tr("settings:resetSettings")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

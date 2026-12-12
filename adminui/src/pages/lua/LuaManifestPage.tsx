@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -7,6 +9,7 @@ import { ArrowLeft, Check, Code2, Eye, LayoutList, QrCode, Save, Sliders, Sparkl
 import { api } from "@/api/api.ts"
 import { getErrorDetail } from "@/lib/api-error.ts"
 import { ensureMonacoWorkers } from "@/lib/monaco-setup"
+import { scriptName } from "@/lib/script-labels"
 import { extractScriptManifest } from "@/lib/script-manifest"
 import { useBreadcrumbExtra } from "@/hooks/use-breadcrumb"
 import { toastError, toastSuccess } from "@/lib/toast"
@@ -30,29 +33,29 @@ interface LuaManifestData extends Record<string, unknown> {
 const TEMPLATES: Record<string, Record<string, unknown>> = {
   vps: {
     version: "1.0",
-    name: "Облачный VPS сервер",
+    get name() { return translate("lua:cloudVPSServer") },
     slug: "cloud-vps",
-    description: "Автоматический заказ виртуального сервера с выбором ОС и SSH-ключа",
+    get description() { return translate("lua:automaticVirtualServerOrderWithOSAndSSH") },
     author: "UNVI Cloud",
     prefill: {
-      name: "Облачный VPS Стандарт",
-      description: "Быстрый NVMe сервер с гарантированными ресурсами",
+      get name() { return translate("lua:cloudVPSStandard") },
+      get description() { return translate("lua:fastNVMeServerWithGuaranteedResources") },
       scopes: ["vps.manage", "billing.read"],
     },
     client_order_form: [
       {
         id: "hostname",
         type: "text",
-        label: "Имя сервера (Hostname)",
+        get label() { return translate("lua:serverNameHostname") },
         placeholder: "myserver.example.com",
         required: true,
         regex: "^[a-z0-9.-]+$",
-        regex_error: "Разрешены только строчные латинские буквы, цифры и дефис",
+        get regex_error() { return translate("lua:onlyLowercaseLatinLettersDigitsAndHyphensAre") },
       },
       {
         id: "os",
         type: "select",
-        label: "Операционная система",
+        get label() { return translate("lua:operatingSystem") },
         required: true,
         default: "ubuntu-24-04",
         options: [
@@ -64,46 +67,46 @@ const TEMPLATES: Record<string, Record<string, unknown>> = {
       {
         id: "ssh_key",
         type: "text",
-        label: "Публичный SSH-ключ",
+        get label() { return translate("lua:publicSSHKey") },
         placeholder: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5...",
         required: true,
-        description: "Ваш открытый SSH ключ для входа root без пароля",
+        get description() { return translate("lua:yourPublicSSHKeyForPasswordlessRootSign") },
       },
       {
         id: "enable_backup",
         type: "toggle",
-        label: "Автоматическое ежедневное резервное копирование",
+        get label() { return translate("lua:automaticDailyBackup") },
         default: true,
       },
     ],
   },
   payment: {
     version: "1.0",
-    name: "Платёжный шлюз",
+    get name() { return translate("lua:paymentGateway") },
     slug: "custom-gateway",
-    description: "Интеграция платёжного провайдера с проверкой подписи webhook",
+    get description() { return translate("lua:paymentProviderIntegrationWithWebhookSignatureVerification") },
     author: "UNVI Payments",
     prefill: {
-      name: "Кастомный эквайринг",
-      description: "Приём платежей через внешний API",
+      get name() { return translate("lua:customAcquiring") },
+      get description() { return translate("lua:acceptingPaymentsViaAnExternalAPI") },
     },
     settings_form: [
       {
         id: "merchant_id",
         type: "text",
-        label: "Идентификатор мерчанта (Merchant ID)",
+        get label() { return translate("lua:merchantID") },
         required: true,
       },
       {
         id: "api_key",
         type: "password",
-        label: "Секретный API-ключ",
+        get label() { return translate("lua:secretAPIKey") },
         required: true,
       },
       {
         id: "test_mode",
         type: "toggle",
-        label: "Песочница (Тестовый режим)",
+        get label() { return translate("lua:sandboxTestMode") },
         default: false,
       },
     ],
@@ -111,6 +114,7 @@ const TEMPLATES: Record<string, Record<string, unknown>> = {
 }
 
 export function LuaManifestPage() {
+  const { t: tr } = useTranslation()
   const { scriptId } = useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -152,7 +156,7 @@ export function LuaManifestPage() {
   })
 
   const scriptTitle = script
-    ? (script.name ?? script.slug)
+    ? scriptName(script)
     : scriptId
       ? `#${scriptId}`
       : null
@@ -162,10 +166,10 @@ export function LuaManifestPage() {
       scriptTitle
         ? [
             { title: scriptTitle, path: scriptId ? `/lua/${scriptId}` : "/lua" },
-            { title: "Манифест" },
+            { title: tr("lua:manifest") },
           ]
-        : [{ title: "Манифест" }],
-    [scriptTitle, scriptId],
+        : [{ title: tr("lua:manifest") }],
+    [tr, scriptTitle, scriptId],
   )
   useBreadcrumbExtra(breadcrumbSegments)
 
@@ -246,7 +250,7 @@ export function LuaManifestPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!scriptId) throw new Error("ID скрипта не определён")
+      if (!scriptId) throw new Error(tr("lua:scriptIDIsNotDefined"))
       const parsed = JSON.parse(manifestJson)
       const currentSettings = { ...(script?.settings || {}) }
       const isEmpty =
@@ -272,12 +276,12 @@ export function LuaManifestPage() {
     },
     onSuccess: () => {
       setDirty(false)
-      toastSuccess("Манифест сохранён")
+      toastSuccess(tr("lua:manifestSaved"))
       void qc.invalidateQueries({ queryKey: ["admin-lua-script", Number(scriptId)] })
       void qc.invalidateQueries({ queryKey: ["admin-lua-scripts"] })
     },
     onError: (e) => {
-      toastError("Ошибка сохранения", getErrorDetail(e))
+      toastError(tr("common:saveError"), getErrorDetail(e))
     },
   })
 
@@ -292,13 +296,10 @@ export function LuaManifestPage() {
             className="h-7 px-2 text-xs"
             onClick={() => navigate(`/lua/${scriptId}`)}
           >
-            <ArrowLeft className="size-3.5 mr-1" /> К скрипту
-          </Button>
+            <ArrowLeft className="size-3.5 mr-1" /> {tr("lua:toTheScript")}</Button>
           <div className="h-4 w-px bg-border/60" />
           <div className="flex items-center gap-1.5 text-xs truncate">
-            <Link to="/lua" className="text-muted-foreground hover:text-foreground transition-colors">
-              Скрипты
-            </Link>
+            <Link to="/lua" className="text-muted-foreground hover:text-foreground transition-colors">{tr("common:scripts")}</Link>
             <span className="text-muted-foreground">/</span>
             <Link
               to={scriptId ? `/lua/${scriptId}` : "/lua"}
@@ -307,7 +308,7 @@ export function LuaManifestPage() {
               {scriptTitle}
             </Link>
             <span className="text-muted-foreground">/</span>
-            <span className="font-semibold text-foreground">Манифест</span>
+            <span className="font-semibold text-foreground">{tr("lua:manifest")}</span>
           </div>
         </div>
 
@@ -319,7 +320,7 @@ export function LuaManifestPage() {
             className="h-7 text-xs gap-1"
             onClick={() => handleApplyTemplate(script?.kind === "payment" ? "payment" : "vps")}
           >
-            <Sparkles className="size-3" /> Шаблон: {script?.kind === "payment" ? "Платёж" : "VPS"}
+            <Sparkles className="size-3" /> {tr("common:template")} {script?.kind === "payment" ? tr("common:payment") : "VPS"}
           </Button>
           <Button
             type="button"
@@ -329,7 +330,7 @@ export function LuaManifestPage() {
             className="h-7 text-xs gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs"
           >
             <Save className="size-3" />
-            <span>{saveMutation.isPending ? "Сохранение..." : "Сохранить"}</span>
+            <span>{saveMutation.isPending ? tr("common:saving") : tr("common:save")}</span>
           </Button>
         </div>
       </header>
@@ -340,14 +341,12 @@ export function LuaManifestPage() {
         <div className="flex flex-col border-r border-border/60 overflow-hidden bg-background">
           <div className="flex h-8 items-center justify-between border-b border-border/60 px-4 text-xs text-muted-foreground bg-muted/20 shrink-0">
             <span className="flex items-center gap-1.5 font-medium">
-              <Code2 className="size-3.5 text-primary" /> Редактор
-            </span>
+              <Code2 className="size-3.5 text-primary" /> {tr("common:editor")}</span>
             {parseError ? (
-              <span className="text-red-500 text-[11px]">Ошибка синтаксиса</span>
+              <span className="text-red-500 text-[11px]">{tr("lua:syntaxError")}</span>
             ) : (
               <span className="text-emerald-500 text-[11px] flex items-center gap-1">
-                <Check className="size-3" /> JSON OK
-              </span>
+                <Check className="size-3" /> {tr("lua:jsonOK")}</span>
             )}
           </div>
           <div ref={editorHostRef} className="flex-1 w-full min-h-0" />
@@ -357,8 +356,7 @@ export function LuaManifestPage() {
         <div className="flex flex-col overflow-hidden bg-zinc-950/40">
           <div className="flex h-8 items-center justify-between border-b border-border/60 px-4 text-xs text-muted-foreground bg-muted/20 shrink-0">
             <span className="flex items-center gap-1.5 font-medium">
-              <Eye className="size-3.5 text-primary" /> Превью
-            </span>
+              <Eye className="size-3.5 text-primary" /> {tr("common:preview2")}</span>
 
             {/* Вкладки переключения между типами форм */}
             <div className="flex items-center rounded-lg border border-border/80 bg-muted/40 p-0.5">
@@ -371,7 +369,7 @@ export function LuaManifestPage() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>Настройки админки</span>
+                <span>{tr("lua:adminPanelSettings")}</span>
                 {hasSettingsForm && <span className="size-1.5 rounded-full bg-emerald-500" />}
               </button>
 
@@ -384,7 +382,7 @@ export function LuaManifestPage() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>Форма заказа</span>
+                <span>{tr("common:orderForm")}</span>
                 {hasOrderForm && <span className="size-1.5 rounded-full bg-emerald-500" />}
               </button>
 
@@ -397,7 +395,7 @@ export function LuaManifestPage() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>Карточка в ЛК</span>
+                <span>{tr("common:accountCard")}</span>
                 {hasViewLayout && <span className="size-1.5 rounded-full bg-emerald-500" />}
               </button>
             </div>
@@ -409,8 +407,8 @@ export function LuaManifestPage() {
                 hasSettingsForm ? (
                   /* Настройки для админки — чистые нативные поля админки */
                   <KeySecretEditor
-                    title="Настройки интеграции"
-                    description="Сгенерированная форма параметров интеграции для администратора"
+                    title={tr("lua:integrationSettings")}
+                    description={tr("lua:generatedIntegrationParameterFormForTheAdministrator")}
                     value={previewSettingsData}
                     schema={manifestData?.settings_form}
                     variant="flat"
@@ -422,10 +420,8 @@ export function LuaManifestPage() {
                       <Sliders className="size-5" />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="text-sm font-semibold text-foreground">Секция settings_form отсутствует в манифесте</h4>
-                      <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-                        Секция <code className="text-primary font-mono">settings_form</code> задаёт форму параметров интеграции, которую настраивает администратор при привязке скрипта к услуге (домен панели, токены доступа, API-ключи, режим sandbox/mock).
-                      </p>
+                      <h4 className="text-sm font-semibold text-foreground">{tr("lua:theSettingsFormSectionIsMissingInThe")}</h4>
+                      <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">{tr("lua:section")} <code className="text-primary font-mono">{tr("lua:settingsForm")}</code> {tr("lua:definesTheIntegrationParameterFormTheAdministratorFills")}</p>
                     </div>
                   </div>
                 )
@@ -442,10 +438,8 @@ export function LuaManifestPage() {
                       <LayoutList className="size-5" />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="text-sm font-semibold text-foreground">Секция client_order_form отсутствует в манифесте</h4>
-                      <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-                        Секция <code className="text-primary font-mono">client_order_form</code> генерирует интерактивную форму заказа на витрине магазина перед покупкой (логин, регион, публичный SSH-ключ, выбор ОС, конфигурация).
-                      </p>
+                      <h4 className="text-sm font-semibold text-foreground">{tr("lua:theClientOrderFormSectionIsMissingIn")}</h4>
+                      <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">{tr("lua:section")} <code className="text-primary font-mono">{tr("lua:clientOrderForm")}</code> {tr("lua:generatesAnInteractiveOrderFormOnTheStorefront")}</p>
                     </div>
                   </div>
                 )
@@ -462,10 +456,8 @@ export function LuaManifestPage() {
                       <QrCode className="size-5" />
                     </div>
                     <div className="space-y-1">
-                      <h4 className="text-sm font-semibold text-foreground">Схема view_layout отсутствует в манифесте</h4>
-                      <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-                        Схема <code className="text-primary font-mono">view_layout</code> (Server-Driven UI) используется для отображения выданной услуги в личном кабинете покупателя (QR-код для подключения, кнопки копирования ссылок и ключей, бейджи статуса, инструкции).
-                      </p>
+                      <h4 className="text-sm font-semibold text-foreground">{tr("lua:theViewLayoutSchemeIsMissingInThe")}</h4>
+                      <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">{tr("lua:scheme")} <code className="text-primary font-mono">{tr("lua:viewLayout")}</code> {tr("lua:serverDrivenUIIsUsedToDisplayThe")}</p>
                     </div>
                   </div>
                 )

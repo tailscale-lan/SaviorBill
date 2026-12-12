@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -75,6 +77,7 @@ interface AppTokenCreated extends AppToken {
 }
 
 export function AppTokensSettings() {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { me, can } = useAuth()
   const isOwner = me?.role === "owner"
@@ -135,18 +138,18 @@ export function AppTokensSettings() {
       if (expiryType === "days") {
         const days = parseInt(expiryDaysInput, 10)
         if (isNaN(days) || days <= 0) {
-          throw new Error("Укажите корректное количество дней")
+          throw new Error(tr("settings:enterAValidNumberOfDays"))
         }
         const d = new Date()
         d.setDate(d.getDate() + days)
         expires_at = d.toISOString()
       } else if (expiryType === "date") {
         if (!expiryDateInput) {
-          throw new Error("Выберите дату окончания действия")
+          throw new Error(tr("settings:selectTheExpiryDate"))
         }
         const d = new Date(expiryDateInput)
         if (isNaN(d.getTime())) {
-          throw new Error("Некорректная дата окончания")
+          throw new Error(tr("settings:invalidEndDate"))
         }
         expires_at = d.toISOString()
       }
@@ -171,10 +174,10 @@ export function AppTokensSettings() {
       setCreateOpen(false)
       resetForm()
       setRevealedToken(created)
-      toastSuccess("Токен приложения успешно выпущен")
+      toastSuccess(tr("settings:appTokenIssued"))
     },
     onError: (err: unknown) => {
-      toastError(getErrorDetail(err) || "Не удалось создать токен")
+      toastError(getErrorDetail(err) || tr("settings:failedToCreateTheToken"))
     },
   })
 
@@ -188,10 +191,10 @@ export function AppTokensSettings() {
       if (viewingToken) {
         setViewingToken((prev) => (prev ? { ...prev, is_revoked: true, revoked_at: new Date().toISOString() } : null))
       }
-      toastSuccess("Токен отозван")
+      toastSuccess(tr("settings:tokenRevoked"))
     },
     onError: (err: unknown) => {
-      toastError(getErrorDetail(err) || "Не удалось отозвать токен")
+      toastError(getErrorDetail(err) || tr("settings:failedToRevokeTheToken"))
     },
   })
 
@@ -203,10 +206,10 @@ export function AppTokensSettings() {
       qc.invalidateQueries({ queryKey: ["admin-app-tokens"] })
       setDeletingToken(null)
       setViewingToken(null)
-      toastSuccess("Токен удален")
+      toastSuccess(tr("settings:tokenDeleted"))
     },
     onError: (err: unknown) => {
-      toastError(getErrorDetail(err) || "Не удалось удалить токен")
+      toastError(getErrorDetail(err) || tr("settings:failedToDeleteTheToken"))
     },
   })
 
@@ -224,40 +227,40 @@ export function AppTokensSettings() {
     if (!revealedToken) return
     navigator.clipboard.writeText(revealedToken.secret_token)
     setCopiedSecret(true)
-    toastSuccess("Секретный токен скопирован в буфер обмена")
+    toastSuccess(tr("settings:secretTokenCopiedToClipboard"))
     setTimeout(() => setCopiedSecret(false), 3000)
   }
 
   const handleCopyPrefix = (prefix: string) => {
     navigator.clipboard.writeText(prefix)
     setCopiedPrefix(true)
-    toastSuccess("Префикс токена скопирован")
+    toastSuccess(tr("settings:tokenPrefixCopied"))
     setTimeout(() => setCopiedPrefix(false), 2000)
   }
 
   const createTabs: TabDefinition[] = [
     {
       id: "general",
-      label: "Основные параметры",
+      label: tr("settings:basicParameters"),
       icon: Bot,
       content: (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Название токена / сервиса *</Label>
+            <Label className="text-xs">{tr("settings:tokenServiceName")}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Например: Telegram Shop Bot, CRM Gateway"
+              placeholder={tr("settings:forExampleTelegramShopBotCRMGateway")}
               className="text-xs"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Описание назначения (опционально)</Label>
+            <Label className="text-xs">{tr("settings:purposeDescriptionOptional")}</Label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Для чего используется данный токен..."
+              placeholder={tr("settings:whatThisTokenIsUsedFor")}
               rows={2}
               className="text-xs resize-none"
             />
@@ -266,8 +269,7 @@ export function AppTokensSettings() {
           {/* Expiration Configuration */}
           <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
             <Label className="text-xs flex items-center gap-1.5 font-medium">
-              <Calendar className="size-3.5 text-primary" /> Срок действия ключа
-            </Label>
+              <Calendar className="size-3.5 text-primary" /> {tr("settings:keyValidity")}</Label>
 
             <div className="grid grid-cols-3 gap-2">
               <Button
@@ -276,27 +278,21 @@ export function AppTokensSettings() {
                 size="sm"
                 onClick={() => setExpiryType("never")}
                 className="text-xs h-8"
-              >
-                Бессрочно
-              </Button>
+              >{tr("settings:noExpiry")}</Button>
               <Button
                 type="button"
                 variant={expiryType === "days" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setExpiryType("days")}
                 className="text-xs h-8"
-              >
-                Количество дней
-              </Button>
+              >{tr("settings:numberOfDays")}</Button>
               <Button
                 type="button"
                 variant={expiryType === "date" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setExpiryType("date")}
                 className="text-xs h-8"
-              >
-                Точная дата
-              </Button>
+              >{tr("settings:exactDate")}</Button>
             </div>
 
             {expiryType === "days" && (
@@ -311,7 +307,7 @@ export function AppTokensSettings() {
                     placeholder="30"
                     className="h-8 text-xs font-mono w-28"
                   />
-                  <span className="text-xs text-muted-foreground">дней с момента создания</span>
+                  <span className="text-xs text-muted-foreground">{tr("settings:daysSinceCreation")}</span>
                 </div>
                 <div className="flex gap-1.5 pt-1">
                   {[7, 30, 90, 180, 365].map((d) => (
@@ -321,8 +317,7 @@ export function AppTokensSettings() {
                       onClick={() => setExpiryDaysInput(String(d))}
                       className="text-[10px] px-2 py-0.5 rounded bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      +{d}д
-                    </button>
+                      +{d}{tr("settings:d")}</button>
                   ))}
                 </div>
               </div>
@@ -337,48 +332,39 @@ export function AppTokensSettings() {
                   onChange={(e) => setExpiryDateInput(e.target.value)}
                   className="h-8 text-xs font-mono"
                 />
-                <p className="text-[10px] text-muted-foreground">
-                  Токен будет автоматически деактивирован в указанное время.
-                </p>
+                <p className="text-[10px] text-muted-foreground">{tr("settings:theTokenWillBeDeactivatedAutomaticallyAtThe")}</p>
               </div>
             )}
 
             {expiryType === "never" && (
-              <p className="text-[11px] text-muted-foreground pt-0.5">
-                Ключ будет оставаться активным бессрочно до ручного отзыва.
-              </p>
+              <p className="text-[11px] text-muted-foreground pt-0.5">{tr("settings:theKeyStaysActiveIndefinitelyUntilRevokedManually")}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-xs flex items-center gap-1.5">
-              <Globe className="size-3.5 text-muted-foreground" /> Белый список IP / CIDR (опционально)
-            </Label>
+              <Globe className="size-3.5 text-muted-foreground" /> {tr("settings:ipCIDRAllowlistOptional")}</Label>
             <Textarea
               value={ipAllowlistRaw}
               onChange={(e) => setIpAllowlistRaw(e.target.value)}
-              placeholder="192.168.1.10&#10;10.0.0.0/24&#10;(по одному на строку или через запятую; пусто = любые IP)"
+              placeholder={tr("settings:19216811010000")}
               rows={2}
               className="font-mono text-xs resize-none"
             />
-            <p className="text-[10px] text-muted-foreground">
-              Если указан — запросы с других IP-адресов будут отсекаться с кодом 403 Forbidden.
-            </p>
+            <p className="text-[10px] text-muted-foreground">{tr("settings:ifSetRequestsFromOtherIPAddressesAre")}</p>
           </div>
         </div>
       ),
     },
     {
       id: "permissions",
-      label: "Права доступа (RBAC)",
+      label: tr("settings:accessPermissionsRBAC"),
       icon: Shield,
       badge: `${selectedPerms.size}`,
       content: (
         <div className="space-y-2">
           {!isOwner && (
-            <p className="text-[11px] text-muted-foreground bg-muted/30 px-2.5 py-1.5 rounded border border-border/40">
-              Вам доступны для выдачи только те права, которыми обладает ваша учетная запись.
-            </p>
+            <p className="text-[11px] text-muted-foreground bg-muted/30 px-2.5 py-1.5 rounded border border-border/40">{tr("settings:youCanOnlyGrantPermissionsThatYourOwn")}</p>
           )}
           <PermsPicker
             selected={selectedPerms}
@@ -397,14 +383,11 @@ export function AppTokensSettings() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Токены приложений (App Tokens)</h2>
-          <p className="text-xs text-muted-foreground">
-            Постоянные API-ключи со Scoped RBAC для ботов, внешних сайтов и микросервисов.
-          </p>
+          <h2 className="text-lg font-semibold tracking-tight">{tr("settings:appTokens")}</h2>
+          <p className="text-xs text-muted-foreground">{tr("settings:permanentAPIKeysWithScopedRBACForBots")}</p>
         </div>
         <Button onClick={() => setCreateOpen(true)} className="gap-1.5 text-xs">
-          <Plus className="size-4" /> Выпустить токен
-        </Button>
+          <Plus className="size-4" /> {tr("settings:issueToken")}</Button>
       </div>
 
       {/* Table */}
@@ -412,40 +395,35 @@ export function AppTokensSettings() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[180px]">Приложение / Название</TableHead>
-              <TableHead>Префикс токена</TableHead>
-              {canManageAny && <TableHead>Создатель</TableHead>}
-              <TableHead>Права (Scoped RBAC)</TableHead>
-              <TableHead>IP доступ</TableHead>
-              <TableHead>Срок действия</TableHead>
-              <TableHead>Посл. использование</TableHead>
-              <TableHead className="text-right">Действия</TableHead>
+              <TableHead className="w-[180px]">{tr("settings:appName")}</TableHead>
+              <TableHead>{tr("settings:tokenPrefix")}</TableHead>
+              {canManageAny && <TableHead>{tr("settings:creator")}</TableHead>}
+              <TableHead>{tr("settings:permissionsScopedRBAC")}</TableHead>
+              <TableHead>{tr("settings:ipAccess")}</TableHead>
+              <TableHead>{tr("common:validity")}</TableHead>
+              <TableHead>{tr("settings:lastUsed")}</TableHead>
+              <TableHead className="text-right">{tr("common:actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={canManageAny ? 8 : 7} className="text-center py-8 text-xs text-muted-foreground">
-                  Загрузка токенов...
-                </TableCell>
+                <TableCell colSpan={canManageAny ? 8 : 7} className="text-center py-8 text-xs text-muted-foreground">{tr("settings:loadingTokens")}</TableCell>
               </TableRow>
             ) : tokens.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={canManageAny ? 8 : 7} className="text-center py-12 text-muted-foreground">
                   <div className="flex flex-col items-center gap-2">
                     <KeyRound className="size-8 text-muted-foreground/40" />
-                    <p className="text-sm font-medium">Нет активных токенов приложений</p>
-                    <p className="text-xs text-muted-foreground/80">
-                      Выпустите первый токен для интеграции с ботом или внешней CRM.
-                    </p>
+                    <p className="text-sm font-medium">{tr("settings:noActiveAppTokens")}</p>
+                    <p className="text-xs text-muted-foreground/80">{tr("settings:issueTheFirstTokenToIntegrateWithA")}</p>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setCreateOpen(true)}
                       className="mt-2 text-xs"
                     >
-                      <Plus className="size-3.5 mr-1" /> Создать токен
-                    </Button>
+                      <Plus className="size-3.5 mr-1" /> {tr("settings:createToken")}</Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -491,7 +469,7 @@ export function AppTokensSettings() {
                         ) : token.created_by_account_id ? (
                           <span className="text-muted-foreground">#{token.created_by_account_id}</span>
                         ) : (
-                          <span className="text-muted-foreground">система</span>
+                          <span className="text-muted-foreground">{tr("common:system2")}</span>
                         )}
                       </TableCell>
                     )}
@@ -499,7 +477,7 @@ export function AppTokensSettings() {
                     <TableCell>
                       <div className="flex flex-wrap gap-1 max-w-[220px]">
                         {token.permissions.length === 0 ? (
-                          <span className="text-[11px] text-muted-foreground">Нет прав</span>
+                          <span className="text-[11px] text-muted-foreground">{tr("settings:noPermission")}</span>
                         ) : (
                           <>
                             {token.permissions.slice(0, 2).map((p) => (
@@ -519,36 +497,34 @@ export function AppTokensSettings() {
                     <TableCell>
                       {token.ip_allowlist && token.ip_allowlist.length > 0 ? (
                         <Badge variant="secondary" className="text-[10px]">
-                          {token.ip_allowlist.length} IP
-                        </Badge>
+                          {token.ip_allowlist.length} {tr("common:ip")}</Badge>
                       ) : (
-                        <span className="text-[11px] text-muted-foreground">Все IP</span>
+                        <span className="text-[11px] text-muted-foreground">{tr("settings:allIPs")}</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {token.is_revoked ? (
-                        <Badge variant="destructive" className="text-[10px]">Отозван</Badge>
+                        <Badge variant="destructive" className="text-[10px]">{tr("settings:revoked")}</Badge>
                       ) : isExpired ? (
-                        <Badge variant="destructive" className="text-[10px]">Истек</Badge>
+                        <Badge variant="destructive" className="text-[10px]">{tr("settings:expired")}</Badge>
                       ) : token.expires_at ? (
-                        <span className="text-xs text-muted-foreground">
-                          до {new Date(token.expires_at).toLocaleDateString()}
+                        <span className="text-xs text-muted-foreground">{tr("common:until")} {formatLocal(new Date(token.expires_at), "date")}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Бессрочный</span>
+                        <span className="text-xs text-muted-foreground">{tr("settings:permanent")}</span>
                       )}
                     </TableCell>
                     <TableCell>
                       <div className="text-xs">
                         {token.last_used_at ? (
                           <>
-                            <div>{new Date(token.last_used_at).toLocaleDateString()}</div>
+                            <div>{formatLocal(new Date(token.last_used_at), "date")}</div>
                             <div className="text-[10px] text-muted-foreground font-mono">
                               {token.last_used_ip || "—"}
                             </div>
                           </>
                         ) : (
-                          <span className="text-muted-foreground text-[11px]">Никогда</span>
+                          <span className="text-muted-foreground text-[11px]">{tr("settings:never")}</span>
                         )}
                       </div>
                     </TableCell>
@@ -565,9 +541,7 @@ export function AppTokensSettings() {
                                 size="sm"
                                 onClick={() => setRevokingToken(token)}
                                 className="h-7 text-xs text-amber-500 hover:text-amber-400 hover:bg-amber-500/10"
-                              >
-                                Отозвать
-                              </Button>
+                              >{tr("settings:revoke")}</Button>
                             )}
                             <Button
                               variant="ghost"
@@ -579,9 +553,7 @@ export function AppTokensSettings() {
                             </Button>
                           </>
                         ) : (
-                          <span className="text-[10px] text-muted-foreground italic px-2">
-                            чужой токен
-                          </span>
+                          <span className="text-[10px] text-muted-foreground italic px-2">{tr("settings:someoneElseSToken")}</span>
                         )}
                       </div>
                     </TableCell>
@@ -600,11 +572,11 @@ export function AppTokensSettings() {
           setCreateOpen(v)
           if (!v) resetForm()
         }}
-        title="Выпуск токена приложения"
-        description="Создание постоянного API-ключа с изолированными правами доступа"
+        title={tr("settings:issueAppToken")}
+        description={tr("settings:createAPermanentAPIKeyWithIsolatedAccess")}
         tabs={createTabs}
         primaryAction={{
-          label: "Сгенерировать токен",
+          label: tr("settings:generateToken"),
           onClick: () => createMutation.mutate(),
           loading: createMutation.isPending,
           disabled: !name.trim(),
@@ -624,19 +596,15 @@ export function AppTokensSettings() {
                   </DialogTitle>
                   <div>
                     {viewingToken.is_revoked ? (
-                      <Badge variant="destructive">Отозван</Badge>
+                      <Badge variant="destructive">{tr("settings:revoked")}</Badge>
                     ) : viewingToken.expires_at && new Date(viewingToken.expires_at) < new Date() ? (
-                      <Badge variant="destructive">Срок истек</Badge>
+                      <Badge variant="destructive">{tr("settings:expired2")}</Badge>
                     ) : (
-                      <Badge variant="default" className="bg-emerald-600 hover:bg-emerald-600 text-white">
-                        Активен
-                      </Badge>
+                      <Badge variant="default" className="bg-emerald-600 hover:bg-emerald-600 text-white">{tr("common:active2")}</Badge>
                     )}
                   </div>
                 </div>
-                <DialogDescription>
-                  Информация о токене приложения, параметрах доступа и назначенных правах
-                </DialogDescription>
+                <DialogDescription>{tr("settings:appTokenInformationAccessParametersAndAssignedPermissions")}</DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 py-2 text-xs">
@@ -650,9 +618,7 @@ export function AppTokensSettings() {
                 {/* Key attributes grid */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 rounded-lg border border-border/60 bg-muted/10 space-y-1.5">
-                    <span className="text-[11px] text-muted-foreground font-medium block">
-                      Префикс идентификации
-                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium block">{tr("settings:identificationPrefix")}</span>
                     <div className="flex items-center justify-between gap-2">
                       <code className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-muted/60 text-foreground">
                         {viewingToken.token_prefix}
@@ -665,64 +631,56 @@ export function AppTokensSettings() {
                         onClick={() => handleCopyPrefix(viewingToken.token_prefix)}
                       >
                         {copiedPrefix ? <Check className="size-3 text-emerald-500 mr-1" /> : <Copy className="size-3 mr-1" />}
-                        {copiedPrefix ? "Скопировано" : "Копировать"}
+                        {copiedPrefix ? tr("settings:copied") : tr("common:copy2")}
                       </Button>
                     </div>
                   </div>
 
                   <div className="p-3 rounded-lg border border-border/60 bg-muted/10 space-y-1.5">
-                    <span className="text-[11px] text-muted-foreground font-medium block">
-                      Создатель токена
-                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium block">{tr("settings:tokenCreator")}</span>
                     <div className="flex items-center gap-1.5 text-foreground font-medium">
                       <User className="size-3.5 text-muted-foreground" />
                       {viewingToken.created_by_login ? (
                         <span>@{viewingToken.created_by_login} <span className="text-muted-foreground font-normal">(#{viewingToken.created_by_account_id})</span></span>
                       ) : viewingToken.created_by_account_id ? (
-                        <span>Аккаунт #{viewingToken.created_by_account_id}</span>
+                        <span>{tr("settings:account")}{viewingToken.created_by_account_id}</span>
                       ) : (
-                        <span className="text-muted-foreground">Система</span>
+                        <span className="text-muted-foreground">{tr("common:system")}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="p-3 rounded-lg border border-border/60 bg-muted/10 space-y-1.5">
-                    <span className="text-[11px] text-muted-foreground font-medium block">
-                      Срок действия
-                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium block">{tr("common:validity")}</span>
                     <div className="flex items-center gap-1.5 text-foreground font-medium">
                       <Clock className="size-3.5 text-muted-foreground" />
                       {viewingToken.expires_at ? (
-                        <span>До {new Date(viewingToken.expires_at).toLocaleString()}</span>
+                        <span>{tr("settings:until")} {formatLocal(new Date(viewingToken.expires_at), "dateTime")}</span>
                       ) : (
-                        <span className="text-emerald-500">Бессрочный</span>
+                        <span className="text-emerald-500">{tr("settings:permanent")}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="p-3 rounded-lg border border-border/60 bg-muted/10 space-y-1.5">
-                    <span className="text-[11px] text-muted-foreground font-medium block">
-                      Создан в системе
-                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium block">{tr("settings:createdInTheSystem")}</span>
                     <div className="text-foreground">
-                      {new Date(viewingToken.created_at).toLocaleString()}
+                      {formatLocal(new Date(viewingToken.created_at), "dateTime")}
                     </div>
                   </div>
 
                   <div className="p-3 rounded-lg border border-border/60 bg-muted/10 space-y-1.5 col-span-2">
-                    <span className="text-[11px] text-muted-foreground font-medium block">
-                      Последняя активность
-                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium block">{tr("settings:lastActivity")}</span>
                     <div className="text-foreground">
                       {viewingToken.last_used_at ? (
                         <div>
-                          <span>{new Date(viewingToken.last_used_at).toLocaleString()}</span>
+                          <span>{formatLocal(new Date(viewingToken.last_used_at), "dateTime")}</span>
                           <span className="text-muted-foreground ml-1 font-mono text-[11px]">
-                            ({viewingToken.last_used_ip || "неизвестно"})
+                            ({viewingToken.last_used_ip || tr("settings:unknown")})
                           </span>
                         </div>
                       ) : (
-                        <span className="text-muted-foreground">Еще не использовался</span>
+                        <span className="text-muted-foreground">{tr("settings:notUsedYet")}</span>
                       )}
                     </div>
                   </div>
@@ -731,9 +689,7 @@ export function AppTokensSettings() {
                 {/* IP Allowlist */}
                 <div className="space-y-1.5 rounded-lg border border-border/60 bg-muted/10 p-3">
                   <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-                    <Globe className="size-3.5 text-muted-foreground" />
-                    Ограничения по IP-адресам
-                  </span>
+                    <Globe className="size-3.5 text-muted-foreground" />{tr("settings:ipAddressRestrictions")}</span>
                   {viewingToken.ip_allowlist && viewingToken.ip_allowlist.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {viewingToken.ip_allowlist.map((ip) => (
@@ -743,9 +699,7 @@ export function AppTokensSettings() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-muted-foreground text-[11px] pt-0.5">
-                      Доступ открыт с любых IP-адресов (без ограничений).
-                    </p>
+                    <p className="text-muted-foreground text-[11px] pt-0.5">{tr("settings:accessIsOpenFromAnyIPAddressNo")}</p>
                   )}
                 </div>
 
@@ -753,18 +707,13 @@ export function AppTokensSettings() {
                 <div className="space-y-2 rounded-lg border border-border/60 bg-muted/10 p-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-                      <Shield className="size-3.5 text-primary" />
-                      Назначенные права доступа (Scoped RBAC)
-                    </span>
+                      <Shield className="size-3.5 text-primary" />{tr("settings:assignedAccessPermissionsScopedRBAC")}</span>
                     <Badge variant="secondary" className="text-[10px]">
-                      {viewingToken.permissions.length} прав
-                    </Badge>
+                      {viewingToken.permissions.length} {tr("settings:permissions")}</Badge>
                   </div>
 
                   {viewingToken.permissions.length === 0 ? (
-                    <p className="text-muted-foreground text-[11px] py-1">
-                      У данного токена нет активных разрешений.
-                    </p>
+                    <p className="text-muted-foreground text-[11px] py-1">{tr("settings:thisTokenHasNoActivePermissions")}</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5 max-h-[180px] overflow-y-auto p-2 rounded border border-border/40 bg-background/60">
                       {viewingToken.permissions.map((p) => (
@@ -788,9 +737,7 @@ export function AppTokensSettings() {
                           size="sm"
                           onClick={() => setRevokingToken(viewingToken)}
                           className="text-xs text-amber-500 hover:text-amber-400 hover:bg-amber-500/10"
-                        >
-                          Отозвать токен
-                        </Button>
+                        >{tr("settings:revokeToken")}</Button>
                       )}
                       <Button
                         type="button"
@@ -799,13 +746,10 @@ export function AppTokensSettings() {
                         onClick={() => setDeletingToken(viewingToken)}
                         className="text-xs text-destructive hover:bg-destructive/10"
                       >
-                        <Trash2 className="size-3.5 mr-1" /> Удалить токен
-                      </Button>
+                        <Trash2 className="size-3.5 mr-1" /> {tr("settings:deleteToken")}</Button>
                     </>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground italic">
-                      Управление этим токеном доступно только его создателю или администраторам.
-                    </span>
+                    <span className="text-[11px] text-muted-foreground italic">{tr("settings:onlyTheTokenSCreatorOrAdministratorsCan")}</span>
                   )}
                 </div>
                 <Button
@@ -814,9 +758,7 @@ export function AppTokensSettings() {
                   size="sm"
                   onClick={() => setViewingToken(null)}
                   className="text-xs"
-                >
-                  Закрыть
-                </Button>
+                >{tr("common:close")}</Button>
               </DialogFooter>
             </>
           )}
@@ -828,32 +770,23 @@ export function AppTokensSettings() {
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-primary">
-              <KeyRound className="size-5" /> Токен успешно создан
-            </DialogTitle>
-            <DialogDescription>
-              Полномочия привязаны к созданному ключу. Сохраните токен сейчас!
-            </DialogDescription>
+              <KeyRound className="size-5" /> {tr("settings:tokenCreated")}</DialogTitle>
+            <DialogDescription>{tr("settings:thePermissionsAreBoundToTheCreatedKey")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 flex items-start gap-3">
               <AlertTriangle className="size-5 text-amber-500 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1 text-amber-200">
-                <p className="font-semibold text-amber-400">
-                  Секретный ключ отображается СТРОГО ОДИН РАЗ
-                </p>
-                <p className="text-muted-foreground leading-relaxed">
-                  В целях безопасности мы храним в базе данных только необратимый криптографический хэш.
-                  После закрытия этого окна восстановить или просмотреть токен будет невозможно.
-                </p>
+                <p className="font-semibold text-amber-400">{tr("settings:theSecretKeyIsShownONLYONCE")}</p>
+                <p className="text-muted-foreground leading-relaxed">{tr("settings:forSecurityWeStoreOnlyAnIrreversibleCryptographic")}</p>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label className="text-xs">Секретный ключ авторизации (Bearer Token)</Label>
-                <span className="text-[10px] text-muted-foreground font-mono">
-                  Идентификатор: {revealedToken?.token_prefix}
+                <Label className="text-xs">{tr("settings:secretAuthorizationKeyBearerToken")}</Label>
+                <span className="text-[10px] text-muted-foreground font-mono">{tr("settings:identifier")} {revealedToken?.token_prefix}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -868,23 +801,20 @@ export function AppTokensSettings() {
                   className="shrink-0 gap-1.5 text-xs"
                 >
                   {copiedSecret ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copiedSecret ? "Скопировано!" : "Копировать"}
+                  {copiedSecret ? tr("settings:copied2") : tr("common:copy2")}
                 </Button>
               </div>
             </div>
 
             <div className="rounded-md border border-border/40 bg-muted/20 p-2.5 text-[11px] text-muted-foreground">
-              <p className="font-medium text-foreground">Пример использования в заголовке запроса:</p>
-              <code className="block mt-1 p-1.5 bg-background rounded text-primary font-mono text-[10px] break-all">
-                Authorization: Bearer {revealedToken?.secret_token}
+              <p className="font-medium text-foreground">{tr("settings:exampleOfUseInARequestHeader")}</p>
+              <code className="block mt-1 p-1.5 bg-background rounded text-primary font-mono text-[10px] break-all">{tr("settings:authorizationBearer")} {revealedToken?.secret_token}
               </code>
             </div>
           </div>
 
           <DialogFooter>
-            <Button onClick={() => setRevealedToken(null)} className="text-xs">
-              Я сохранил токен
-            </Button>
+            <Button onClick={() => setRevealedToken(null)} className="text-xs">{tr("settings:iHaveSavedTheToken")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -893,20 +823,15 @@ export function AppTokensSettings() {
       <AlertDialog open={revokingToken !== null} onOpenChange={() => setRevokingToken(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Отозвать токен «{revokingToken?.name}»?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Все внешние сервисы, боты или скрипты, использующие ключ с префиксом «{revokingToken?.token_prefix}»,
-              мгновенно потеряют доступ к API платформы. Это действие необратимо.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("settings:revokeToken2")}{revokingToken?.name}»?</AlertDialogTitle>
+            <AlertDialogDescription>{tr("settings:allExternalServicesBotsOrScriptsUsingA")}{revokingToken?.token_prefix}{tr("settings:willImmediatelyLoseAccessToThePlatformAPI")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => revokingToken && revokeMutation.mutate(revokingToken.id)}
               className="bg-amber-600 hover:bg-amber-700 text-white"
-            >
-              Отозвать токен
-            </AlertDialogAction>
+            >{tr("settings:revokeToken")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -915,19 +840,15 @@ export function AppTokensSettings() {
       <AlertDialog open={deletingToken !== null} onOpenChange={() => setDeletingToken(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Удалить токен «{deletingToken?.name}»?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Токен будет безвозвратно удален из системы вместе с историей активности.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tr("settings:deleteToken2")}{deletingToken?.name}»?</AlertDialogTitle>
+            <AlertDialogDescription>{tr("settings:theTokenWillBeDeletedPermanentlyFromThe")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletingToken && deleteMutation.mutate(deletingToken.id)}
               className="bg-destructive hover:bg-destructive/90 text-white"
-            >
-              Удалить
-            </AlertDialogAction>
+            >{tr("common:delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { createPortal } from "react-dom"
 import { useEffect, useState } from "react"
 import { Check, ChevronLeft, ChevronRight, Copy, Download, Trash2, X } from "lucide-react"
@@ -23,6 +24,7 @@ export function MediaLightbox({
   onDelete?: () => void
   actions?: React.ReactNode
 }) {
+  const { t: tr } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function MediaLightbox({
     const fullUrl = mediaUrl.startsWith("http") ? mediaUrl : `${window.location.origin}${mediaUrl}`
     void navigator.clipboard.writeText(fullUrl)
     setCopied(true)
-    toastSuccess("Ссылка скопирована")
+    toastSuccess(tr("profile:linkCopied"))
     setTimeout(() => setCopied(false), 2000)
   }
 
@@ -69,7 +71,7 @@ export function MediaLightbox({
       <button
         type="button"
         onClick={onClose}
-        aria-label="Закрыть"
+        aria-label={tr("common:close")}
         className="fixed top-5 right-5 z-[220] flex size-10 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur transition hover:scale-105 hover:bg-black/85 active:scale-95"
       >
         <X className="size-5" />
@@ -83,7 +85,7 @@ export function MediaLightbox({
             e.stopPropagation()
             onPrev()
           }}
-          aria-label="Предыдущий файл"
+          aria-label={tr("profile:previousFile")}
           className="fixed top-1/2 left-4 z-[220] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur transition hover:scale-105 hover:bg-black/85 active:scale-95"
         >
           <ChevronLeft className="size-6" />
@@ -97,7 +99,7 @@ export function MediaLightbox({
             e.stopPropagation()
             onNext()
           }}
-          aria-label="Следующий файл"
+          aria-label={tr("profile:nextFile")}
           className="fixed top-1/2 right-4 z-[220] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white shadow-2xl backdrop-blur transition hover:scale-105 hover:bg-black/85 active:scale-95"
         >
           <ChevronRight className="size-6" />
@@ -133,8 +135,8 @@ export function MediaLightbox({
               <button
                 type="button"
                 onClick={handleCopy}
-                title="Копировать ссылку"
-                aria-label="Копировать ссылку"
+                title={tr("profile:copyLink")}
+                aria-label={tr("profile:copyLink")}
                 className="flex size-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/20 hover:text-white"
               >
                 {copied ? <Check className="size-4 text-emerald-400" /> : <Copy className="size-4" />}
@@ -142,8 +144,8 @@ export function MediaLightbox({
               <button
                 type="button"
                 onClick={handleDownload}
-                title="Скачать файл"
-                aria-label="Скачать файл"
+                title={tr("common:downloadFile")}
+                aria-label={tr("common:downloadFile")}
                 className="flex size-8 items-center justify-center rounded-full text-white/80 transition hover:bg-white/20 hover:text-white"
               >
                 <Download className="size-4" />
@@ -157,8 +159,8 @@ export function MediaLightbox({
             <button
               type="button"
               onClick={onDelete}
-              title="Удалить файл"
-              aria-label="Удалить файл"
+              title={tr("common:deleteFile")}
+              aria-label={tr("common:deleteFile")}
               className="flex size-8 items-center justify-center rounded-full text-destructive transition hover:bg-destructive/20"
             >
               <Trash2 className="size-4" />

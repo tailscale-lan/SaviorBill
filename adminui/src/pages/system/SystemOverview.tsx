@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
@@ -43,6 +45,7 @@ interface ChartPoint {
 }
 
 export function SystemOverview() {
+  const { t: tr } = useTranslation()
   const [points, setPoints] = useState<ChartPoint[]>([])
 
   const { data } = useQuery({
@@ -57,7 +60,7 @@ export function SystemOverview() {
       const next = [
         ...prev,
         {
-          t: new Date().toLocaleTimeString(),
+          t: formatLocal(new Date(), "time"),
           cpu: Math.round(data.grand_total.cpu_percent * 10) / 10,
           rss: Math.round(data.grand_total.rss_mb),
         },
@@ -71,13 +74,13 @@ export function SystemOverview() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Всего инстансов</CardDescription>
+            <CardDescription>{tr("system:totalInstances")}</CardDescription>
             <CardTitle className="text-2xl">{data?.grand_total.count ?? "—"}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Суммарный CPU</CardDescription>
+            <CardDescription>{tr("system:totalCPU")}</CardDescription>
             <CardTitle className="text-2xl">
               {data ? `${data.grand_total.cpu_percent.toFixed(1)}%` : "—"}
             </CardTitle>
@@ -85,9 +88,9 @@ export function SystemOverview() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Суммарная RSS</CardDescription>
+            <CardDescription>{tr("system:totalRSS")}</CardDescription>
             <CardTitle className="text-2xl">
-              {data ? `${Math.round(data.grand_total.rss_mb)} МБ` : "—"}
+              {data ? tr("common:mb", { arg0: Math.round(data.grand_total.rss_mb) }) : "—"}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -98,18 +101,16 @@ export function SystemOverview() {
           <Card key={svc}>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{SERVICE_LABEL[svc] ?? svc}</CardTitle>
-              <CardDescription>{t.count} инстанс(ов)</CardDescription>
+              <CardDescription>{t.count} {tr("system:instanceS")}</CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              CPU: {t.cpu_percent.toFixed(1)}% · RSS: {Math.round(t.rss_mb)} МБ
-            </CardContent>
+            <CardContent className="text-sm text-muted-foreground">{tr("system:cpu2")} {t.cpu_percent.toFixed(1)}{tr("system:rss2")} {Math.round(t.rss_mb)} {tr("common:mb2")}</CardContent>
           </Card>
         ))}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Динамика нагрузки</CardTitle>
+          <CardTitle className="text-base">{tr("system:loadOverTime")}</CardTitle>
         </CardHeader>
         <CardContent>
           <ChartCardBody
@@ -117,7 +118,7 @@ export function SystemOverview() {
             xKey="t"
             series={[
               { key: "cpu", label: "CPU %", color: "#009080", yAxisId: "cpu" },
-              { key: "rss", label: "RSS МБ", color: "#0D504B", yAxisId: "rss" },
+              { key: "rss", label: tr("system:rssMB"), color: "#0D504B", yAxisId: "rss" },
             ]}
             height={256}
           />

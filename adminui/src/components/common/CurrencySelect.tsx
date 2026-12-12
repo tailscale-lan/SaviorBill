@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, useRef, useEffect } from "react"
 import { Check, ChevronDown, Coins, Plus, Search, X } from "lucide-react"
 
@@ -18,28 +20,28 @@ export interface CurrencyOption {
 }
 
 export const KNOWN_CURRENCIES: CurrencyOption[] = [
-  { code: "RUB", name: "Российский рубль", symbol: "₽" },
-  { code: "USD", name: "Доллар США", symbol: "$" },
-  { code: "EUR", name: "Евро", symbol: "€" },
+  { code: "RUB", get name() { return translate("common:russianRuble") }, symbol: "₽" },
+  { code: "USD", get name() { return translate("common:usDollar") }, symbol: "$" },
+  { code: "EUR", get name() { return translate("common:euro") }, symbol: "€" },
   { code: "USDT", name: "Tether USD", symbol: "₮" },
   { code: "TON", name: "Toncoin", symbol: "TON" },
   { code: "BTC", name: "Bitcoin", symbol: "₿" },
   { code: "ETH", name: "Ethereum", symbol: "Ξ" },
-  { code: "KZT", name: "Казахстанский тенге", symbol: "₸" },
-  { code: "BYN", name: "Белорусский рубль", symbol: "Br" },
-  { code: "UAH", name: "Украинская гривна", symbol: "₴" },
-  { code: "TRY", name: "Турецкая лира", symbol: "₺" },
-  { code: "CNY", name: "Китайский юань", symbol: "¥" },
-  { code: "GBP", name: "Британский фунт", symbol: "£" },
-  { code: "AED", name: "Дирхам ОАЭ", symbol: "AED" },
-  { code: "GEL", name: "Грузинский лари", symbol: "₾" },
-  { code: "AMD", name: "Армянский драм", symbol: "֏" },
-  { code: "UZS", name: "Узбекский сум", symbol: "so'm" },
-  { code: "JPY", name: "Японская иена", symbol: "¥" },
-  { code: "CHF", name: "Швейцарский франк", symbol: "CHF" },
-  { code: "PLN", name: "Польский злотый", symbol: "zł" },
-  { code: "INR", name: "Индийская рупия", symbol: "₹" },
-  { code: "BRL", name: "Бразильский реал", symbol: "R$" },
+  { code: "KZT", get name() { return translate("common:kazakhstaniTenge") }, symbol: "₸" },
+  { code: "BYN", get name() { return translate("common:belarusianRuble") }, symbol: "Br" },
+  { code: "UAH", get name() { return translate("common:ukrainianHryvnia") }, symbol: "₴" },
+  { code: "TRY", get name() { return translate("common:turkishLira") }, symbol: "₺" },
+  { code: "CNY", get name() { return translate("common:chineseYuan") }, symbol: "¥" },
+  { code: "GBP", get name() { return translate("common:britishPound") }, symbol: "£" },
+  { code: "AED", get name() { return translate("common:uaeDirham") }, symbol: "AED" },
+  { code: "GEL", get name() { return translate("common:georgianLari") }, symbol: "₾" },
+  { code: "AMD", get name() { return translate("common:armenianDram") }, symbol: "֏" },
+  { code: "UZS", get name() { return translate("common:uzbekistaniSom") }, symbol: "so'm" },
+  { code: "JPY", get name() { return translate("common:japaneseYen") }, symbol: "¥" },
+  { code: "CHF", get name() { return translate("common:swissFranc") }, symbol: "CHF" },
+  { code: "PLN", get name() { return translate("common:polishZloty") }, symbol: "zł" },
+  { code: "INR", get name() { return translate("common:indianRupee") }, symbol: "₹" },
+  { code: "BRL", get name() { return translate("common:brazilianReal") }, symbol: "R$" },
 ]
 
 export interface CurrencySelectProps {
@@ -58,11 +60,12 @@ export function CurrencySelect({
   onChange,
   currencies = KNOWN_CURRENCIES,
   allowCustom = true,
-  placeholder = "Выберите валюту",
+  placeholder = translate("common:selectACurrency"),
   disabled = false,
   hasError = false,
   className = "",
 }: CurrencySelectProps) {
+  const { t: tr } = useTranslation()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -86,10 +89,10 @@ export function CurrencySelect({
     if (found) return found
     return {
       code: currentCode,
-      name: "Пользовательская валюта",
+      name: tr("common:customCurrency"),
       symbol: getCurrencySymbol(currentCode),
     }
-  }, [currentCode, currencies])
+  }, [tr, currentCode, currencies])
 
   const filtered = useMemo(() => {
     const q = search.trim().toUpperCase()
@@ -138,9 +141,7 @@ export function CurrencySelect({
               <span className="font-mono font-bold text-foreground shrink-0">{selectedCurrency.code}</span>
               <span className="text-[11px] text-muted-foreground truncate">{selectedCurrency.name}</span>
               {selectedCurrency.code === instanceCurrency && (
-                <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/30 text-primary shrink-0">
-                  базовая
-                </Badge>
+                <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/30 text-primary shrink-0">{tr("common:base")}</Badge>
               )}
             </div>
           ) : (
@@ -158,7 +159,7 @@ export function CurrencySelect({
                 onChange("")
               }}
               className="p-0.5 hover:text-foreground rounded cursor-pointer transition-colors"
-              title="Очистить выбор"
+              title={tr("common:clearSelection")}
             >
               <X className="size-3" />
             </span>
@@ -181,7 +182,7 @@ export function CurrencySelect({
               ref={searchInputRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Поиск валюты (RUB, USD, евро...)"
+              placeholder={tr("common:searchCurrencyRUBUSDEuro")}
               className="h-8 pl-8 text-xs bg-background uppercase font-mono placeholder:normal-case placeholder:font-sans"
             />
             {search && (
@@ -199,9 +200,7 @@ export function CurrencySelect({
         {/* Список валют */}
         <ScrollArea className="max-h-60 overflow-y-auto p-1">
           {filtered.length === 0 && !customMatch && (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              Валюта не найдена
-            </div>
+            <div className="py-6 text-center text-xs text-muted-foreground">{tr("common:currencyNotFound")}</div>
           )}
 
           {/* Вариант добавления пользовательской валюты */}
@@ -213,7 +212,7 @@ export function CurrencySelect({
             >
               <Plus className="size-3.5 shrink-0" />
               <div className="flex items-center gap-1.5 truncate">
-                <span>Использовать валюту:</span>
+                <span>{tr("common:useCurrency")}</span>
                 <span className="font-mono font-bold">{customMatch}</span>
               </div>
             </button>
@@ -242,9 +241,7 @@ export function CurrencySelect({
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono font-semibold">{item.code}</span>
                         {isDefault && (
-                          <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/30 text-primary font-normal">
-                            базовая
-                          </Badge>
+                          <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/30 text-primary font-normal">{tr("common:base")}</Badge>
                         )}
                       </div>
                       <span className="text-[10px] text-muted-foreground truncate">{item.name}</span>

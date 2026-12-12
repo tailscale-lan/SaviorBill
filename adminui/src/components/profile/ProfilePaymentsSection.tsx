@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { CreditCard, ExternalLink, ShieldOff } from "lucide-react"
 
@@ -39,6 +41,7 @@ export function ProfilePaymentsSection({
   mode: "own" | "view"
   userId?: number
 }) {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const allowed = mode === "own" || can("purchases.read")
   const { data, isLoading } = useQuery({
@@ -59,8 +62,8 @@ export function ProfilePaymentsSection({
         <EmptyMedia>
           <ShieldOff className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Недостаточно прав</EmptyTitle>
-        <EmptyDescription>Нужно право purchases.read, чтобы смотреть чужие платежи.</EmptyDescription>
+        <EmptyTitle>{tr("profile:insufficientPermissions")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:requiresThePurchasesReadPermissionToViewOther")}</EmptyDescription>
       </Empty>
     )
   }
@@ -81,8 +84,8 @@ export function ProfilePaymentsSection({
         <EmptyMedia>
           <CreditCard className="size-8 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>Пока нет платежей</EmptyTitle>
-        <EmptyDescription>История платежей появится здесь.</EmptyDescription>
+        <EmptyTitle>{tr("profile:noPaymentsYet")}</EmptyTitle>
+        <EmptyDescription>{tr("profile:paymentHistoryWillAppearHere")}</EmptyDescription>
       </Empty>
     )
   }
@@ -96,10 +99,10 @@ export function ProfilePaymentsSection({
         >
           <div>
             <p className="font-medium">
-              {p.target === "service" ? "Оплата услуги" : "Пополнение баланса"}
+              {p.target === "service" ? tr("profile:servicePayment") : tr("common:balanceTopUp")}
             </p>
             <p className="text-xs text-muted-foreground">
-              {p.provider} · {new Date(p.created_at).toLocaleDateString("ru-RU")}
+              {p.provider} · {formatLocal(new Date(p.created_at), "date")}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -114,8 +117,7 @@ export function ProfilePaymentsSection({
                 rel="noopener noreferrer"
                 className={buttonVariants({ variant: "outline", size: "sm", className: "text-xs" })}
               >
-                <ExternalLink className="mr-1 size-3" /> Оплатить
-              </a>
+                <ExternalLink className="mr-1 size-3" /> {tr("common:pay")}</a>
             )}
           </div>
         </div>

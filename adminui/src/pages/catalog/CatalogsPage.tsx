@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useMemo, useState, useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { FolderTree, MoreHorizontal, Plus, Trash2 } from "lucide-react"
@@ -53,6 +54,7 @@ function CatalogFormDialog({
   catalog: Catalog | null
   catalogs: Catalog[]
 }) {
+  const { t: tr } = useTranslation()
   const isEdit = !!catalog
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
@@ -87,68 +89,68 @@ function CatalogFormDialog({
       return api.post("/v1/admin/catalogs", body)
     },
     onSuccess: () => {
-      toastSuccess(isEdit ? "Каталог обновлён" : "Каталог создан")
+      toastSuccess(isEdit ? tr("common:catalogUpdated") : tr("common:catalogCreated"))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-catalogs"] })
     },
     onError: (e: unknown) =>
-      toastError(isEdit ? "Не удалось обновить каталог" : "Не удалось создать каталог", getErrorDetail(e)),
+      toastError(isEdit ? tr("common:failedToUpdateTheCatalog") : tr("common:failedToCreateTheCatalog"), getErrorDetail(e)),
   })
 
   const tabs: TabDefinition[] = [
     {
       id: "general",
-      label: "Основное",
+      label: tr("common:general"),
       icon: FolderTree,
       content: (
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs">Название категории</Label>
+            <Label className="text-xs">{tr("catalog:categoryName")}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="VPN Серверы"
+              placeholder={tr("catalog:vpnServers")}
               className="text-xs"
               autoFocus
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Слаг категории (URL slug)</Label>
+            <Label className="text-xs">{tr("catalog:categorySlugURLSlug")}</Label>
             <Input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              placeholder="vpn-servers"
+              placeholder={tr("catalog:vpnServers2")}
               className="font-mono text-xs"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Родительский каталог</Label>
+            <Label className="text-xs">{tr("catalog:parentCatalog")}</Label>
             <CatalogTreeSelect
               catalogs={catalogs}
               value={parentId ? Number(parentId) : null}
               onChange={(id) => setParentId(id !== null ? String(id) : "")}
               excludeId={catalog?.id}
               allowRoot={true}
-              rootLabel="— Корневой уровень —"
-              placeholder="Корень (верхний уровень)"
+              rootLabel={tr("catalog:rootLevel")}
+              placeholder={tr("catalog:rootTopLevel")}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Описание (опционально)</Label>
+            <Label className="text-xs">{tr("common:descriptionOptional")}</Label>
             <Input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Краткое описание категории"
+              placeholder={tr("catalog:shortCategoryDescription")}
               className="text-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Порядок сортировки</Label>
+              <Label className="text-xs">{tr("catalog:sortOrder")}</Label>
               <Input
                 type="number"
                 value={sort}
@@ -157,9 +159,9 @@ function CatalogFormDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Видимость</Label>
+              <Label className="text-xs">{tr("catalog:visibility")}</Label>
               <div className="flex h-9 items-center justify-between rounded-md border border-input bg-background px-3 py-1">
-                <span className="text-xs text-muted-foreground">{isActive ? "Активен" : "Скрыт"}</span>
+                <span className="text-xs text-muted-foreground">{isActive ? tr("common:active2") : tr("catalog:hidden")}</span>
                 <Switch checked={isActive} onCheckedChange={setIsActive} />
               </div>
             </div>
@@ -173,17 +175,17 @@ function CatalogFormDialog({
     <TabbedDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? `Каталог «${catalog?.name}»` : "Новый каталог"}
-      description="Управление структурой каталогов и категорий товаров"
+      title={isEdit ? tr("catalog:catalog", { arg0: catalog?.name }) : tr("catalog:newCatalog")}
+      description={tr("catalog:manageTheStructureOfCatalogsAndProductCategories")}
       tabs={tabs}
       primaryAction={{
-        label: isEdit ? "Сохранить изменения" : "Создать каталог",
+        label: isEdit ? tr("common:saveChanges") : tr("common:createCatalog"),
         onClick: () => save.mutate(),
         disabled: name.trim().length < 1 || slug.trim().length < 2 || save.isPending,
         loading: save.isPending,
       }}
       secondaryAction={{
-        label: "Отмена",
+        label: tr("common:cancel"),
         onClick: () => onOpenChange(false),
       }}
     />
@@ -199,35 +201,32 @@ function DeleteCatalogDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const del = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/catalogs/${catalog.id}`),
     onSuccess: () => {
-      toastSuccess(`Каталог «${catalog.name}» удалён`)
+      toastSuccess(tr("common:catalogDeleted", { arg0: catalog.name }))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-catalogs"] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить каталог", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToDeleteTheCatalog"), getErrorDetail(e)),
   })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить каталог «{catalog.name}»?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Услуги внутри каталога не удалятся, но потеряют привязку к нему.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{tr("common:deleteCatalog")}{catalog.name}»?</AlertDialogTitle>
+          <AlertDialogDescription>{tr("catalog:servicesInsideTheCatalogWillNotBeDeleted")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={del.isPending}
             onClick={() => del.mutate()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Удалить
-          </AlertDialogAction>
+          >{tr("common:delete")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -235,6 +234,7 @@ function DeleteCatalogDialog({
 }
 
 export function CatalogsPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Catalog | null>(null)
@@ -286,21 +286,21 @@ export function CatalogsPage() {
   const columns: DataTableColumn<Catalog>[] = [
     {
       key: "name",
-      header: "Название",
+      header: tr("common:name"),
       render: (c) => (
         <div className="flex items-center gap-2">
           <span className="font-medium">{c.name}</span>
-          {!c.is_active && <Badge variant="destructive">неактивен</Badge>}
+          {!c.is_active && <Badge variant="destructive">{tr("catalog:inactive")}</Badge>}
         </div>
       ),
     },
-    { key: "slug", header: "Слаг", render: (c) => <span className="font-mono text-xs">{c.slug}</span> },
+    { key: "slug", header: tr("common:slug"), render: (c) => <span className="font-mono text-xs">{c.slug}</span> },
     {
-      header: "Родитель",
-      render: (c) => (c.parent_id ? byId(c.parent_id)?.name ?? `#${c.parent_id}` : "— корень —"),
+      header: tr("catalog:parent"),
+      render: (c) => (c.parent_id ? byId(c.parent_id)?.name ?? `#${c.parent_id}` : tr("catalog:root")),
     },
-    { header: "Описание", render: (c) => c.description ?? "—" },
-    { key: "sort", header: "Сортировка", render: (c) => c.sort },
+    { header: tr("catalog:description"), render: (c) => c.description ?? "—" },
+    { key: "sort", header: tr("catalog:sorting"), render: (c) => c.sort },
     {
       header: "",
       className: "w-10",
@@ -315,14 +315,13 @@ export function CatalogsPage() {
               }
             />
             <DropdownMenuContent align="end">
-              {canEdit && <DropdownMenuItem onClick={() => setEditing(c)}>Изменить</DropdownMenuItem>}
+              {canEdit && <DropdownMenuItem onClick={() => setEditing(c)}>{tr("common:edit")}</DropdownMenuItem>}
               {canDelete && (
                 <DropdownMenuItem
                   onClick={() => setDeleting(c)}
                   className="text-destructive focus:text-destructive"
                 >
-                  <Trash2 className="size-4 mr-1.5" /> Удалить
-                </DropdownMenuItem>
+                  <Trash2 className="size-4 mr-1.5" /> {tr("common:delete")}</DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -334,13 +333,12 @@ export function CatalogsPage() {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Каталоги услуг</h1>
-          <p className="text-sm text-muted-foreground">Иерархические категории каталога услуг</p>
+          <h1 className="text-xl font-semibold">{tr("catalog:serviceCatalogs")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("catalog:hierarchicalServiceCatalogCategories")}</p>
         </div>
         {canCreate && (
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus className="size-4" /> Создать
-          </Button>
+            <Plus className="size-4" /> {tr("common:create")}</Button>
         )}
       </div>
 
@@ -356,9 +354,9 @@ export function CatalogsPage() {
         onToggleSort={toggleSort}
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Поиск по названию/слагу…"
-        emptyMessage="Каталогов не найдено"
-        emptyHint={search ? "Попробуйте изменить запрос." : "Создайте первый каталог, чтобы группировать услуги."}
+        searchPlaceholder={tr("catalog:searchByNameSlug")}
+        emptyMessage={tr("catalog:noCatalogsFound")}
+        emptyHint={search ? tr("common:tryChangingTheQuery") : tr("catalog:createTheFirstCatalogToGroupServices")}
         limit={filtered.length || 1}
         offset={0}
         hasMore={false}

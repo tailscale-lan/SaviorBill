@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as monaco from "monaco-editor"
 import { Plus, Trash2 } from "lucide-react"
@@ -17,10 +19,10 @@ function isObject(value: unknown): value is JsonObject {
 function parseObject(text: string): { value?: JsonObject; error?: string } {
   try {
     const parsed: unknown = JSON.parse(text || "{}")
-    if (!isObject(parsed)) return { error: "Настройки должны быть JSON-объектом" }
+    if (!isObject(parsed)) return { error: translate("lua:settingsMustBeAJSONObject") }
     return { value: parsed }
   } catch {
-    return { error: "Некорректный JSON" }
+    return { error: translate("common:invalidJSON") }
   }
 }
 
@@ -37,6 +39,7 @@ function FieldRows({
   value: JsonObject
   onChange: (value: JsonObject) => void
 }) {
+  const { t: tr } = useTranslation()
   const entries = Object.entries(value)
   return (
     <div className="space-y-2">
@@ -47,7 +50,7 @@ function FieldRows({
             <Input
               defaultValue={key}
               className="h-8 min-w-0 flex-1 font-mono text-xs"
-              aria-label={`Ключ ${key}`}
+              aria-label={tr("lua:key", { arg0: key })}
               onBlur={(event) => {
                 const nextKey = event.target.value.trim()
                 if (nextKey && nextKey !== key) {
@@ -63,7 +66,7 @@ function FieldRows({
             />
             <span className="text-muted-foreground">:</span>
             <Input
-              value={complex ? "[Сложное значение — редактируйте в JSON]" : displayValue(current)}
+              value={complex ? tr("lua:complexValueEditInJSON") : displayValue(current)}
               readOnly={complex}
               onChange={(event) => {
                 const raw = event.target.value
@@ -73,15 +76,15 @@ function FieldRows({
                 onChange({ ...value, [key]: next })
               }}
               className={`h-8 min-w-0 flex-1 font-mono text-xs ${complex ? "cursor-not-allowed text-muted-foreground" : ""}`}
-              aria-label={`Значение ${key}`}
-              title={complex ? "Переключитесь в расширенный режим для изменения сложного значения" : undefined}
+              aria-label={tr("lua:value", { arg0: key })}
+              title={complex ? tr("lua:switchToAdvancedModeToChangeAComplex") : undefined}
             />
             <Button
               type="button"
               size="icon"
               variant="ghost"
               className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
-              aria-label={`Удалить ${key}`}
+              aria-label={tr("lua:delete", { arg0: key })}
               onClick={() => {
                 const next = { ...value }
                 delete next[key]
@@ -98,13 +101,14 @@ function FieldRows({
 }
 
 function AddField({ onAdd }: { onAdd: (key: string) => void }) {
+  const { t: tr } = useTranslation()
   const [key, setKey] = useState("")
   return (
     <div className="flex items-center gap-2">
       <Input
         value={key}
         onChange={(event) => setKey(event.target.value)}
-        placeholder="Новый ключ"
+        placeholder={tr("lua:newKey")}
         className="h-8 font-mono text-xs"
         onKeyDown={(event) => {
           if (event.key !== "Enter" || !key.trim()) return
@@ -122,8 +126,7 @@ function AddField({ onAdd }: { onAdd: (key: string) => void }) {
           setKey("")
         }}
       >
-        <Plus className="size-3.5" /> Добавить параметр
-      </Button>
+        <Plus className="size-3.5" /> {tr("common:addParameter")}</Button>
     </div>
   )
 }
@@ -139,6 +142,7 @@ export function LuaSettingsDialog({
   value: string
   onChange: (value: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<SettingsMode>("fields")
   const [draft, setDraft] = useState(value)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -182,9 +186,8 @@ export function LuaSettingsDialog({
       <DialogContent className="w-full max-w-[640px]">
         <DialogHeader className="pr-10">
           <div className="space-y-2">
-            <DialogTitle>Настройки скрипта</DialogTitle>
-            <DialogDescription>
-              Значения доступны Lua-коду через <code>ctx.lua.settings</code>.
+            <DialogTitle>{tr("common:scriptSettings")}</DialogTitle>
+            <DialogDescription>{tr("lua:valuesAreAvailableToLuaCodeVia")} <code>{tr("lua:ctxLuaSettings")}</code>.
             </DialogDescription>
           </div>
           <Button
@@ -194,7 +197,7 @@ export function LuaSettingsDialog({
             className="absolute top-3 right-12"
             onClick={() => switchMode(mode === "fields" ? "advanced" : "fields")}
           >
-            {mode === "fields" ? "Расширенный режим" : "Простой режим"}
+            {mode === "fields" ? tr("lua:advancedMode") : tr("lua:simpleMode")}
           </Button>
         </DialogHeader>
         {mode === "fields" && parsed.value ? (
@@ -211,9 +214,7 @@ export function LuaSettingsDialog({
           <AddField onAdd={(key) => onChangeDraft(JSON.stringify({ ...parsed.value, [key]: "" }, null, 2))} />
         )}
         <DialogFooter>
-          <Button variant="outline" disabled={Boolean(parsed.error)} onClick={() => onOpenChange(false)}>
-            Готово
-          </Button>
+          <Button variant="outline" disabled={Boolean(parsed.error)} onClick={() => onOpenChange(false)}>{tr("common:done2")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

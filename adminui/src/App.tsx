@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { lazy, Suspense } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { Loader2 } from "lucide-react"
@@ -49,6 +50,7 @@ function ProvidersRedirect() {
 }
 
 export function App() {
+  const { t: tr } = useTranslation()
   return (
     <ErrorBoundary>
       <TooltipProvider>
@@ -58,8 +60,7 @@ export function App() {
         <Suspense
           fallback={
             <div className="flex h-screen items-center justify-center text-xs text-muted-foreground gap-2">
-              <Loader2 className="size-4 animate-spin text-primary" /> Загрузка...
-            </div>
+              <Loader2 className="size-4 animate-spin text-primary" /> {tr("common:loading")}</div>
           }
         >
           <Routes>

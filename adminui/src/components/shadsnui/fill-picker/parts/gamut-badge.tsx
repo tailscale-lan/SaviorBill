@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 // Radix shell of GamutBadge: consumer's shadcn tooltip + asChild.
@@ -22,14 +23,15 @@ export const GamutBadge = React.forwardRef<HTMLDivElement, GamutBadgeProps>(func
   { showLabel = true, className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const { gamut } = useColorPickerContext();
   const label = gamutLabel(gamut);
 
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger render={<div ref={ref} data-slot="color-picker-gamut-badge" role="status" aria-live="polite" tabIndex={0} className={cn(GAMUT_BADGE_CLASS, className)} {...rest} />}>{showLabel && <span className="text-muted-foreground">Gamut</span>}<span className="font-mono font-medium">{label}</span></TooltipTrigger>
-        <TooltipContent>Color in {label} color space</TooltipContent>
+        <TooltipTrigger render={<div ref={ref} data-slot="color-picker-gamut-badge" role="status" aria-live="polite" tabIndex={0} className={cn(GAMUT_BADGE_CLASS, className)} {...rest} />}>{showLabel && <span className="text-muted-foreground">{tr("shadsnui:gamut")}</span>}<span className="font-mono font-medium">{label}</span></TooltipTrigger>
+        <TooltipContent>{tr("shadsnui:colorIn")} {label} {tr("shadsnui:colorSpace")}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
