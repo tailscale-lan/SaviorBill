@@ -313,6 +313,7 @@ export function KeySecretEditor({
                         {f.required && <span className="text-destructive"> *</span>}
                       </Label>
                       <Select
+                        items={f.options.map((opt) => ({ label: opt.label, value: String(opt.value) }))}
                         disabled={readOnly}
                         value={String(val ?? "")}
                         onValueChange={(nextVal) => handleSchemaFieldChange(f.id, nextVal)}

@@ -1,4 +1,4 @@
-import { formatLocal, translate } from "@/i18n"
+import { formatLocal, translate, getLocales, localeName } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState, useMemo, useCallback } from "react"
 import * as monaco from "monaco-editor"
@@ -37,7 +37,11 @@ import {
 import { EditEmailTemplateDialog } from "@/components/email/EditEmailTemplateDialog"
 import { cn } from "@/lib/utils"
 
+
+type MailVariants = Record<string, { subject?: string; body?: string }>
+
 export interface TemplateDetail {
+  translations?: MailVariants
   id: number
   slug: string
   name: string | null
@@ -159,6 +163,7 @@ export function EmailTemplateEditor({
 
   const [name, setName] = useState(template.name ?? "")
   const [description, setDescription] = useState(template.description ?? "")
+  const [variants, setVariants] = useState<MailVariants>(template.translations ?? {})
   const [subject, setSubject] = useState(template.subject)
   const [isHtml, setIsHtml] = useState(template.is_html)
   const [isActive, setIsActive] = useState(template.is_active)
@@ -180,6 +185,7 @@ export function EmailTemplateEditor({
   useEffect(() => {
     setName(template.name ?? "")
     setDescription(template.description ?? "")
+    setVariants(template.translations ?? {})
     setSubject(template.subject)
     setIsHtml(template.is_html)
     setIsActive(template.is_active)
@@ -202,6 +208,7 @@ export function EmailTemplateEditor({
   const isDirty =
     name !== (template.name ?? "") ||
     description !== (template.description ?? "") ||
+    JSON.stringify(variants) !== JSON.stringify(template.translations ?? {}) ||
     subject !== template.subject ||
     isHtml !== template.is_html ||
     isActive !== template.is_active ||
@@ -256,6 +263,7 @@ export function EmailTemplateEditor({
         name: name.trim() || null,
         description: description.trim() || null,
         subject: subject.trim(),
+        translations: variants,
         is_html: isHtml,
         is_active: isActive,
       })
@@ -473,6 +481,22 @@ export function EmailTemplateEditor({
               className="h-7 border-0 bg-transparent px-1 font-mono text-xs focus-visible:ring-0 shadow-none"
             />
           </div>
+
+          <details className="max-h-60 overflow-auto shrink-0">
+            <summary className="cursor-pointer text-sm">{tr("catalog:translations")}</summary>
+            {getLocales().map(tag => (
+              <fieldset key={tag} className="space-y-1 py-2" disabled={!canEdit}>
+                <legend>{localeName(tag)}</legend>
+                <Input lang={tag} maxLength={255} placeholder={subject} aria-label={localeName(tag) + " " + tr("email:emailSubjectJinja2")}
+                  value={variants[tag]?.subject ?? ""}
+                  onChange={e => setVariants({ ...variants, [tag]: { ...variants[tag], subject: e.target.value } })} />
+                <textarea className="w-full border rounded-md p-2 font-mono text-xs" lang={tag}
+                  aria-label={localeName(tag) + " " + tr("email:codeEditor")}
+                  rows={5} maxLength={65536} placeholder={bodyCode} value={variants[tag]?.body ?? ""}
+                  onChange={e => setVariants({ ...variants, [tag]: { ...variants[tag], body: e.target.value } })} />
+              </fieldset>
+            ))}
+          </details>
 
           {/* Карточка Monaco Редактора */}
           <div className="flex flex-1 flex-col rounded-xl border bg-card shadow-xs min-h-[300px] overflow-hidden">

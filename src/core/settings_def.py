@@ -433,7 +433,7 @@ SETTINGS: tuple[SettingDef, ...] = (
         desc="Как часто billing сам прогоняет очистку осиротевших медиа "
         "(тот же orphans(), что и ручной POST /admin/media/cleanup)",
     ),
-    # 日期显示时区；为空时使用前端配置的默认时区。
+    # 日期显示时区；为空时前端使用浏览器所在时区。
     SettingDef(
         "display.timezone",
         "DISPLAY_TIMEZONE",

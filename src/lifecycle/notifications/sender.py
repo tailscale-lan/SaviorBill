@@ -86,7 +86,7 @@ class EmailSender:
         if isinstance(mail, LocalizedMail):
             # 系统模板按用户语言换成对应译文后再渲染，渲染结果不再二次翻译。
             send = mail.send_rendered
-            subject_tpl, body_tpl = mail.template(tpl, body_tpl)
+            subject_tpl, body_tpl = await mail.template(to, tpl, body_tpl)
         subject = self.renderer.subject(subject_tpl, ctx)
         body = self.renderer.body(body_tpl, ctx, is_html=tpl.is_html)
         await send(
