@@ -20,6 +20,7 @@ from models.system_media import SystemMediaModel
 from models.user import UserModel
 from services.audit import audit
 from schemas.localization import LanguageTag
+from services.email_policy import allowed_domains
 from services.fx import DEFAULT_CURRENCY
 
 router = APIRouter(prefix="/api/v1/branding", tags=["branding"])
@@ -209,6 +210,8 @@ async def get_branding(
     body["currency"] = (await mngr.get("billing.currency")) or DEFAULT_CURRENCY
     body["timezone"] = await mngr.get("display.timezone")
     body["registration_enabled"] = await mngr.get_bool("auth.registration_enabled", default=True)
+    body["email_required"] = await mngr.get_bool("auth.registration.email_required", default=True)
+    body["email_domains"] = await allowed_domains(mngr)
     etag = f'W/"{hashlib.md5(json.dumps(body, sort_keys=True).encode()).hexdigest()}"'
 
     if request.headers.get("if-none-match") == etag:
