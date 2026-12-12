@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from schemas.localization import LocalizedContent
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class CatalogResponse(BaseModel):
+class CatalogResponse(LocalizedContent):
     """Service catalog."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -25,7 +26,7 @@ class CatalogResponse(BaseModel):
         return cls.model_validate(m)
 
 
-class CatalogRequest(BaseModel):
+class CatalogRequest(LocalizedContent):
     """Create catalog."""
 
     name: str = Field(min_length=1, max_length=128, description="Catalog name")
@@ -42,7 +43,7 @@ class CatalogRequest(BaseModel):
     is_active: bool = Field(default=True, description="Active (optional)")
 
 
-class CatalogPatch(BaseModel):
+class CatalogPatch(LocalizedContent):
     """Update catalog."""
 
     name: str | None = Field(default=None, description="Catalog name")

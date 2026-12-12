@@ -9,6 +9,8 @@ from pathlib import Path
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, Boolean, DateTime, Integer, String, Text, select
+from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,6 +22,9 @@ class EmailModel(Base):
     """Шаблон письма (тема + тело-файл jinja2)."""
 
     __tablename__ = "email_templates"
+    translations: Mapped[dict] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -149,6 +154,8 @@ class EmailMngr:
         row = await self.by_id(tpl_id)
         if row is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "template not found")
+        if "translations" in getattr(data, "model_fields_set", set()):
+            row.translations = data.model_dump(exclude_none=True)["translations"]
         for field in ("name", "subject", "is_html", "description", "is_active"):
             val = getattr(data, field, None)
             if val is not None:

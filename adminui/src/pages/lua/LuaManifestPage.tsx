@@ -28,6 +28,7 @@ interface LuaScriptDetail {
 
 interface LuaManifestData extends Record<string, unknown> {
   settings_form?: FormFieldSchema[]
+  extra_form?: FormFieldSchema[]
 }
 
 const TEMPLATES: Record<string, Record<string, unknown>> = {
@@ -142,7 +143,11 @@ export function LuaManifestPage() {
     return (parsedManifest.manifest || parsedManifest) as LuaManifestData
   }, [parsedManifest])
 
-  const hasSettingsForm = Array.isArray(manifestData?.settings_form) && manifestData.settings_form.length > 0
+  const settingsFields = [
+    ...(Array.isArray(manifestData?.settings_form) ? manifestData.settings_form : []),
+    ...(Array.isArray(manifestData?.extra_form) ? manifestData.extra_form : []),
+  ]
+  const hasSettingsForm = settingsFields.length > 0
   const hasOrderForm =
     (Array.isArray(manifestData?.client_order_form) && manifestData.client_order_form.length > 0) ||
     (Array.isArray(manifestData?.order_form) && manifestData.order_form.length > 0)
@@ -410,7 +415,7 @@ export function LuaManifestPage() {
                     title={tr("lua:integrationSettings")}
                     description={tr("lua:generatedIntegrationParameterFormForTheAdministrator")}
                     value={previewSettingsData}
-                    schema={manifestData?.settings_form}
+                    schema={settingsFields}
                     variant="flat"
                     onChange={(parsed) => setPreviewSettingsData(parsed)}
                   />
@@ -429,7 +434,7 @@ export function LuaManifestPage() {
                 hasOrderForm ? (
                   /* Форма заказа на витрине */
                   <ManifestLivePreview
-                    manifest={manifestJson}
+                    manifest={manifestData}
                     previewType="client_order_form"
                   />
                 ) : (
@@ -447,7 +452,7 @@ export function LuaManifestPage() {
                 hasViewLayout ? (
                   /* Виджет карточки выданной услуги в личном кабинете */
                   <ManifestLivePreview
-                    manifest={manifestJson}
+                    manifest={manifestData}
                     previewType="view_layout"
                   />
                 ) : (

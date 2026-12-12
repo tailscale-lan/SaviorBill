@@ -116,7 +116,7 @@ if settings.cors_origins_list:
         expose_headers=[GUARD_HEADER],
     )
 
-# 优先使用请求头 X-SB-Locale，其次为 sb_locale cookie 和站点默认值。
+# 按客户端语言（cookie sb_locale）翻译错误 detail 和系统文本。
 set_locales(settings.LOCALES)
 set_default_locale(settings.DEFAULT_LOCALE)
 app.add_middleware(LocalizeMiddleware, default_locale=settings.DEFAULT_LOCALE)

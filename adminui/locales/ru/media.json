@@ -51,6 +51,7 @@
   "failedToDeleteTheMedia": "Не удалось удалить медиа",
   "failedToRenameTheFile": "Не удалось переименовать файл",
   "file": "Файл",
+  "file2": "файл",
   "fileAddedToTheService": "Файл «%{arg0}» добавлен к услуге",
   "fileIsReady": "Файл «%{arg0}» готов",
   "fileName": "Название файла",

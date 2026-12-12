@@ -1,4 +1,4 @@
-import { formatLocal, translate } from "@/i18n"
+import { formatLocal, translate, zonedToIso } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -331,7 +331,7 @@ function IssueCodesDialog({
         count: mode === "generate" ? Number(count) || 0 : 0,
         prefix,
         max_uses: maxUses ? Number(maxUses) : null,
-        valid_to: validTo ? new Date(validTo).toISOString() : null,
+        valid_to: validTo ? zonedToIso(`${validTo}T23:59:59`) : null,
       }),
     onSuccess: (res) => {
       const n = (res.data as unknown[]).length

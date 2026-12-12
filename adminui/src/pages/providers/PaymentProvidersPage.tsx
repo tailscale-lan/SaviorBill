@@ -16,6 +16,7 @@ import {
 
 import { api } from "@/api/api.ts"
 import { getErrorDetail } from "@/lib/api-error.ts"
+import { scriptName } from "@/lib/script-labels"
 import { useAuth } from "@/hooks/use-auth"
 import { useInstanceCurrency } from "@/lib/currency"
 import { toastError, toastSuccess } from "@/lib/toast"
@@ -206,7 +207,7 @@ function ProviderFormDialog({
     const set = (selectedScript.settings || {}) as Record<string, unknown>
     const m = (set.manifest || set) as Record<string, unknown>
     const fields = (m.settings_form || m.client_order_form) as unknown
-    return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
+    return Array.isArray(fields) && fields.length > 0 ? fields as FormFieldSchema[] : undefined
   }, [selectedScript])
 
   const scriptExtraSchema = useMemo(() => {
@@ -214,7 +215,7 @@ function ProviderFormDialog({
     const set = (selectedScript.settings || {}) as Record<string, unknown>
     const m = (set.manifest || set) as Record<string, unknown>
     const fields = m.extra_form as unknown
-    return Array.isArray(fields) && fields.length > 0 ? (fields as FormFieldSchema[]) : undefined
+    return Array.isArray(fields) && fields.length > 0 ? fields as FormFieldSchema[] : undefined
   }, [selectedScript])
 
   const tabs: TabDefinition[] = [
@@ -427,7 +428,7 @@ function ProviderFormDialog({
               isEdit
                 ? tr("providers:leaveValuesEmptyOrIfYouDoNot")
                 : selectedScript
-                ? tr("common:integrationParametersForTheScript", { arg0: selectedScript.name || selectedScript.slug })
+                ? tr("common:integrationParametersForTheScript", { arg0: scriptName(selectedScript) })
                 : tr("providers:enterThePaymentGatewayParametersAndSecretAPI")
             }
             value={secretsText}
@@ -660,7 +661,7 @@ export function PaymentProvidersPage() {
                     </Badge>
                   )}
                 </div>
-                <div className="text-muted-foreground">{tr("common:script3")} {script ? <span className="text-foreground">{script.name ?? script.slug}</span> : <span className="italic">{tr("providers:notSelected")}</span>}
+                <div className="text-muted-foreground">{tr("common:script3")} {script ? <span className="text-foreground">{scriptName(script)}</span> : <span className="italic">{tr("providers:notSelected")}</span>}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t">
                   <button

@@ -22,6 +22,7 @@ from dependencies.sec import make_secbox
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from dependencies.valkey import get_valkey_client
 from enums import BaseRole
+from i18n.catalog import normalize_locale
 from models.account_email_history import AccountEmailHistoryMngr
 from models.banned_email_domains import BannedEmailDomainsMngr
 from models.system_media import SystemMediaMngr
@@ -150,6 +151,12 @@ async def patch_me(
     data = body.model_dump(exclude_unset=True)
     oauth_mngr = UserOauthMngr(mngr.s)
 
+    if "locale" in data:
+        locale = normalize_locale(data["locale"])
+        if data["locale"] is not None and not locale:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "unsupported language")
+        acc.locale = locale
+
     if "email" in data and data["email"] != acc.email:
         new_email = data["email"]
         if not new_email and await settings.get_bool(
@@ -160,7 +167,7 @@ async def patch_me(
         await mngr.s.commit()
         await _assert_email_change_allowed(request, body, acc)
         if new_email:
-            await check_email_domain(new_email, settings, banned_domains)
+            await check_email_domain(new_email, request.app.state.settings, banned_domains)
             clash = await mngr.by_email(new_email)
             if clash is not None and clash.id != acc.id:
                 raise HTTPException(status.HTTP_409_CONFLICT, "email already taken")

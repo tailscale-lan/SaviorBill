@@ -13,6 +13,7 @@ const load = (file) => server.ssrLoadModule("/src/" + file + ".ts")
 const { i18n, initI18n, setLocale, setTimeZone } = await load("i18n/index")
 const { roiReason, securityText, guardReason } = await load("lib/monitoring-text")
 const { formatTaskTime, formatTaskDateTime, formatDurationMs, taskStatus } = await load("lib/task-display")
+const { hasScriptManifest } = await load("lib/script-manifest")
 const { scriptName, scriptKind, scriptAction } = await load("lib/script-labels")
 globalThis.document = { documentElement: {}, cookie: "" }
 await initI18n()
@@ -38,6 +39,7 @@ for (const locale of ["zh-CN", "en", "ru"]) {
     assert.equal(scriptKind("service"), tr("lua:kindService"))
     assert.equal(scriptAction("start", "auth"), tr("lua:actionAuthorize"))
     assert.equal(scriptAction("custom", "service"), "custom")
+    assert.equal(hasScriptManifest({ extra_form: [{ id: "notify_url", label: "通知地址" }] }), true)
     setTimeZone("Asia/Shanghai")
     const iso = "2025-12-31T16:00:00.123Z"
     assert.equal(formatTaskDateTime(iso), formatTaskDateTime(Date.parse(iso) / 1000))

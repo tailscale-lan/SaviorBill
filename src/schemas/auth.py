@@ -165,6 +165,7 @@ class Account(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    locale: str | None = Field(default=None, max_length=35)
     login: str
     email: str | None = None
     is_active: bool
@@ -224,6 +225,7 @@ class Account(BaseModel):
         return cls(
             id=acc.id,
             login=acc.login,
+            locale=getattr(acc, "locale", None),
             email=acc.email,
             is_active=acc.is_active,
             is_verified=acc.is_verified,
@@ -249,6 +251,7 @@ class Account(BaseModel):
 class MePatch(BaseModel):
     """Update current account."""
 
+    locale: str | None = Field(default=None, max_length=35)
     login: str | None = Field(
         default=None,
         min_length=3,
@@ -296,6 +299,7 @@ class AdminMe(BaseModel):
     """Current admin profile."""
 
     id: int
+    locale: str | None = Field(default=None, max_length=35)
     login: str
     email: str | None = None
     role: str | None = None
@@ -307,6 +311,7 @@ class AdminMe(BaseModel):
         return cls(
             id=acc.id,
             login=acc.login,
+            locale=getattr(acc, "locale", None),
             email=acc.email,
             role=acc.role.name if acc.role else None,
             perms=(acc.role.perms if acc.role else {}) or {},

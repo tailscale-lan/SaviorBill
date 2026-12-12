@@ -1,4 +1,4 @@
-import { formatLocal } from "@/i18n"
+import { formatLocal, toZonedInput, zonedToIso } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -147,11 +147,10 @@ export function AppTokensSettings() {
         if (!expiryDateInput) {
           throw new Error(tr("settings:selectTheExpiryDate"))
         }
-        const d = new Date(expiryDateInput)
-        if (isNaN(d.getTime())) {
+        if (isNaN(new Date(expiryDateInput).getTime())) {
           throw new Error(tr("settings:invalidEndDate"))
         }
-        expires_at = d.toISOString()
+        expires_at = zonedToIso(expiryDateInput)
       }
 
       const ipList = ipAllowlistRaw
@@ -327,7 +326,7 @@ export function AppTokensSettings() {
               <div className="pt-1.5 space-y-1">
                 <Input
                   type="datetime-local"
-                  min={new Date().toISOString().slice(0, 16)}
+                  min={toZonedInput(new Date())}
                   value={expiryDateInput}
                   onChange={(e) => setExpiryDateInput(e.target.value)}
                   className="h-8 text-xs font-mono"
