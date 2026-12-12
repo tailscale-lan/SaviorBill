@@ -220,6 +220,24 @@ class ScriptManifest(BaseModel):
         default_factory=list,
         description="Кастомные действия управления услугой (с префиксом custom.<action>)",
     )
+    required_settings: list[str] = Field(
+        default_factory=list,
+        description="Ключи lua.settings, без которых скрипт не настроен",
+    )
+
+
+def script_missing_settings(script_settings: Any) -> list[str]:
+    """``manifest.required_settings`` 里还没填的脚本设置；空列表表示脚本已配置。"""
+    settings = script_settings if isinstance(script_settings, dict) else {}
+    manifest = settings.get("manifest")
+    required = manifest.get("required_settings") if isinstance(manifest, dict) else None
+    if not isinstance(required, list):
+        return []
+
+    def empty(value: Any) -> bool:
+        return value is None or value in ([], {}) or (isinstance(value, str) and not value.strip())
+
+    return [key for key in required if isinstance(key, str) and empty(settings.get(key))]
 
 
 __all__ = [
@@ -233,4 +251,5 @@ __all__ = [
     "CustomActionVerify",
     "CustomActionDef",
     "ScriptManifest",
+    "script_missing_settings",
 ]

@@ -49,7 +49,8 @@ Python (LuaBus.call)                    LuaWorker
   результате (`logs`) и сохраняются в Valkey ключом `LUA_LOG_PREFIX..cid` с TTL
   `LUA_LOG_TTL` (по умолчанию 3600 с);
 - `crypto` — `sha1/sha256/sha512/md5`, `hmac_sha256/hmac_sha512`,
-  `base64_encode/base64_decode`, `hex` (поверх OpenSSL/luaossl);
+  `base64_encode/base64_decode`, `hex`, `rsa_sign_sha256/rsa_verify_sha256`,
+  `equals` (constant-time), `random_hex` (поверх OpenSSL/luaossl);
 - `cache` — `get/set(key,val,ttl?)/del/incr` поверх Valkey (префикс
   `LUA_CACHE_PREFIX`).
 

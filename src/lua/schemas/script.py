@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
+
+from schemas.manifest import script_missing_settings
 
 
 class LuaScript(BaseModel):
@@ -34,6 +36,11 @@ class LuaScript(BaseModel):
         default=0,
         description="Optimistic concurrency counter (send back unchanged on save)",
     )
+
+    @computed_field(description="Required settings (manifest.required_settings) that are still empty")
+    @property
+    def missing_settings(self) -> list[str]:
+        return script_missing_settings(self.settings)
 
     @classmethod
     def from_model(cls, m) -> "LuaScript":  # noqa: ANN001 — SystemScriptsModel

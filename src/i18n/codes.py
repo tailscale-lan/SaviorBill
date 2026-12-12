@@ -53,6 +53,8 @@ ERROR_CODES: dict[str, str] = {
     "service order not found": "ORDER_NOT_FOUND",
     "catalog service not found": "SERVICE_NOT_FOUND",
     "service is currently provisioning": "ORDER_PROVISIONING",
+    "service fulfillment script is not configured": "SERVICE_NOT_CONFIGURED",
+    "service script is not configured, fill in its settings first: {0}": "SERVICE_SCRIPT_NOT_CONFIGURED",
     "action '{0}' is not allowed": "ORDER_ACTION_NOT_ALLOWED",
     "action '{0}' is not available in status '{1}'": "ORDER_ACTION_UNAVAILABLE",
     "auto-renewal is not enabled for this service": "ORDER_AUTO_RENEW_DISABLED",
