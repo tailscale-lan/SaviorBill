@@ -11,7 +11,7 @@ const server = await createServer({
 after(() => server.close())
 const load = (file) => server.ssrLoadModule("/src/" + file + ".ts")
 const { i18n, initI18n, setLocale, setTimeZone } = await load("i18n/index")
-const { roiReason, securityText } = await load("lib/monitoring-text")
+const { roiReason, securityText, guardReason } = await load("lib/monitoring-text")
 const { formatTaskTime, formatTaskDateTime, formatDurationMs, taskStatus } = await load("lib/task-display")
 const { scriptName, scriptKind, scriptAction } = await load("lib/script-labels")
 globalThis.document = { documentElement: {}, cookie: "" }
@@ -32,6 +32,8 @@ for (const locale of ["zh-CN", "en", "ru"]) {
       tr("system:autoBanReason", { count: 5, window: "90" }))
     assert.equal(securityText("Превышен лимит (operator note)", tr), "Превышен лимит (operator note)")
     assert.equal(scriptName({ slug: "epay", name: "易支付" }), tr("lua:epayName"))
+    assert.equal(guardReason("captcha required", tr), tr("system:captchaRequired"))
+    assert.equal(guardReason("custom policy", tr), "custom policy")
     assert.equal(scriptName({ slug: "epay", name: "Store" }), "Store")
     assert.equal(scriptKind("service"), tr("lua:kindService"))
     assert.equal(scriptAction("start", "auth"), tr("lua:actionAuthorize"))

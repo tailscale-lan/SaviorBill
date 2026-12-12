@@ -29,5 +29,11 @@
   "service": "Услуга #%{arg0} · %{arg1}",
   "serviceConfigurationServiceEngine20": "Конфигурация услуги (Service Engine 2.0)",
   "serviceProduct": "Услуга / Товар",
-  "theScriptReturnedNoPublicData": "Скрипт не передал публичных данных"
+  "theScriptReturnedNoPublicData": "Скрипт не передал публичных данных",
+  "actionDone": "Действие выполнено",
+  "actionFailed": "Не удалось выполнить действие",
+  "retryScheduled": "Повтор выдачи запланирован",
+  "retryFailed": "Не удалось повторить выдачу",
+  "retryDelivery": "Повторить выдачу",
+  "checkProvisioning": "Проверить создание"
 }

@@ -29,5 +29,11 @@
   "service": "商品 #%{arg0} · %{arg1}",
   "serviceConfigurationServiceEngine20": "商品配置（Service Engine 2.0）",
   "serviceProduct": "商品",
-  "theScriptReturnedNoPublicData": "脚本没有返回公开数据"
+  "theScriptReturnedNoPublicData": "脚本没有返回公开数据",
+  "actionDone": "操作已完成",
+  "actionFailed": "操作失败",
+  "retryScheduled": "已安排重新开通",
+  "retryFailed": "重新开通失败",
+  "retryDelivery": "重新开通",
+  "checkProvisioning": "检查开通状态"
 }

@@ -14,6 +14,7 @@ from dependencies.auth import (
     get_banned_domains_mngr,
     get_token_svc,
 )
+from dependencies.guards import run_guards
 from dependencies.login_guard import LoginGuard, client_ip, get_login_guard
 from dependencies.mail import VerifySvc, get_verify_svc
 from dependencies.ratelimit import LimitKind, rate_limit
@@ -100,6 +101,16 @@ async def register(
         body.email and await mngr.by_email(body.email)
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, "account already exists")
+    # 放在查重之后：插件按“通过检查的注册”计数（如同一 IP 每天的注册数），
+    # 之后只剩并发撞库这种极少见的失败。
+    await run_guards(
+        "auth.register",
+        request,
+        settings,
+        email=body.email,
+        plugin_fields=body.plugin_fields,
+        data={"login": body.login, "ref_code": body.ref_code},
+    )
 
     login = body.login or await mngr.login_from_email(body.email)
     acc = await mngr.create(
@@ -169,11 +180,19 @@ async def login(
     mngr: UserMngr = Depends(get_acc_mngr),
     tokens: TokenSvc = Depends(get_token_svc),
     guard: LoginGuard = Depends(get_login_guard),
+    settings: SystemSettingsMngr = Depends(get_settings_mngr),
 ) -> TokenPair:
     """Вход по логину/паролю."""
     ip = client_ip(request)
     # Доп. анти-брутфорс поверх общего rate_limit — блокировка по логину и IP.
     await guard.check(body.login, ip)
+    await run_guards(
+        "auth.login",
+        request,
+        settings,
+        plugin_fields=body.plugin_fields,
+        data={"login": body.login, "failures": await guard.failures(body.login, ip)},
+    )
 
     acc = await mngr.by_login_or_email(body.login)
     # Анти-тайминг: путь исполнения (и его длительность) одинаков независимо

@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from schemas.types import PluginFields
+
 
 class OrderCreate(BaseModel):
     """Create service order."""
@@ -28,6 +30,7 @@ class OrderCreate(BaseModel):
     form: dict[str, Any] | None = Field(
         default=None, description="Client form values (e.g. steam_login) for price_type=custom"
     )
+    plugin_fields: PluginFields
 
 
 class Order(BaseModel):
