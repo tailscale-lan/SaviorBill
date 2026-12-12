@@ -69,6 +69,24 @@ Lua-скриптом, который изолирует её особеннос�
 > (страница `/settings/billing`, RAW Settings). Первичный seed — из ENV
 > `BILLING_PAY_RECHECK_AFTER/INTERVAL/MAX`; недостающие ключи досинхронизируются
 > на старте при смене `SETTINGS_SEED_VERSION`.
+>
+> Покупатель может сам отменить свой `pending`-счёт —
+> `POST /api/v1/user/purchases/{id}/cancel` (`close_reason=user_cancelled`;
+> резервы промокода и ключа освобождаются так же, как при отмене после
+> перепроверок) — и запросить сверку —
+> `POST /api/v1/user/purchases/{id}/check` (окно оплаты делает это при возврате
+> со страницы оплаты и раз в 20 секунд); у провайдера счёт проверяется не чаще
+> раза в 10 секунд, уже запланированная перепроверка не сдвигается. Окно оплаты
+> показывает обратный отсчёт до автоотмены: `payment_timeout_min` в
+> `/api/v1/branding/client` считается как
+> `after_sec + (max_attempts − 1) × interval_sec`. Оплата, проведённая
+> перепроверкой, вызывает те же триггеры `payment.paid` и `service.delivered`,
+> что и колбэк. Оплата по отменённому счёту зачисляется, помечается
+> `private_data.late_paid` и вызывает триггер `payment.late_paid`.
+>
+> У провайдера можно задать `min_amount` / `max_amount` — пределы суммы счёта в
+> базовой валюте без комиссии. Счёт вне пределов отклоняется (400), а клиент не
+> предлагает такой способ оплаты.
 
 ### Контракт скрипта
 
@@ -106,7 +124,7 @@ ctx.request = { method, ip, headers, query, body }   -- только для acti
 Возврат `{ public = {...}, private = {...} }`:
 
 - `create`   → `public.pay_url`, `private.external_id`;
-- `callback` → `private.ok`, `private.paid`|`failed`, `private.paid_amount`, `private.paid_currency`, `private.payment_id` | `external_id`;
+- `callback` → `private.ok`, `private.paid`|`failed`, `private.paid_amount`, `private.paid_currency`, `private.payment_id` | `external_id`; необязательно `private.ack` — текст ответа провайдеру вместо JSON (например, `success`);
 - `check`    → `private.ok`, `private.paid`|`failed`, `private.paid_amount`, `private.paid_currency`, `private.external_id`;
 - `refund`   → `private.ok`, `private.refunded`.
 

@@ -62,9 +62,27 @@ async def publish_order_updated(
     )
 
 
+async def publish_payment_updated(vk: valkey.Valkey, payment: Any) -> bool:
+    """账单状态变了（主动查单、用户取消）时通知前台，字段与支付回调发的一致。"""
+    if payment.account_id is None:
+        return False
+    return await publish_account_event(
+        vk,
+        payment.account_id,
+        "payment.updated",
+        {
+            "payment_id": payment.id,
+            "status": payment.status,
+            "target": payment.target,
+            "user_svc_id": payment.user_svc_id,
+        },
+    )
+
+
 __all__ = [
     "ACCOUNT_EVENT_PREFIX",
     "account_event_channel",
     "publish_account_event",
     "publish_order_updated",
+    "publish_payment_updated",
 ]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import valkey.asyncio as valkey
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from dependencies.payment import PayMngr, get_pay_mngr
 from dependencies.ratelimit import LimitKind, rate_limit
@@ -69,7 +70,7 @@ async def _notify(svc: PayMngr, triggers: TriggerDispatcher, payment) -> None:
     }
 
     if payment.status == PayStatus.PAID:
-        await triggers.fire(TriggerEvent.PAYMENT_PAID, base)
+        await svc.fire_paid_triggers(payment)
     elif payment.status == PayStatus.FAILED:
         await triggers.fire(TriggerEvent.PAYMENT_FAILED, base)
     elif payment.status in (PayStatus.CANCELLED, "cancelled"):
@@ -93,7 +94,7 @@ async def payment_callback(
     svc: PayMngr = Depends(get_pay_mngr),
     triggers: TriggerDispatcher = Depends(get_dispatcher),
     vk: valkey.Valkey = Depends(get_valkey_client),
-) -> Payment:
+) -> Payment | PlainTextResponse:
     data = await _build_request(request)
     payment = await svc.callback(provider, data)
 
@@ -158,6 +159,10 @@ async def payment_callback(
                 },
             )
         await _notify(svc, triggers, payment)
+    # 有的网关只认固定文本（如易支付要求 "success"），否则会一直重发通知。
+    ack = getattr(payment, "_callback_ack", None)
+    if ack:
+        return PlainTextResponse(ack)
     return payment
 
 

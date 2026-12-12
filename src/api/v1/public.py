@@ -260,6 +260,7 @@ async def create_guest_purchase(
         currency=body.currency,
         return_url=effective_return_url,
         client_ip=request_ip(request),
+        device=body.device,
     )
 
     # 9. Генерируем защищённый разовый токен просмотра заказа
@@ -292,6 +293,7 @@ async def create_guest_purchase(
         amount=payment.amount,
         currency=payment.currency,
         pay_url=payment.payment_url,
+        pay_qr=payment.payment_qr,
         order_token=order_token,
         status=payment.status,
         requires_auth=requires_auth,

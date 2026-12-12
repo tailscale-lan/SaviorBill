@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 from decimal import Decimal, ROUND_HALF_UP
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+import valkey.asyncio as valkey
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +28,7 @@ from dependencies.ratelimit import LimitKind, rate_limit
 from dependencies.settings import SystemSettingsMngr, get_settings_reader
 from dependencies.triggers import get_dispatcher
 from dependencies.usersvc import UserServicesMngr, get_usersvc_mngr
+from dependencies.valkey import get_valkey_client
 from enums import PayStatus, PayTarget, PriceType, PromoKind
 from lifecycle.triggers import TriggerDispatcher, TriggerEvent
 from models.user import UserModel
@@ -35,17 +37,21 @@ from models.user_services import UserServicesModel
 from schemas.page import Page
 from schemas.payment_provider import PayProviderPublic
 from schemas.payments import PaymentCreate, Payment
-from services.account_events import publish_account_event
+from services.account_events import publish_account_event, publish_payment_updated
 from services.lifecycle_pricing import assert_renew_allowed, resolve_renew_quote, resolve_upgrade_quote
 from services.pricing import (
     apply_discount_with_floor,
     assert_promotions_allowed,
     resolve_service_order,
 )
+from utils.idempotency import once
 from utils.pagination import PageParams, page_params, paginate
 from utils.urls import is_safe_return_url
 
 router = APIRouter()
+
+# 买家主动查单的最小间隔：防止弹窗或刷新把网关查询打爆。
+_USER_CHECK_TTL = 10
 
 
 @router.get(
@@ -140,6 +146,7 @@ async def list_pay_providers(
 )
 async def my_purchases(
     pp: PageParams = Depends(page_params),
+    hide_cancelled: bool = Query(False, description="Skip payments the user cancelled"),
     acc: UserModel = Depends(get_current_acc),
     session: AsyncSession = Depends(get_db_session),
 ) -> Page[Payment]:
@@ -149,12 +156,98 @@ async def my_purchases(
         .where(UserPaymentsModel.account_id == acc.id)
         .order_by(UserPaymentsModel.id.desc())
     )
+    if hide_cancelled:
+        stmt = stmt.where(UserPaymentsModel.status != PayStatus.CANCELLED)
     items, total, has_more = await paginate(
         session, stmt, Payment.from_model, limit=pp.limit, offset=pp.offset
     )
     return Page(
         items=items, total=total, limit=pp.limit, offset=pp.offset, has_more=has_more
     )
+
+
+@router.get(
+    "/purchases/{payment_id}",
+    response_model=Payment,
+    summary="My payment",
+    description="One payment of the current user; the payment dialog polls it for the status.",
+    dependencies=[Depends(require_perm("user.purchases.read"))],
+)
+async def my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    session: AsyncSession = Depends(get_db_session),
+) -> Payment:
+    """Один платёж текущего пользователя (чужой — 404)."""
+    payment = await session.get(UserPaymentsModel, payment_id)
+    if payment is None or payment.account_id != acc.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+    return Payment.from_model(payment)
+
+
+@router.post(
+    "/purchases/{payment_id}/cancel",
+    response_model=Payment,
+    summary="Cancel my unpaid payment",
+    description=(
+        "Cancels a pending payment of the current user, e.g. to pick another payment method. "
+        "409 if the payment is no longer pending."
+    ),
+    dependencies=[
+        Depends(require_perm("user.purchases.create")),
+        Depends(rate_limit("purchases.cancel", LimitKind.SENSITIVE, require_auth=True)),
+    ],
+)
+async def cancel_my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    pay_mngr: PayMngr = Depends(get_pay_mngr),
+    vk: valkey.Valkey = Depends(get_valkey_client),
+) -> Payment:
+    """Отменить свой неоплаченный счёт."""
+    payment = await pay_mngr.cancel_pending(payment_id, acc.id)
+    if payment is None:
+        existing = await pay_mngr.s.get(UserPaymentsModel, payment_id)
+        if existing is None or existing.account_id != acc.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+        raise HTTPException(status.HTTP_409_CONFLICT, "payment is not pending")
+    await pay_mngr.s.commit()
+    await publish_payment_updated(vk, payment)
+    return Payment.from_model(payment)
+
+
+@router.post(
+    "/purchases/{payment_id}/check",
+    response_model=Payment,
+    summary="Check my payment with the provider",
+    description=(
+        "Asks the payment provider for the status of a pending payment, e.g. when the buyer "
+        "returns from the payment page, instead of waiting for the callback. Asked at most "
+        "once per 10 seconds per payment; otherwise the stored status is returned."
+    ),
+    dependencies=[
+        Depends(require_perm("user.purchases.read")),
+        Depends(rate_limit("purchases.check", LimitKind.DEFAULT, require_auth=True)),
+    ],
+)
+async def check_my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    pay_mngr: PayMngr = Depends(get_pay_mngr),
+    vk: valkey.Valkey = Depends(get_valkey_client),
+) -> Payment:
+    """Перепроверить свой неоплаченный счёт у провайдера (не чаще раза в 10 секунд)."""
+    payment = await pay_mngr.s.get(UserPaymentsModel, payment_id)
+    if payment is None or payment.account_id != acc.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+    if payment.status == PayStatus.PENDING and await once(
+        vk, f"pay:usercheck:{payment.id}", ttl=_USER_CHECK_TTL
+    ):
+        payment = await pay_mngr.recheck(payment, reschedule=False)
+        await pay_mngr.s.commit()
+        if payment.status != PayStatus.PENDING:
+            await publish_payment_updated(vk, payment)
+    return Payment.from_model(payment)
 
 
 @router.post(
@@ -286,7 +379,7 @@ async def create_purchase(
             if (
                 cand_usvc.order_config == expected_order_config
                 and (cand_usvc.private_data or {}).get("promocode_id") == promo_id
-                and cand_pay.payment_url
+                and (cand_pay.payment_url or cand_pay.payment_qr)
             ):
                 existing_pending = cand_pay
                 break
@@ -467,6 +560,7 @@ async def create_purchase(
         amount_in_payment_currency=body.amount_in_payment_currency,
         return_url=effective_return_url,
         client_ip=request_ip(request),
+        device=body.device,
     )
     if renew_meta is not None:
         payment.private_data = {**(payment.private_data or {}), "renew": renew_meta}
