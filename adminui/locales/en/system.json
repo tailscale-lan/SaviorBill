@@ -37,6 +37,7 @@
   "cancellationConfirmation": "Cancellation confirmation",
   "catalogInvalidations": "Catalog invalidations:",
   "clearAllCache": "Clear all cache",
+  "clearTheWholeCache": "Clear the whole cache?",
   "clickToCopyTraceID": "Click to copy Trace ID: %{arg0}",
   "clientIP": "Client (IP)",
   "clientIP2": "Client IP:",

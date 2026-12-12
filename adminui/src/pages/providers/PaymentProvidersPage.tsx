@@ -24,6 +24,16 @@ import { KeySecretEditor, type FormFieldSchema } from "@/components/common/forms
 import { CurrencySelect } from "@/components/common/CurrencySelect"
 import { CurrencyTagSelect } from "@/components/common/CurrencyTagSelect"
 import { LuaScriptSelect, type LuaScriptOption } from "@/components/common/LuaScriptSelect"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/shadsnui/alert-dialog"
 import { Badge } from "@/components/shadsnui/badge"
 import { Button } from "@/components/shadsnui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadsnui/card"
@@ -393,6 +403,7 @@ export function PaymentProvidersPage() {
   const createScriptId = searchParams.get("create_from_script")
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Provider | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Provider | null>(null)
   const canCreate = can("purchases.providers.create")
   const canEdit = can("purchases.providers.edit")
   const canDelete = can("purchases.providers.delete")
@@ -435,6 +446,7 @@ export function PaymentProvidersPage() {
   const remove = useMutation({
     mutationFn: async (id: number) => api.delete(`/v1/admin/purchases/providers/${id}`),
     onSuccess: () => {
+      setDeleteTarget(null)
       toastSuccess(tr("providers:providerDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-pay-providers"] })
     },
@@ -603,9 +615,7 @@ export function PaymentProvidersPage() {
                         size="icon"
                         variant="ghost"
                         className="size-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => {
-                          if (confirm(tr("providers:deleteProvider", { arg0: p.slug }))) remove.mutate(p.id)
-                        }}
+                        onClick={() => setDeleteTarget(p)}
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
@@ -633,6 +643,26 @@ export function PaymentProvidersPage() {
         paymentScripts={paymentScripts}
         initialScriptId={createScriptId}
       />
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tr("providers:deleteProvider", { arg0: deleteTarget?.slug ?? "" })}</AlertDialogTitle>
+            <AlertDialogDescription>{tr("providers:theProviderWillBeDeletedPermanentlyIfIt")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              onClick={(e) => {
+                e.preventDefault()
+                if (deleteTarget) remove.mutate(deleteTarget.id)
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >{tr("common:delete")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

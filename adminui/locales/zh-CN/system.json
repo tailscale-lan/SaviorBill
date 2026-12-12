@@ -37,6 +37,7 @@
   "cancellationConfirmation": "确认取消",
   "catalogInvalidations": "商品目录失效次数：",
   "clearAllCache": "清空全部缓存",
+  "clearTheWholeCache": "清空全部缓存？",
   "clickToCopyTraceID": "点击复制 Trace ID：%{arg0}",
   "clientIP": "客户端（IP）",
   "clientIP2": "客户端 IP：",
