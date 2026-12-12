@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState, useRef, useEffect, useCallback, type DragEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -69,14 +71,14 @@ const ALL_SECTIONS: {
   viewOnly?: boolean
   ownOnly?: boolean
 }[] = [
-  { id: "profile", title: "Профиль", icon: UserRound },
-  { id: "media", title: "Медиа", icon: ImageIcon },
-  { id: "services", title: "Товары/услуги", icon: PackageOpen },
-  { id: "payments", title: "Платежи", icon: CreditCard },
-  { id: "promocodes", title: "Промокоды", icon: Ticket, viewOnly: true },
-  { id: "referrals", title: "Реферальная программа", icon: UsersRound },
-  { id: "sessions", title: "Сессии", icon: ShieldAlert },
-  { id: "security", title: "Безопасность", icon: ShieldCheck, ownOnly: true },
+  { id: "profile", get title() { return translate("common:profile") }, icon: UserRound },
+  { id: "media", get title() { return translate("common:media") }, icon: ImageIcon },
+  { id: "services", get title() { return translate("profile:productsServices") }, icon: PackageOpen },
+  { id: "payments", get title() { return translate("common:payments") }, icon: CreditCard },
+  { id: "promocodes", get title() { return translate("common:promoCodes") }, icon: Ticket, viewOnly: true },
+  { id: "referrals", get title() { return translate("common:referralProgram") }, icon: UsersRound },
+  { id: "sessions", get title() { return translate("profile:sessions") }, icon: ShieldAlert },
+  { id: "security", get title() { return translate("common:security") }, icon: ShieldCheck, ownOnly: true },
 ]
 
 function SectionContent({
@@ -166,6 +168,7 @@ function DeleteUserDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const [confirmText, setConfirmText] = useState("")
   const qc = useQueryClient()
   const { closeProfile } = useProfileDialog()
@@ -173,7 +176,7 @@ function DeleteUserDialog({
   const del = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/users/${userId}`),
     onSuccess: () => {
-      toastSuccess(`Пользователь «${login}» удалён`)
+      toastSuccess(tr("common:userDeleted", { arg0: login }))
       onOpenChange(false)
       closeProfile()
       void qc.invalidateQueries({ queryKey: ["admin-users"] })
@@ -181,7 +184,7 @@ function DeleteUserDialog({
       void qc.invalidateQueries({ queryKey: ["admin-users-stats-by-day"] })
     },
     onError: (e: unknown) => {
-      toastError("Не удалось удалить пользователя", getErrorDetail(e))
+      toastError(tr("common:failedToDeleteTheUser"), getErrorDetail(e))
     },
   })
 
@@ -189,29 +192,23 @@ function DeleteUserDialog({
     <AlertDialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setConfirmText("") }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить пользователя?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Действие необратимо: удалятся услуги, платежи, OAuth-привязки и
-            активации промокодов этого пользователя. Введите{" "}
-            <code className="rounded bg-muted px-1 py-0.5 select-all">{login}</code>{" "}
-            для подтверждения.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{tr("common:deleteTheUser")}</AlertDialogTitle>
+          <AlertDialogDescription>{tr("common:thisCannotBeUndoneTheUserSServices")}{" "}
+            <code className="rounded bg-muted px-1 py-0.5 select-all">{login}</code>{" "}{tr("common:toConfirm")}</AlertDialogDescription>
         </AlertDialogHeader>
         <Input
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
-          placeholder="введите логин"
+          placeholder={tr("common:enterLogin")}
           autoFocus
         />
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={confirmText !== login || del.isPending}
             onClick={() => del.mutate()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Удалить
-          </AlertDialogAction>
+          >{tr("common:delete")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -222,6 +219,7 @@ function DeleteUserDialog({
  * NavUser) или чужой (через `openUserProfile(userId)`, например из таблицы
  * пользователей в админке). Монтируется один раз в App.tsx. */
 export function ProfileDialogHost() {
+  const { t: tr } = useTranslation()
   const { isOpen, target, closeProfile, isBusy, openProfile, openUserProfile } = useProfileDialog()
   const isMobile = useIsMobile()
   const qc = useQueryClient()
@@ -240,17 +238,17 @@ export function ProfileDialogHost() {
       }
     },
     onSuccess: () => {
-      toastSuccess("Все сессии завершены")
+      toastSuccess(tr("profile:allSessionsEnded"))
       void qc.invalidateQueries({
         queryKey: [mode === "own" ? "my-sessions" : "admin-user-sessions", userId],
       })
     },
-    onError: (e) => toastError("Не удалось завершить сессии", getErrorDetail(e)),
+    onError: (e) => toastError(tr("profile:failedToEndTheSessions"), getErrorDetail(e)),
   })
 
   const sections =
     mode === "create"
-      ? [{ id: "profile" as Section, title: "Создание", icon: UserRound }]
+      ? [{ id: "profile" as Section, title: tr("profile:creation"), icon: UserRound }]
       : ALL_SECTIONS.filter(
           (s) => (!s.viewOnly || mode === "view") && (!s.ownOnly || mode === "own"),
         )
@@ -273,13 +271,13 @@ export function ProfileDialogHost() {
       openProfile()
       setTabsByContext((prev) => ({ ...prev, own: "security" }))
       toastError(
-        "Нужна двухфакторная аутентификация",
-        "Для вашей роли она обязательна настройкой инстанса — включите её здесь, чтобы продолжить работать в админке.",
+        tr("profile:twoFactorAuthenticationRequired"),
+        tr("profile:itIsMandatoryForYourRoleByInstance"),
       )
     }
     window.addEventListener(TOTP_SETUP_REQUIRED_EVENT, onTotpRequired)
     return () => window.removeEventListener(TOTP_SETUP_REQUIRED_EVENT, onTotpRequired)
-  }, [openProfile, setTabsByContext])
+  }, [tr, openProfile, setTabsByContext])
 
   // Заголовок для чужого профиля
   const { data: viewedUser } = useQuery({
@@ -330,18 +328,16 @@ export function ProfileDialogHost() {
 
   const dropOverlay = dragActive && canDropFiles && (
     <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-[inherit] border-2 border-dashed border-foreground/50 bg-foreground/5">
-      <span className="rounded-md bg-popover px-3 py-1.5 text-sm font-medium shadow-lg ring-1 ring-foreground/10">
-        Отпустите файл, чтобы загрузить
-      </span>
+      <span className="rounded-md bg-popover px-3 py-1.5 text-sm font-medium shadow-lg ring-1 ring-foreground/10">{tr("profile:releaseTheFileToUpload")}</span>
     </div>
   )
 
   const drawerTitle =
     mode === "create"
-      ? "Создание пользователя"
+      ? tr("profile:createUser2")
       : mode === "view"
-      ? `Профиль: ${viewedUser?.login ?? "…"}`
-      : "Профиль"
+      ? tr("profile:profile", { arg0: viewedUser?.login ?? "…" })
+      : tr("common:profile")
 
   if (isMobile) {
     return (
@@ -364,11 +360,9 @@ export function ProfileDialogHost() {
                     className="h-7 text-xs text-destructive border-destructive/30"
                     disabled={revokeAllSessions.isPending}
                     onClick={() => revokeAllSessions.mutate()}
-                  >
-                    Завершить все
-                  </Button>
+                  >{tr("profile:endAll")}</Button>
                 )}
-                <DrawerClose render={<Button variant="ghost" size="sm" />}>Закрыть</DrawerClose>
+                <DrawerClose render={<Button variant="ghost" size="sm" />}>{tr("common:close")}</DrawerClose>
               </div>
             </DrawerHeader>
             <ProfileNav sections={sections} section={section} onSelect={setSection} orientation="horizontal" />
@@ -412,7 +406,7 @@ export function ProfileDialogHost() {
             <DialogHeader className="mb-4 flex flex-row items-center justify-between gap-3 space-y-0 pr-8">
               <DialogTitle className="truncate">
                 {mode === "create"
-                  ? "Создание пользователя"
+                  ? tr("profile:createUser2")
                   : mode === "view"
                   ? `${sections.find((s) => s.id === section)?.title} — ${viewedUser?.login ?? "…"}`
                   : sections.find((s) => s.id === section)?.title}
@@ -425,9 +419,7 @@ export function ProfileDialogHost() {
                   className="h-7 shrink-0 text-xs text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                   disabled={revokeAllSessions.isPending}
                   onClick={() => revokeAllSessions.mutate()}
-                >
-                  Завершить все
-                </Button>
+                >{tr("profile:endAll")}</Button>
               )}
             </DialogHeader>
             <SectionContent

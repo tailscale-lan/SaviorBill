@@ -1,3 +1,5 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { MoreHorizontal, Plus, Trash2 } from "lucide-react"
@@ -73,16 +75,17 @@ interface RegDay {
 }
 
 const PERIODS = [
-  { value: "7", label: "7 дней", statKey: "registered_7d" },
-  { value: "30", label: "30 дней", statKey: "registered_30d" },
-  { value: "90", label: "90 дней", statKey: "registered_90d" },
+  { value: "7", get label() { return translate("common:7Days") }, statKey: "registered_7d" },
+  { value: "30", get label() { return translate("common:30Days") }, statKey: "registered_30d" },
+  { value: "90", get label() { return translate("common:90Days") }, statKey: "registered_90d" },
 ] as const
 
-const USER_REG_SERIES = [{ key: "count", label: "Регистраций", color: "#009080" }] as const
+const USER_REG_SERIES = [{ key: "count", get label() { return translate("users:signUps") }, color: "#009080" }] as const
 
 /** Карточка "регистрации": группа кнопок-периодов над графиком (через
  * общий ChartCard), под группой — сумма за выбранный период. */
 function RegistrationsCard({ stats }: { stats: UserStats | undefined }) {
+  const { t: tr } = useTranslation()
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["value"]>("30")
   const current = PERIODS.find((p) => p.value === period) ?? PERIODS[1]
 
@@ -98,16 +101,16 @@ function RegistrationsCard({ stats }: { stats: UserStats | undefined }) {
 
   return (
     <ChartCard
-      title="Регистрации по дням"
+      title={tr("users:signUpsByDay")}
       data={byDay ?? []}
       xKey="day"
       xTickFormatter={(d) => d.slice(5)}
-      tooltipLabelFormatter={(d) => `Дата: ${d}`}
+      tooltipLabelFormatter={(d) => tr("users:date", { arg0: d })}
       series={USER_REG_SERIES as unknown as { key: string; label: string; color: string }[]}
       periods={PERIODS}
       period={period}
       onPeriodChange={(v) => setPeriod(v as typeof period)}
-      totalLabel={`регистраций за ${current.label}`}
+      totalLabel={tr("users:signUpsIn", { arg0: current.label })}
       totalValue={stats?.[current.statKey]}
       height={160}
     />
@@ -123,13 +126,14 @@ function DeleteUserDialog({
   open: boolean
   onOpenChange: (v: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const [confirmText, setConfirmText] = useState("")
   const qc = useQueryClient()
 
   const del = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/users/${user.id}`),
     onSuccess: () => {
-      toastSuccess(`Пользователь «${user.login}» удалён`)
+      toastSuccess(tr("common:userDeleted", { arg0: user.login }))
       onOpenChange(false)
       setConfirmText("")
       void qc.invalidateQueries({ queryKey: ["admin-users"] })
@@ -137,7 +141,7 @@ function DeleteUserDialog({
       void qc.invalidateQueries({ queryKey: ["admin-users-stats-by-day"] })
     },
     onError: (e: unknown) => {
-      toastError("Не удалось удалить пользователя", getErrorDetail(e))
+      toastError(tr("common:failedToDeleteTheUser"), getErrorDetail(e))
     },
   })
 
@@ -145,29 +149,23 @@ function DeleteUserDialog({
     <AlertDialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setConfirmText("") }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Удалить пользователя?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Действие необратимо: удалятся услуги, платежи, OAuth-привязки и
-            активации промокодов этого пользователя. Введите{" "}
-            <code className="rounded bg-muted px-1 py-0.5 select-all">{user.login}</code>{" "}
-            для подтверждения.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{tr("common:deleteTheUser")}</AlertDialogTitle>
+          <AlertDialogDescription>{tr("common:thisCannotBeUndoneTheUserSServices")}{" "}
+            <code className="rounded bg-muted px-1 py-0.5 select-all">{user.login}</code>{" "}{tr("common:toConfirm")}</AlertDialogDescription>
         </AlertDialogHeader>
         <Input
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
-          placeholder="введите логин"
+          placeholder={tr("common:enterLogin")}
           autoFocus
         />
         <AlertDialogFooter>
-          <AlertDialogCancel>Отмена</AlertDialogCancel>
+          <AlertDialogCancel>{tr("common:cancel")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={confirmText !== user.login || del.isPending}
             onClick={() => del.mutate()}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Удалить
-          </AlertDialogAction>
+          >{tr("common:delete")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -175,6 +173,7 @@ function DeleteUserDialog({
 }
 
 export function UsersPage() {
+  const { t: tr } = useTranslation()
   const { openUserProfile, openCreateUser, isOpen } = useProfileDialog()
   const { userId: routeUserId } = useParams<{ userId?: string }>()
   const navigate = useNavigate()
@@ -244,10 +243,10 @@ export function UsersPage() {
 
   const columns: DataTableColumn<User>[] = [
     { key: "id", header: "ID", render: (u) => <span className="font-mono text-xs">{u.id}</span> },
-    { key: "login", header: "Логин", render: (u) => <span className="font-medium">{u.login}</span> },
+    { key: "login", header: tr("common:login"), render: (u) => <span className="font-medium">{u.login}</span> },
     { key: "email", header: "Email", render: (u) => u.email ?? "—" },
     {
-      header: "Роль",
+      header: tr("users:role"),
       render: (u) => {
         const r = roleByI(u.role_id)
         return r ? (
@@ -258,18 +257,18 @@ export function UsersPage() {
       },
     },
     {
-      header: "Статус",
+      header: tr("common:status"),
       render: (u) => (
         <Badge variant={u.is_active ? "outline" : "destructive"}>
-          {u.is_active ? "активен" : "забанен"}
+          {u.is_active ? tr("common:active4") : tr("users:banned")}
         </Badge>
       ),
     },
-    { key: "balance", header: "Баланс", render: (u) => u.balance },
+    { key: "balance", header: tr("users:balance"), render: (u) => u.balance },
     {
       key: "created_at",
-      header: "Регистрация",
-      render: (u) => new Date(u.created_at).toLocaleDateString(),
+      header: tr("users:signUp"),
+      render: (u) => formatLocal(new Date(u.created_at), "date"),
     },
     ...(canDelete
       ? [
@@ -295,8 +294,7 @@ export function UsersPage() {
                       variant="destructive"
                       onClick={() => setDeleteTarget(u)}
                     >
-                      <Trash2 className="size-4" /> Удалить
-                    </DropdownMenuItem>
+                      <Trash2 className="size-4" /> {tr("common:delete")}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               ),
@@ -308,23 +306,22 @@ export function UsersPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-xl font-semibold">Пользователи</h1>
+        <h1 className="text-xl font-semibold">{tr("common:users")}</h1>
         {canCreate && (
           <Button size="sm" onClick={() => openCreateUser()}>
-            <Plus className="size-4" /> Создать
-          </Button>
+            <Plus className="size-4" /> {tr("common:create")}</Button>
         )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[minmax(160px,220px)_1fr]">
         <div className="grid gap-3">
           <StatCard
-            label="Всего пользователей"
+            label={tr("users:totalUsers")}
             value={stats?.total}
             delta={stats?.registered_7d}
-            deltaLabel="за неделю"
+            deltaLabel={tr("users:perWeek")}
           />
-          <StatCard label="Сегодня" value={stats?.registered_1d} />
+          <StatCard label={tr("users:today")} value={stats?.registered_1d} />
         </div>
         <RegistrationsCard stats={stats} />
       </div>
@@ -341,9 +338,9 @@ export function UsersPage() {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Поиск по логину/email…"
-        emptyMessage="Пользователи не найдены"
-        emptyHint={table.search ? "Попробуйте изменить запрос." : "Здесь появятся зарегистрированные аккаунты."}
+        searchPlaceholder={tr("users:searchByLoginEmail")}
+        emptyMessage={tr("users:noUsersFound")}
+        emptyHint={table.search ? tr("common:tryChangingTheQuery") : tr("users:registeredAccountsWillAppearHere")}
         limit={table.limit}
         offset={table.offset}
         hasMore={data?.has_more ?? false}

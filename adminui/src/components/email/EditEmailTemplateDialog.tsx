@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
@@ -32,6 +33,7 @@ export function EditEmailTemplateDialog({
   }
   onUpdated?: (name: string, description?: string) => void
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [name, setName] = useState(template.name ?? "")
   const [description, setDescription] = useState(template.description ?? "")
@@ -56,14 +58,14 @@ export function EditEmailTemplateDialog({
       ).data
     },
     onSuccess: (updated) => {
-      toastSuccess("Информация обновлена")
+      toastSuccess(tr("email:informationUpdated"))
       void qc.invalidateQueries({ queryKey: ["admin-email-templates"] })
       void qc.invalidateQueries({ queryKey: ["admin-email-template-detail", template.id] })
       onUpdated?.(updated.name ?? "", updated.description ?? undefined)
       onOpenChange(false)
     },
     onError: (err: unknown) => {
-      toastError("Не удалось обновить шаблон", getErrorDetail(err))
+      toastError(tr("email:failedToUpdateTheTemplate"), getErrorDetail(err))
     },
   })
 
@@ -71,36 +73,34 @@ export function EditEmailTemplateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Редактировать параметры шаблона</DialogTitle>
+          <DialogTitle>{tr("email:editTemplateParameters")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1">
-            <Label>Слаг</Label>
+            <Label>{tr("common:slug")}</Label>
             <Input value={template.slug} disabled className="font-mono text-sm bg-muted/40" />
-            <p className="text-[11px] text-muted-foreground">
-              Слаг шаблона фиксирован и не может быть изменён
-            </p>
+            <p className="text-[11px] text-muted-foreground">{tr("email:theTemplateSlugIsFixedAndCannotBe")}</p>
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="edit-tpl-name">Название</Label>
+            <Label htmlFor="edit-tpl-name">{tr("common:name")}</Label>
             <Input
               id="edit-tpl-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Название шаблона"
+              placeholder={tr("email:templateName")}
               autoFocus
             />
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="edit-tpl-desc">Описание (опционально)</Label>
+            <Label htmlFor="edit-tpl-desc">{tr("common:descriptionOptional")}</Label>
             <Textarea
               id="edit-tpl-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Для чего используется шаблон..."
+              placeholder={tr("email:whatThisTemplateIsUsedFor")}
               rows={3}
               className="text-xs"
             />
@@ -108,11 +108,9 @@ export function EditEmailTemplateDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Отмена
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tr("common:cancel")}</Button>
           <Button disabled={save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? "Сохранение…" : "Сохранить"}
+            {save.isPending ? tr("common:saving2") : tr("common:save")}
           </Button>
         </DialogFooter>
       </DialogContent>

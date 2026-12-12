@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -12,6 +13,7 @@ export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(function P
   { className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const { color, background } = useColorPickerContext();
   const fg = formatColor(color, "p3");
   const bg = formatColor(background, "p3");
@@ -20,7 +22,7 @@ export const Preview = React.forwardRef<HTMLDivElement, PreviewProps>(function P
       ref={ref}
       data-slot="color-picker-preview"
       role="img"
-      aria-label="Color preview over background"
+      aria-label={tr("shadsnui:colorPreviewOverBackground")}
       className={cn(
         "relative size-10 shrink-0 overflow-hidden rounded-md",
         SAMPLE_EDGE,

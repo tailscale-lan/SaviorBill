@@ -1,0 +1,11 @@
+{
+  "actor": "Actor",
+  "administratorActionsWillAppearHere": "Administrator actions will appear here.",
+  "auditRecord": "Audit record #",
+  "empty": "empty",
+  "noRecords": "No records",
+  "result": "Result",
+  "searchByActionTarget": "Search by action/target…",
+  "target": "Target",
+  "technicalDetailsMeta": "Technical details (meta)"
+}

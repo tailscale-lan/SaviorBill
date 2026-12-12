@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import {
   CreditCard,
   FolderTree,
@@ -50,51 +51,51 @@ export interface NavGroup {
 
 export const navGroups: NavGroup[] = [
   {
-    title: "Обзор",
+    get title() { return translate("common:overview") },
     icon: Gauge,
     items: [
-      { title: "Дашборд", url: "/", icon: Gauge },
+      { get title() { return translate("common:dashboard") }, url: "/", icon: Gauge },
     ],
   },
   {
-    title: "Пользователи",
+    get title() { return translate("common:users") },
     icon: Users,
     items: [
       {
-        title: "Пользователи",
+        get title() { return translate("common:users") },
         url: "/users",
         icon: Users,
         anyPerm: ["users.read", "users", "admin.user.create", "admin.user.edit", "admin.user.delete"],
       },
-      { title: "Заказы", url: "/orders", icon: ShoppingCart, anyPerm: ["orders.read", "orders"] },
-      { title: "Платежи", url: "/purchases", icon: Receipt, anyPerm: ["purchases.read", "purchases"] },
-      { title: "Промокоды", url: "/promo", icon: Ticket, anyPerm: ["promo.catalogs.read", "promo.codes.read", "promo"] },
+      { get title() { return translate("common:orders") }, url: "/orders", icon: ShoppingCart, anyPerm: ["orders.read", "orders"] },
+      { get title() { return translate("common:payments") }, url: "/purchases", icon: Receipt, anyPerm: ["purchases.read", "purchases"] },
+      { get title() { return translate("common:promoCodes") }, url: "/promo", icon: Ticket, anyPerm: ["promo.catalogs.read", "promo.codes.read", "promo"] },
     ],
   },
   {
-    title: "Каталог",
+    get title() { return translate("common:catalog") },
     icon: FolderTree,
     items: [
-      { title: "Каталоги", url: "/catalog", icon: FolderTree, anyPerm: ["catalogs.read", "catalogs"] },
-      { title: "Услуги", url: "/services", icon: Package, anyPerm: ["services.read", "services"] },
-      { title: "Ключи", url: "/service-keys", icon: KeyRound, anyPerm: ["services.keys.read", "ownersec.servicekeys.read", "services.keys"] },
-      { title: "Медиатека", url: "/media", icon: Images, anyPerm: ["media.read", "media"] },
+      { get title() { return translate("common:catalogs") }, url: "/catalog", icon: FolderTree, anyPerm: ["catalogs.read", "catalogs"] },
+      { get title() { return translate("common:services") }, url: "/services", icon: Package, anyPerm: ["services.read", "services"] },
+      { get title() { return translate("common:keys2") }, url: "/service-keys", icon: KeyRound, anyPerm: ["services.keys.read", "ownersec.servicekeys.read", "services.keys"] },
+      { get title() { return translate("common:mediaLibrary") }, url: "/media", icon: Images, anyPerm: ["media.read", "media"] },
     ],
   },
   {
-    title: "Автоматизация",
+    get title() { return translate("layout:automation") },
     icon: Zap,
     items: [
-      { title: "Скрипты", url: "/lua", icon: ScrollText, anyPerm: ["lua.read", "lua"] },
-      { title: "Триггеры", url: "/triggers", icon: Zap, anyPerm: ["triggers.read", "triggers"] },
-      { title: "Email-шаблоны", url: "/emailtemplate", icon: Mail, anyPerm: ["email.read", "email"] },
+      { get title() { return translate("common:scripts") }, url: "/lua", icon: ScrollText, anyPerm: ["lua.read", "lua"] },
+      { get title() { return translate("common:triggers") }, url: "/triggers", icon: Zap, anyPerm: ["triggers.read", "triggers"] },
+      { get title() { return translate("common:emailTemplates") }, url: "/emailtemplate", icon: Mail, anyPerm: ["email.read", "email"] },
     ],
   },
   {
-    title: "Провайдеры",
+    get title() { return translate("common:providers") },
     icon: Plug,
     items: [
-      { title: "Платежи", url: "/providers/payment", icon: CreditCard, anyPerm: ["purchases.providers.read", "purchases.providers"] },
+      { get title() { return translate("common:paymentProviders") }, url: "/providers/payment", icon: CreditCard, anyPerm: ["purchases.providers.read", "purchases.providers"] },
       { title: "OAuth", url: "/providers/oauth", icon: KeyRound, anyPerm: ["oauth.read", "oauth"] },
     ],
   },
@@ -107,7 +108,7 @@ export const navGroups: NavGroup[] = [
  */
 export const footerNavItems: NavItem[] = [
   {
-    title: "Система",
+    get title() { return translate("common:system") },
     url: "/system",
     icon: MonitorCog,
     anyPerm: [
@@ -121,7 +122,7 @@ export const footerNavItems: NavItem[] = [
     ],
   },
   {
-    title: "Настройки",
+    get title() { return translate("common:settings") },
     url: "/settings",
     icon: Settings,
     anyPerm: [

@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
+from schemas.localization import NodeTranslations
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -24,6 +25,8 @@ class FieldType(StrEnum):
 
 class FieldOption(BaseModel):
     """Опция для выпадающего списка (select)."""
+
+    i18n: NodeTranslations | None = Field(default=None, exclude_if=lambda value: value is None)
 
     value: str = Field(min_length=1, max_length=128, description="Уникальное значение опции")
     label: str = Field(min_length=1, max_length=256, description="Отображаемый текст")
@@ -52,6 +55,8 @@ class FieldCondition(BaseModel):
 
 class FieldDefinition(BaseModel):
     """Декларативное описание поля формы (настроек или клиентского заказа)."""
+
+    i18n: NodeTranslations | None = Field(default=None, exclude_if=lambda value: value is None)
 
     id: str = Field(
         min_length=1,
@@ -111,6 +116,8 @@ class MediaDownloadItem(BaseModel):
 
 class SchemaNode(BaseModel):
     """Узел абстрактного синтаксического дерева интерфейса (Server-Driven UI)."""
+
+    i18n: NodeTranslations | None = Field(default=None, exclude_if=lambda value: value is None)
 
     model_config = ConfigDict(extra="allow")
 

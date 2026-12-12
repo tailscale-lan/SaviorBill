@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
@@ -28,6 +29,7 @@ export function UserPickerDialog({
   onOpenChange: (v: boolean) => void
   onSelect: (user: UserItem) => void
 }) {
+  const { t: tr } = useTranslation()
   const [q, setQ] = useState("")
 
   const { data, isLoading } = useQuery({
@@ -41,14 +43,14 @@ export function UserPickerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Найти пользователя</DialogTitle>
+          <DialogTitle>{tr("users:findUser")}</DialogTitle>
         </DialogHeader>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Логин или email…" autoFocus />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("users:loginOrEmail")} autoFocus />
         <div className="max-h-72 space-y-1 overflow-y-auto">
-          {q.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Начните вводить логин</p>}
-          {isLoading && <p className="py-4 text-center text-sm text-muted-foreground">Поиск…</p>}
+          {q.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{tr("users:startTypingALogin")}</p>}
+          {isLoading && <p className="py-4 text-center text-sm text-muted-foreground">{tr("common:search")}</p>}
           {q.length > 0 && !isLoading && (data?.length ?? 0) === 0 && (
-            <p className="py-4 text-center text-sm text-muted-foreground">Никого не найдено</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">{tr("users:nobodyFound")}</p>
           )}
           {data?.map((u) => (
             <button

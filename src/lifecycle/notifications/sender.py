@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from i18n.mail import LocalizedMail
 from models.email_templates import EmailMngr
 from utils.mail import MailSvc
 
@@ -13,7 +14,7 @@ class EmailSender:
 
     def __init__(
         self,
-        mail: MailSvc,
+        mail: MailSvc | LocalizedMail,
         templates: EmailMngr,
         renderer: MailRenderer | None = None,
     ) -> None:
@@ -44,17 +45,7 @@ class EmailSender:
         if tpl is None or not tpl.is_active or not (self.configured or from_email):
             return False
 
-        body_tpl = await self.templates.read_body(tpl)
-        subject = self.renderer.subject(tpl.subject, ctx)
-        body = self.renderer.body(body_tpl, ctx, is_html=tpl.is_html)
-        await self.mail.send(
-            to,
-            subject,
-            body,
-            is_html=tpl.is_html,
-            sender_override=from_email,
-            from_name_override=from_name,
-        )
+        await self.send_by_template(tpl, to, ctx, from_email=from_email, from_name=from_name)
         return True
 
     async def send_by_template(
@@ -68,9 +59,14 @@ class EmailSender:
     ) -> None:
         """Отправить письмо по уже загруженному объекту шаблона."""
         body_tpl = await self.templates.read_body(tpl)
-        subject = self.renderer.subject(tpl.subject, ctx)
+        subject_tpl = tpl.subject
+        send = self.mail.send
+        if isinstance(self.mail, LocalizedMail):
+            send = self.mail.send_rendered
+            subject_tpl, body_tpl = self.mail.template(tpl, body_tpl)
+        subject = self.renderer.subject(subject_tpl, ctx)
         body = self.renderer.body(body_tpl, ctx, is_html=tpl.is_html)
-        await self.mail.send(
+        await send(
             to,
             subject,
             body,

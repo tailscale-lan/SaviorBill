@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo } from "react"
 import { Navigate, Route, Routes } from "react-router-dom"
 import {
@@ -44,76 +46,76 @@ const SETTINGS_TABS: SettingsTabDef[] = [
   // Группа 1: Общее
   {
     path: "general",
-    title: "Основное",
+    get title() { return translate("common:general") },
     to: "/settings/general",
     icon: <Settings2 className="size-4" />,
     element: <SettingsGeneral />,
-    group: "Общее",
+    get group() { return translate("settings:general") },
     anyPerm: ["settings.raw.read", "settings.read", "settings.edit", "settings.raw.edit"],
   },
   {
     path: "branding",
-    title: "Бренд",
+    get title() { return translate("settings:brand") },
     to: "/settings/branding",
     icon: <Palette className="size-4" />,
     element: <SettingsBranding />,
-    group: "Общее",
+    get group() { return translate("settings:general") },
     anyPerm: ["settings.raw.edit", "settings.raw.read", "branding"],
   },
   {
     path: "currency",
-    title: "Валюта",
+    get title() { return translate("common:currency") },
     to: "/settings/currency",
     icon: <Coins className="size-4" />,
     element: <CurrencySettings />,
-    group: "Общее",
+    get group() { return translate("settings:general") },
     anyPerm: ["settings.raw.read", "settings.raw.edit"],
   },
   {
     path: "media",
-    title: "Медиа",
+    get title() { return translate("common:media") },
     to: "/settings/media",
     icon: <Film className="size-4" />,
     element: <MediaSettingsPage />,
-    group: "Общее",
+    get group() { return translate("settings:general") },
     anyPerm: ["settings.raw.read", "settings.raw.edit", "media.read", "media"],
   },
   {
     path: "smtp",
-    title: "Почта",
+    get title() { return translate("common:mail") },
     to: "/settings/smtp",
     icon: <Mail className="size-4" />,
     element: <SmtpSettings />,
-    group: "Общее",
+    get group() { return translate("settings:general") },
     anyPerm: ["settings.read", "settings.edit", "settings.raw.read"],
   },
   {
     path: "billing",
-    title: "Биллинг",
+    get title() { return translate("system:billing") },
     to: "/settings/billing",
     icon: <Coins className="size-4" />,
     element: <BillingSettings />,
-    group: "Общее",
+    get group() { return translate("settings:general") },
     anyPerm: ["settings.billing.read", "settings.billing.edit"],
   },
 
   // Группа 2: Доступ
   {
     path: "roles",
-    title: "Роли",
+    get title() { return translate("common:roles") },
     to: "/settings/roles",
     icon: <ShieldCheck className="size-4" />,
     element: <RolesPage />,
-    group: "Доступ",
+    get group() { return translate("settings:access") },
     anyPerm: ["roles.read", "roles"],
   },
   {
     path: "app-tokens",
-    title: "API Токены",
+    get title() { return translate("settings:apiTokens") },
     to: "/settings/app-tokens",
     icon: <KeyRound className="size-4" />,
     element: <AppTokensSettings />,
-    group: "Доступ",
+    get group() { return translate("settings:access") },
     anyPerm: [
       "apptokens",
       "apptokens.read",
@@ -127,11 +129,11 @@ const SETTINGS_TABS: SettingsTabDef[] = [
   // Группа 3: Безопасность
   {
     path: "security",
-    title: "Безопасность",
+    get title() { return translate("common:security") },
     to: "/settings/security",
     icon: <Lock className="size-4" />,
     element: <SecuritySettings />,
-    group: "Безопасность",
+    get group() { return translate("common:security") },
     anyPerm: [
       "settings.security.read",
       "settings.security.edit",
@@ -143,11 +145,11 @@ const SETTINGS_TABS: SettingsTabDef[] = [
   },
   {
     path: "domains",
-    title: "Заблок. почта",
+    get title() { return translate("settings:blockedMail") },
     to: "/settings/domains",
     icon: <Ban className="size-4" />,
     element: <BannedDomainsSettings />,
-    group: "Безопасность",
+    get group() { return translate("common:security") },
     anyPerm: [
       "settings.email_domains.read",
       "settings.email_domains.edit",
@@ -159,26 +161,27 @@ const SETTINGS_TABS: SettingsTabDef[] = [
   // Группа 4: Другое
   {
     path: "plugins",
-    title: "Плагины",
+    get title() { return translate("settings:plugins") },
     to: "/settings/plugins",
     icon: <Plug className="size-4" />,
     element: <PluginsSettingsPage />,
-    group: "Другое",
+    get group() { return translate("settings:other") },
     anyPerm: ["plugins.manage", "settings.read", "settings.edit", "settings.raw.read"],
   },
   {
     path: "raw",
-    title: "RAW Settings",
+    get title() { return translate("settings:rawSettings") },
     to: "/settings/raw",
     icon: <SlidersHorizontal className="size-4" />,
     element: <RawSettingsEditor />,
-    group: "Другое",
+    get group() { return translate("settings:other") },
     anyPerm: ["settings.raw.read", "settings.raw.edit"],
   },
 ]
 
 /** /settings — раздел настроек с группированной структурой. */
 export function SettingsPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
 
   const visibleTabs = useMemo(() => {
@@ -188,23 +191,16 @@ export function SettingsPage() {
     })
   }, [can])
 
-  const tabItems = useMemo(() => {
-    return visibleTabs.map((tab) => ({
-      title: tab.title,
-      to: tab.to,
-      icon: tab.icon,
-      group: tab.group,
-      hint: tab.hint,
-    }))
-  }, [visibleTabs])
+  // The getters resolve labels in the active language on each render.
+  const tabItems = visibleTabs.map(({ title, to, icon, group, hint }) => ({
+    title, to, icon, group, hint,
+  }))
 
   if (visibleTabs.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold">Настройки</h1>
-        <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">
-          Недостаточно прав для просмотра раздела настроек.
-        </div>
+        <h1 className="text-xl font-semibold">{tr("common:settings")}</h1>
+        <div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground">{tr("settings:insufficientPermissionsToViewTheSettingsSection")}</div>
       </div>
     )
   }
@@ -213,7 +209,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Настройки</h1>
+      <h1 className="text-xl font-semibold">{tr("common:settings")}</h1>
       <SectionTabs items={tabItems}>
         <Routes>
           <Route index element={<Navigate to={defaultTo} replace />} />

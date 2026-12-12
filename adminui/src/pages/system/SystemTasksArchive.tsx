@@ -1,3 +1,5 @@
+import { formatTaskDateTime, formatDurationMs, STATE_VARIANT, taskStatus, taskKind } from "@/lib/task-display"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { AlertCircle, ChevronLeft, ChevronRight, Copy, FileText, Search } from "lucide-react"
@@ -31,34 +33,6 @@ import {
 import { toastSuccess } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
-function formatDateTimeMs(ts: number | string | Date | null | undefined): string {
-  if (!ts) return "—"
-  const d = typeof ts === "number" ? new Date(ts * 1000) : new Date(ts)
-  if (isNaN(d.getTime())) return "—"
-  const day = String(d.getDate()).padStart(2, "0")
-  const mon = String(d.getMonth() + 1).padStart(2, "0")
-  const year = d.getFullYear()
-  const h = String(d.getHours()).padStart(2, "0")
-  const m = String(d.getMinutes()).padStart(2, "0")
-  const s = String(d.getSeconds()).padStart(2, "0")
-  const ms = String(d.getMilliseconds()).padStart(3, "0")
-  return `${day}.${mon}.${year}, ${h}:${m}:${s}.${ms}`
-}
-
-function formatDurationMs(ms: number | null | undefined): string {
-  if (ms == null) return "—"
-  const totalSec = Math.floor(ms / 1000)
-  const remMs = ms % 1000
-  const h = Math.floor(totalSec / 3600)
-  const m = Math.floor((totalSec % 3600) / 60)
-  const s = totalSec % 60
-  const timeStr = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(remMs).padStart(3, "0")}`
-  if (ms < 1000) {
-    return `${ms} мс (${timeStr})`
-  }
-  return `${timeStr} (${ms} мс)`
-}
-
 interface ArchivedTaskListItem {
   id: number
   task_id: string
@@ -86,17 +60,6 @@ interface ArchivedTaskPage {
   page_size: number
 }
 
-const STATE_VARIANT: Record<string, "outline" | "secondary" | "destructive" | "default"> = {
-  ready: "outline",
-  processing: "secondary",
-  queued: "secondary",
-  running: "secondary",
-  success: "default",
-  failed: "destructive",
-  error: "destructive",
-  timeout: "destructive",
-}
-
 function getPaginationItems(current: number, total: number): (number | "...")[] {
   if (total <= 5) {
     return Array.from({ length: total }, (_, i) => i + 1)
@@ -119,6 +82,7 @@ function TaskDetailDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t: tr } = useTranslation()
   const { data: task, isLoading } = useQuery({
     queryKey: ["admin-task-detail", taskId],
     queryFn: async () => (await api.get<ArchivedTaskDetail>(`/v1/admin/tasks/archive/${taskId}`)).data,
@@ -129,7 +93,7 @@ function TaskDetailDialog({
     if (!task?.logs) return
     const text = typeof task.logs === "string" ? task.logs : JSON.stringify(task.logs, null, 2)
     void navigator.clipboard.writeText(text)
-    toastSuccess("Логи скопированы в буфер обмена")
+    toastSuccess(tr("system:logsCopiedToClipboard"))
   }
 
   return (
@@ -137,50 +101,50 @@ function TaskDetailDialog({
       <DialogContent className="max-h-[85vh] sm:max-w-3xl overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2 pr-6">
-            <DialogTitle className="font-mono text-base break-all">Задача {taskId}</DialogTitle>
+            <DialogTitle className="font-mono text-base break-all">{tr("system:task")} {taskId}</DialogTitle>
             {task && (
-              <Badge variant={STATE_VARIANT[task.status] ?? "outline"}>{task.status}</Badge>
+              <Badge variant={STATE_VARIANT[task.status] ?? "outline"}>{taskStatus(task.status)}</Badge>
             )}
           </div>
           <DialogDescription>
-            {task ? `${task.kind} · операция: ${task.operation}` : "Загрузка информации…"}
+            {task ? tr("system:operation2", { arg0: taskKind(task.kind), arg1: task.operation }) : tr("system:loadingInformation")}
           </DialogDescription>
         </DialogHeader>
 
-        {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Загрузка…</p>}
+        {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">{tr("common:loading2")}</p>}
 
         {task && (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 rounded-lg bg-muted/40 p-3">
               <div>
-                <p className="text-xs text-muted-foreground">Тип</p>
-                <p className="font-medium">{task.kind}</p>
+                <p className="text-xs text-muted-foreground">{tr("common:type")}</p>
+                <p className="font-medium">{taskKind(task.kind)}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Операция</p>
+                <p className="text-xs text-muted-foreground">{tr("system:operation")}</p>
                 <p className="font-medium">{task.operation}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Длительность</p>
+                <p className="text-xs text-muted-foreground">{tr("common:duration")}</p>
                 <p className="font-mono text-xs font-medium">
                   {task.duration_ms != null ? formatDurationMs(task.duration_ms) : "—"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Инициатор</p>
+                <p className="text-xs text-muted-foreground">{tr("system:initiator")}</p>
                 <p className="font-mono text-xs">{task.initiator_type ? `${task.initiator_type}:${task.initiator_id}` : "system"}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Создана</p>
-                <p className="font-mono text-xs">{formatDateTimeMs(task.created_at)}</p>
+                <p className="text-xs text-muted-foreground">{tr("system:created")}</p>
+                <p className="font-mono text-xs">{formatTaskDateTime(task.created_at)}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Запуск</p>
-                <p className="font-mono text-xs">{task.started_at ? formatDateTimeMs(task.started_at) : "—"}</p>
+                <p className="text-xs text-muted-foreground">{tr("system:run")}</p>
+                <p className="font-mono text-xs">{task.started_at ? formatTaskDateTime(task.started_at) : "—"}</p>
               </div>
               <div className="col-span-2">
-                <p className="text-xs text-muted-foreground">Завершена</p>
-                <p className="font-mono text-xs">{task.finished_at ? formatDateTimeMs(task.finished_at) : "—"}</p>
+                <p className="text-xs text-muted-foreground">{tr("system:finished")}</p>
+                <p className="font-mono text-xs">{task.finished_at ? formatTaskDateTime(task.finished_at) : "—"}</p>
               </div>
             </div>
 
@@ -188,7 +152,7 @@ function TaskDetailDialog({
               <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-destructive">
                 <div className="flex items-center gap-1.5 font-medium">
                   <AlertCircle className="size-4 shrink-0" />
-                  <span>Ошибка выполнения</span>
+                  <span>{tr("system:executionError")}</span>
                 </div>
                 <pre className="mt-1 max-h-36 overflow-y-auto font-mono text-xs whitespace-pre-wrap break-all">
                   {task.error_message}
@@ -199,17 +163,15 @@ function TaskDetailDialog({
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <p className="font-medium flex items-center gap-1.5">
-                  <FileText className="size-4" /> Журнал логов
-                </p>
+                  <FileText className="size-4" /> {tr("system:logJournal")}</p>
                 {task.logs && task.logs.length > 0 && (
                   <Button variant="ghost" size="xs" onClick={copyLogs}>
-                    <Copy className="size-3 mr-1" /> Копировать
-                  </Button>
+                    <Copy className="size-3 mr-1" /> {tr("common:copy2")}</Button>
                 )}
               </div>
               <div className="max-h-64 overflow-y-auto rounded-lg bg-neutral-950 p-3 font-mono text-xs text-neutral-200 whitespace-pre-wrap break-all">
                 {!task.logs || task.logs.length === 0 ? (
-                  <span className="text-neutral-500">Логов нет</span>
+                  <span className="text-neutral-500">{tr("system:noLogs")}</span>
                 ) : Array.isArray(task.logs) ? (
                   task.logs.map((line, idx) => (
                     <div key={idx} className="leading-relaxed">
@@ -224,7 +186,7 @@ function TaskDetailDialog({
 
             {task.meta && Object.keys(task.meta).length > 0 && (
               <div>
-                <p className="mb-1 font-medium">Метаданные</p>
+                <p className="mb-1 font-medium">{tr("system:metadata")}</p>
                 <pre className="max-h-48 overflow-y-auto rounded-lg bg-muted p-2 font-mono text-xs whitespace-pre-wrap break-all">
                   {JSON.stringify(task.meta, null, 2)}
                 </pre>
@@ -238,6 +200,7 @@ function TaskDetailDialog({
 }
 
 export function SystemTasksArchive() {
+  const { t: tr } = useTranslation()
   const [kind, setKind] = useState<string>("all")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
@@ -268,10 +231,8 @@ export function SystemTasksArchive() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Архив задач</h2>
-          <p className="text-xs text-muted-foreground">
-            История выполненных задач с фильтрацией, трассировкой ошибок и логами.
-          </p>
+          <h2 className="text-lg font-semibold tracking-tight">{tr("common:taskArchive")}</h2>
+          <p className="text-xs text-muted-foreground">{tr("system:historyOfCompletedTasksWithFilteringErrorTracing")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -283,7 +244,7 @@ export function SystemTasksArchive() {
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="Поиск ID задачи…"
+              placeholder={tr("system:searchTaskID")}
               className="h-8 pl-8 text-xs"
             />
           </div>
@@ -296,15 +257,15 @@ export function SystemTasksArchive() {
             }}
           >
             <SelectTrigger size="sm" className="w-36">
-              <SelectValue placeholder="Тип">
-                {kind === "all" ? "Все типы" : kind === "media" ? "Media" : kind === "lua" ? "Lua" : "Billing"}
+              <SelectValue placeholder={tr("common:type")}>
+                {kind === "all" ? tr("common:allTypes") : taskKind(kind)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Все типы</SelectItem>
-              <SelectItem value="media">Media</SelectItem>
-              <SelectItem value="lua">Lua</SelectItem>
-              <SelectItem value="billing">Billing</SelectItem>
+              <SelectItem value="all">{tr("common:allTypes")}</SelectItem>
+              <SelectItem value="media">{tr("system:media")}</SelectItem>
+              <SelectItem value="lua">{tr("common:lua")}</SelectItem>
+              <SelectItem value="billing">{tr("system:billing2")}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -316,18 +277,18 @@ export function SystemTasksArchive() {
             }}
           >
             <SelectTrigger size="sm" className="w-36">
-              <SelectValue placeholder="Статус">
+              <SelectValue placeholder={tr("common:status")}>
                 {statusFilter === "all"
-                  ? "Все статусы"
-                  : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
+                  ? tr("common:allStatuses")
+                  : taskStatus(statusFilter)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Все статусы</SelectItem>
-              <SelectItem value="success">Success</SelectItem>
-              <SelectItem value="failed">Failed</SelectItem>
-              <SelectItem value="running">Running</SelectItem>
-              <SelectItem value="timeout">Timeout</SelectItem>
+              <SelectItem value="all">{tr("common:allStatuses")}</SelectItem>
+              <SelectItem value="success">{tr("system:success")}</SelectItem>
+              <SelectItem value="failed">{tr("system:failed")}</SelectItem>
+              <SelectItem value="running">{tr("system:running")}</SelectItem>
+              <SelectItem value="timeout">{tr("system:timeout")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -337,28 +298,24 @@ export function SystemTasksArchive() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Время</TableHead>
-              <TableHead>Тип</TableHead>
-              <TableHead>Операция</TableHead>
-              <TableHead>Task ID</TableHead>
-              <TableHead>Статус</TableHead>
-              <TableHead>Длительность</TableHead>
-              <TableHead className="text-right">Детали</TableHead>
+              <TableHead>{tr("common:time")}</TableHead>
+              <TableHead>{tr("common:type")}</TableHead>
+              <TableHead>{tr("system:operation")}</TableHead>
+              <TableHead>{tr("system:taskID")}</TableHead>
+              <TableHead>{tr("common:status")}</TableHead>
+              <TableHead>{tr("common:duration")}</TableHead>
+              <TableHead className="text-right">{tr("system:details")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка архива…
-                </TableCell>
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("system:loadingArchive")}</TableCell>
               </TableRow>
             )}
             {!isLoading && (data?.items?.length ?? 0) === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
-                  Архивных задач по выбранным фильтрам не найдено.
-                </TableCell>
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">{tr("system:noArchivedTasksMatchTheSelectedFilters")}</TableCell>
               </TableRow>
             )}
             {data?.items?.map((item) => (
@@ -368,15 +325,15 @@ export function SystemTasksArchive() {
                 onClick={() => setDetailTaskId(item.task_id)}
               >
                 <TableCell className="font-mono text-xs whitespace-nowrap">
-                  {formatDateTimeMs(item.created_at)}
+                  {formatTaskDateTime(item.created_at)}
                 </TableCell>
-                <TableCell className="font-medium text-xs">{item.kind}</TableCell>
+                <TableCell className="font-medium text-xs">{taskKind(item.kind)}</TableCell>
                 <TableCell className="text-xs">{item.operation}</TableCell>
                 <TableCell className="max-w-[160px] truncate font-mono text-xs text-primary underline underline-offset-4" title={item.task_id}>
                   {item.task_id}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={STATE_VARIANT[item.status] ?? "outline"}>{item.status}</Badge>
+                  <Badge variant={STATE_VARIANT[item.status] ?? "outline"}>{taskStatus(item.status)}</Badge>
                 </TableCell>
                 <TableCell className="font-mono text-xs tabular-nums">
                   {item.duration_ms != null ? formatDurationMs(item.duration_ms) : "—"}
@@ -389,9 +346,7 @@ export function SystemTasksArchive() {
                       e.stopPropagation()
                       setDetailTaskId(item.task_id)
                     }}
-                  >
-                    Подробнее
-                  </Button>
+                  >{tr("system:more")}</Button>
                 </TableCell>
               </TableRow>
             ))}
@@ -402,8 +357,7 @@ export function SystemTasksArchive() {
       {/* Пагинация */}
       {(data?.total ?? 0) > pageSize && (
         <div className="flex items-center justify-between gap-4 pt-2">
-          <span className="text-xs text-muted-foreground">
-            Всего: {data?.total ?? 0}
+          <span className="text-xs text-muted-foreground">{tr("common:total")} {data?.total ?? 0}
           </span>
 
           <div className="flex items-center gap-1">
@@ -413,7 +367,7 @@ export function SystemTasksArchive() {
               className="size-8 p-0 rounded-md shrink-0"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              title="Предыдущая страница"
+              title={tr("common:previousPage")}
             >
               <ChevronLeft className="size-4" />
             </Button>
@@ -451,7 +405,7 @@ export function SystemTasksArchive() {
               className="size-8 p-0 rounded-md shrink-0"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              title="Следующая страница"
+              title={tr("common:nextPage")}
             >
               <ChevronRight className="size-4" />
             </Button>

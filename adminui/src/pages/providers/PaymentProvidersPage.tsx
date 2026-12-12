@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { useEffect, useState, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -62,6 +63,7 @@ function ProviderFormDialog({
   paymentScripts: LuaScriptOption[] | undefined
   initialScriptId?: string | null
 }) {
+  const { t: tr } = useTranslation()
   const isEdit = !!provider
   const [slug, setSlug] = useState("")
   const [title, setTitle] = useState("")
@@ -148,14 +150,14 @@ function ProviderFormDialog({
       return api.post("/v1/admin/purchases/providers", { slug, ...body })
     },
     onSuccess: () => {
-      toastSuccess(isEdit ? "Провайдер обновлён" : "Провайдер создан")
+      toastSuccess(isEdit ? tr("common:providerUpdated") : tr("common:providerCreated"))
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["admin-pay-providers"] })
     },
     onError: (e: unknown) =>
       toastError(
-        isEdit ? "Не удалось обновить провайдера" : "Не удалось создать провайдера",
-        (e as Error).message === "invalid json" ? "secrets должен быть корректным JSON" : getErrorDetail(e),
+        isEdit ? tr("common:failedToUpdateTheProvider") : tr("common:failedToCreateTheProvider"),
+        (e as Error).message === "invalid json" ? tr("oauth:secretsMustBeValidJSON") : getErrorDetail(e),
       ),
   })
 
@@ -175,7 +177,7 @@ function ProviderFormDialog({
   const tabs: TabDefinition[] = [
     {
       id: "general",
-      label: "Основное",
+      label: tr("common:general"),
       icon: CreditCard,
       content: (
         <div className="space-y-4 text-xs">
@@ -184,7 +186,7 @@ function ProviderFormDialog({
               type="button"
               onClick={() => setPickerOpen(true)}
               className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background hover:border-primary transition-colors cursor-pointer"
-              title="Выбрать иконку из медиаархива"
+              title={tr("common:selectAnIconFromTheMediaArchive")}
             >
               {iconUrl ? (
                 <img src={iconUrl} alt="" className="size-full object-cover" />
@@ -193,10 +195,8 @@ function ProviderFormDialog({
               )}
             </button>
             <div className="space-y-0.5">
-              <p className="text-xs font-medium">Иконка платёжного провайдера</p>
-              <p className="text-[10px] text-muted-foreground">
-                Отображается в окне выбора оплаты для покупателей
-              </p>
+              <p className="text-xs font-medium">{tr("providers:paymentProviderIcon")}</p>
+              <p className="text-[10px] text-muted-foreground">{tr("providers:shownToBuyersInThePaymentSelectionWindow")}</p>
               {iconUrl && (
                 <button
                   type="button"
@@ -205,48 +205,46 @@ function ProviderFormDialog({
                     setIconUrl(null)
                   }}
                   className="text-[10px] text-destructive hover:underline cursor-pointer"
-                >
-                  Удалить иконку
-                </button>
+                >{tr("common:deleteIcon")}</button>
               )}
             </div>
           </div>
 
           {!isEdit && (
             <div className="space-y-1.5">
-              <Label className="text-xs">Слаг провайдера (уникальный ключ)</Label>
+              <Label className="text-xs">{tr("common:providerSlugUniqueKey")}</Label>
               <Input
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="yookassa"
+                placeholder={tr("providers:yookassa")}
                 autoFocus
                 className="font-mono text-xs"
               />
-              <p className="text-[10px] text-muted-foreground">Используется в API, например `yookassa`, `robokassa`, `cryptopay`</p>
+              <p className="text-[10px] text-muted-foreground">{tr("providers:usedInTheAPIForExampleYookassaRobokassa")}</p>
             </div>
           )}
           <div className="space-y-1.5">
-            <Label className="text-xs">Отображаемое название</Label>
+            <Label className="text-xs">{tr("common:displayName")}</Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="ЮKassa (Банковские карты)"
+              placeholder={tr("providers:yookassaBankCards")}
               className="text-xs"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Основная валюта *</Label>
+              <Label className="text-xs">{tr("providers:mainCurrency")}</Label>
               <CurrencySelect
                 value={currency}
                 onChange={setCurrency}
-                placeholder="RUB"
+                placeholder={tr("providers:rub")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Статус активности</Label>
+              <Label className="text-xs">{tr("providers:activityStatus")}</Label>
               <div className="flex h-9 items-center justify-between rounded-md border border-input bg-background px-3 py-1">
-                <span className="text-xs text-muted-foreground">{enabled ? "Активен" : "Отключен"}</span>
+                <span className="text-xs text-muted-foreground">{enabled ? tr("common:active2") : tr("common:disabled2")}</span>
                 <Switch checked={enabled} onCheckedChange={setEnabled} />
               </div>
             </div>
@@ -254,24 +252,20 @@ function ProviderFormDialog({
 
           <div className="flex items-center justify-between rounded-lg border p-3 bg-muted/20">
             <div className="space-y-0.5">
-              <Label className="text-xs">Рекомендуем</Label>
-              <p className="text-[10px] text-muted-foreground">
-                Выделять способ оплаты бейджем «Рекомендуем» и поднимать вверх списка при оформлении заказа
-              </p>
+              <Label className="text-xs">{tr("common:recommended")}</Label>
+              <p className="text-[10px] text-muted-foreground">{tr("providers:highlightThePaymentMethodWithARecommendedBadge")}</p>
             </div>
             <Switch checked={isRecommended} onCheckedChange={setIsRecommended} />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Поддерживаемые валюты (теги)</Label>
+            <Label className="text-xs">{tr("providers:supportedCurrenciesTags")}</Label>
             <CurrencyTagSelect
               value={optionalCurrencies}
               onChange={setOptionalCurrencies}
-              placeholder="Выберите или введите валюту..."
+              placeholder={tr("common:selectOrEnterACurrency")}
             />
-            <p className="text-[10px] text-muted-foreground">
-              Дополнительные валюты, которые поддерживает платёжка (если для основной нет курса).
-            </p>
+            <p className="text-[10px] text-muted-foreground">{tr("providers:additionalCurrenciesThePaymentMethodSupportsIfThere")}</p>
           </div>
 
           {/* Настройка комиссии платежного провайдера */}
@@ -279,11 +273,8 @@ function ProviderFormDialog({
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label className="text-xs flex items-center gap-1.5">
-                  <Percent className="size-3.5 text-primary" /> Учитывать комиссию платёжной системы
-                </Label>
-                <p className="text-[11px] text-muted-foreground">
-                  Настройка тарифа платёжного шлюза для автоматического расчёта
-                </p>
+                  <Percent className="size-3.5 text-primary" /> {tr("providers:accountForThePaymentSystemFee")}</Label>
+                <p className="text-[11px] text-muted-foreground">{tr("providers:paymentGatewayFeeSetupForAutomaticCalculation")}</p>
               </div>
               <Switch checked={feeEnabled} onCheckedChange={setFeeEnabled} />
             </div>
@@ -291,7 +282,7 @@ function ProviderFormDialog({
             {feeEnabled && (
               <div className="space-y-3 pt-2 border-t text-xs">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Комиссия платёжного провайдера (%)</Label>
+                  <Label className="text-xs">{tr("providers:paymentProviderFee")}</Label>
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -305,18 +296,16 @@ function ProviderFormDialog({
                     />
                     <span className="text-xs font-semibold text-muted-foreground">%</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground">
-                    Процент, который шлюз взимает за эквайринг/обработку платежа.
-                  </p>
+                  <p className="text-[10px] text-muted-foreground">{tr("providers:thePercentageTheGatewayChargesForAcquiringPayment")}</p>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label className="text-xs">Прибавлять комиссию к сумме счёта</Label>
+                    <Label className="text-xs">{tr("providers:addTheFeeToTheBillAmount")}</Label>
                     <p className="text-[10px] text-muted-foreground">
                       {addFeeToAmount
-                        ? "Комиссию оплачивает покупатель (прибавляется к счёту при создании платежа)"
-                        : "Комиссию покрывает магазин (покупатель платит ровную сумму без наценки)"}
+                        ? tr("providers:theBuyerPaysTheFeeAddedToThe")
+                        : tr("providers:theStoreCoversTheFeeTheBuyerPays")}
                     </p>
                   </div>
                   <Switch checked={addFeeToAmount} onCheckedChange={setAddFeeToAmount} />
@@ -326,36 +315,34 @@ function ProviderFormDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Lua-скрипт обработки платежей</Label>
+            <Label className="text-xs">{tr("providers:paymentProcessingLuaScript")}</Label>
             <LuaScriptSelect
               value={scriptId}
               onChange={setScriptId}
               scripts={paymentScripts}
               kind="payment"
-              placeholder="Выберите скрипт обработки платежей..."
+              placeholder={tr("providers:selectAPaymentProcessingScript")}
             />
-            <p className="text-[10px] text-muted-foreground">
-              Скрипт формирует ссылки на оплату и проверяет webhook-нотификации
-            </p>
+            <p className="text-[10px] text-muted-foreground">{tr("providers:theScriptCreatesPaymentLinksAndVerifiesWebhook")}</p>
           </div>
         </div>
       ),
     },
     {
       id: "secrets",
-      label: "Ключи и секреты",
+      label: tr("common:keysAndSecrets"),
       icon: KeyRound,
-      badge: isEdit ? "Зашифровано" : undefined,
+      badge: isEdit ? tr("common:encrypted") : undefined,
       content: (
         <div className="space-y-3">
           <KeySecretEditor
-            title="Секретные ключи API"
+            title={tr("providers:secretAPIKeys")}
             description={
               isEdit
-                ? "Оставьте значения пустыми или {}, если не хотите менять сохранённые секреты"
+                ? tr("providers:leaveValuesEmptyOrIfYouDoNot")
                 : selectedScript
-                ? `Параметры интеграции для скрипта «${selectedScript.name || selectedScript.slug}»`
-                : "Укажите параметры и секретные ключи API платёжного шлюза"
+                ? tr("common:integrationParametersForTheScript", { arg0: selectedScript.name || selectedScript.slug })
+                : tr("providers:enterThePaymentGatewayParametersAndSecretAPI")
             }
             value={secretsText}
             schema={scriptSettingsSchema}
@@ -372,17 +359,17 @@ function ProviderFormDialog({
       <TabbedDialog
         open={open}
         onOpenChange={onOpenChange}
-        title={isEdit ? `Провайдер «${provider?.title || provider?.slug}»` : "Новый платёжный провайдер"}
-        description="Настройка шлюза приёма платежей и интеграции с платёжной системой"
+        title={isEdit ? tr("providers:provider", { arg0: provider?.title || provider?.slug }) : tr("providers:newPaymentProvider")}
+        description={tr("providers:paymentGatewayAndPaymentSystemIntegrationSetup")}
         tabs={tabs}
         primaryAction={{
-          label: isEdit ? "Сохранить изменения" : "Создать провайдера",
+          label: isEdit ? tr("common:saveChanges") : tr("common:createProvider"),
           onClick: () => save.mutate(),
           disabled: (!isEdit && slug.trim().length < 2) || save.isPending,
           loading: save.isPending,
         }}
         secondaryAction={{
-          label: "Отмена",
+          label: tr("common:cancel"),
           onClick: () => onOpenChange(false),
         }}
       />
@@ -400,6 +387,7 @@ function ProviderFormDialog({
 }
 
 export function PaymentProvidersPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const createScriptId = searchParams.get("create_from_script")
@@ -439,18 +427,18 @@ export function PaymentProvidersPage() {
       api.patch(`/v1/admin/purchases/providers/${id}`, { enabled }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-pay-providers"] })
-      toastSuccess("Статус провайдера обновлён")
+      toastSuccess(tr("common:providerStatusUpdated"))
     },
-    onError: (e: unknown) => toastError("Не удалось обновить статус", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToUpdateTheStatus"), getErrorDetail(e)),
   })
 
   const remove = useMutation({
     mutationFn: async (id: number) => api.delete(`/v1/admin/purchases/providers/${id}`),
     onSuccess: () => {
-      toastSuccess("Провайдер удалён")
+      toastSuccess(tr("providers:providerDeleted"))
       void qc.invalidateQueries({ queryKey: ["admin-pay-providers"] })
     },
-    onError: (e: unknown) => toastError("Не удалось удалить провайдера", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToDeleteTheProvider"), getErrorDetail(e)),
   })
 
   const [showArchived, setShowArchived] = useState(false)
@@ -458,19 +446,19 @@ export function PaymentProvidersPage() {
   const archive = useMutation({
     mutationFn: async (id: number) => api.post(`/v1/admin/purchases/providers/${id}/archive`),
     onSuccess: () => {
-      toastSuccess("Провайдер перемещён в архив")
+      toastSuccess(tr("providers:providerMovedToTheArchive"))
       void qc.invalidateQueries({ queryKey: ["admin-pay-providers"] })
     },
-    onError: (e: unknown) => toastError("Не удалось архивировать провайдера", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToArchiveTheProvider"), getErrorDetail(e)),
   })
 
   const unarchive = useMutation({
     mutationFn: async (id: number) => api.post(`/v1/admin/purchases/providers/${id}/unarchive`),
     onSuccess: () => {
-      toastSuccess("Провайдер восстановлен из архива")
+      toastSuccess(tr("providers:providerRestoredFromTheArchive"))
       void qc.invalidateQueries({ queryKey: ["admin-pay-providers"] })
     },
-    onError: (e: unknown) => toastError("Не удалось восстановить провайдера", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("common:failedToRestoreTheProvider"), getErrorDetail(e)),
   })
 
   const filteredProviders = useMemo(
@@ -484,18 +472,16 @@ export function PaymentProvidersPage() {
   const copyWebhookUrl = (slug: string) => {
     const url = `${window.location.origin}/api/v1/callback/payment/${slug}`
     void navigator.clipboard.writeText(url)
-      .then(() => toastSuccess("Webhook URL скопирован"))
-      .catch(() => toastError("Не удалось скопировать Webhook URL"))
+      .then(() => toastSuccess(tr("providers:webhookURLCopied")))
+      .catch(() => toastError(tr("providers:couldNotCopyTheWebhookURL")))
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Платёжные провайдеры</h1>
-          <p className="text-sm text-muted-foreground">
-            Шлюзы оплаты и интеграции с внешними системами
-          </p>
+          <h1 className="text-xl font-semibold">{tr("common:paymentProviders")}</h1>
+          <p className="text-sm text-muted-foreground">{tr("providers:paymentGatewaysAndIntegrationsWithExternalSystems")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -504,23 +490,22 @@ export function PaymentProvidersPage() {
             onClick={() => setShowArchived((v) => !v)}
           >
             <Archive className="mr-1.5 size-4" />
-            {showArchived ? "Активные" : "Архив"}
+            {showArchived ? tr("common:active3") : tr("common:archive")}
           </Button>
           {canCreate && (
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus className="mr-1.5 size-4" /> Добавить
-            </Button>
+              <Plus className="mr-1.5 size-4" /> {tr("common:add2")}</Button>
           )}
         </div>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Загрузка провайдеров…</p>}
+      {isLoading && <p className="text-sm text-muted-foreground">{tr("common:loadingProviders")}</p>}
 
       {!isLoading && filteredProviders.length === 0 && (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {showArchived
-            ? "Архив платёжных провайдеров пуст."
-            : "Нет подключенных провайдеров. Создайте первого провайдера, чтобы пользователи могли пополнять баланс."}
+            ? tr("providers:thePaymentProviderArchiveIsEmpty")
+            : tr("providers:noProvidersConnectedCreateTheFirstProviderSo")}
         </p>
       )}
 
@@ -547,7 +532,7 @@ export function PaymentProvidersPage() {
                       <div className="flex items-center gap-1.5">
                         <CardTitle className="text-base truncate">{p.title || p.slug}</CardTitle>
                         {p.is_recommended && (
-                          <Badge className="text-[10px] shrink-0">Рекомендуем</Badge>
+                          <Badge className="text-[10px] shrink-0">{tr("common:recommended")}</Badge>
                         )}
                       </div>
                       <p className="font-mono text-xs text-muted-foreground">{p.slug}</p>
@@ -567,8 +552,7 @@ export function PaymentProvidersPage() {
               </CardHeader>
               <CardContent className="space-y-2 text-xs">
                 <div className="flex flex-wrap items-center gap-1">
-                  <Badge variant="outline" className="font-mono text-[10px]">
-                    Основная: {p.currency}
+                  <Badge variant="outline" className="font-mono text-[10px]">{tr("providers:main")} {p.currency}
                   </Badge>
                   {p.currencies && p.currencies.length > 0 && (
                     p.currencies.map((c) => (
@@ -579,24 +563,22 @@ export function PaymentProvidersPage() {
                   )}
                   {p.fee_enabled && (
                     <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-500/30">
-                      +{p.fee_percent}% {p.add_fee_to_amount ? "к счёту" : "комиссия"}
+                      +{p.fee_percent}% {p.add_fee_to_amount ? tr("providers:toTheBill") : tr("providers:fee")}
                     </Badge>
                   )}
                 </div>
-                <div className="text-muted-foreground">
-                  Скрипт: {script ? <span className="text-foreground">{script.name ?? script.slug}</span> : <span className="italic">не выбран</span>}
+                <div className="text-muted-foreground">{tr("common:script3")} {script ? <span className="text-foreground">{script.name ?? script.slug}</span> : <span className="italic">{tr("providers:notSelected")}</span>}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t">
                   <button
                     type="button"
-                    title="Скопировать Webhook URL"
+                    title={tr("providers:copyWebhookURL")}
                     onClick={(e) => {
                       e.stopPropagation()
                       copyWebhookUrl(p.slug)
                     }}
                     className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                  >
-                    Webhook URL <Copy className="size-3" />
+                  >{tr("providers:webhookURL")} <Copy className="size-3" />
                   </button>
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     {canEdit && (
@@ -604,7 +586,7 @@ export function PaymentProvidersPage() {
                         size="icon"
                         variant="ghost"
                         className="size-7 text-muted-foreground hover:text-foreground"
-                        title={p.extra?.is_archived ? "Восстановить из архива" : "В архив"}
+                        title={p.extra?.is_archived ? tr("common:restoreFromArchive") : tr("common:archive2")}
                         onClick={() =>
                           p.extra?.is_archived ? unarchive.mutate(p.id) : archive.mutate(p.id)
                         }
@@ -622,7 +604,7 @@ export function PaymentProvidersPage() {
                         variant="ghost"
                         className="size-7 text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => {
-                          if (confirm(`Удалить провайдера ${p.slug}?`)) remove.mutate(p.id)
+                          if (confirm(tr("providers:deleteProvider", { arg0: p.slug }))) remove.mutate(p.id)
                         }}
                       >
                         <Trash2 className="size-3.5" />

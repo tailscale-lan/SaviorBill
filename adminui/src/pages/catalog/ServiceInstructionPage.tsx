@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -34,44 +36,12 @@ interface ServiceDetail {
 }
 
 const TEMPLATES: Record<string, string> = {
-  key: `### 🔑 Инструкция по активации лицензионного ключа
-
-Благодарим за покупку! Ваш персональный ключ доступа отображен выше.
-
-#### Быстрый старт:
-1. Перейдите на официальный сайт сервиса или откройте установленное приложение.
-2. Авторизуйтесь в свой личный профиль.
-3. Откройте раздел **«Активация кода / Redeem Code»** и введите полученный ключ.
-4. Подтвердите активацию нажатием кнопки **«Применить»**.
-
-> **Важно:** Сохраняйте этот ключ в надежном месте. При возникновении вопросов или задержек обратитесь в службу технической поддержки через раздел тикетов.
-`,
-  server: `### 🚀 Доступ к виртуальному серверу (VPS)
-
-Ваш сервер успешно сконфигурирован и готов к работе!
-
-#### Реквизиты подключения:
-- **IP-адрес:** \`{ip_address}\`
-- **Порт SSH:** \`22\`
-- **Пользователь:** \`root\`
-- **Авторизация:** по указанному вами SSH-ключу или временному паролю из письма.
-
-#### Подключение через консоль (Linux / macOS / PowerShell):
-\`\`\`bash
-ssh root@{ip_address}
-\`\`\`
-
-#### Первоначальная настройка:
-Рекомендуется сразу обновить пакеты системы:
-\`\`\`bash
-apt update && apt upgrade -y
-\`\`\`
-
-> **Безопасность:** Не передавайте реквизиты доступа третьим лицам.
-`,
+  get key() { return translate("catalog:activationInstructions") },
+  get server() { return translate("catalog:virtualServerVPSAccessYourServerHasBeen") },
 }
 
 export function ServiceInstructionPage() {
+  const { t: tr } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -110,29 +80,29 @@ export function ServiceInstructionPage() {
   }, [])
 
   const handleSelectMedia = (media: MediaPickerItem) => {
-    const alt = media.name || media.tag || "изображение"
+    const alt = media.name || media.tag || tr("catalog:image")
     insertTextIntoMonaco(`![${alt}](${media.url})\n`)
     setIsMediaPickerOpen(false)
   }
 
   const handleImageFile = useCallback(async (file: File) => {
     if (!file.type.startsWith("image/")) {
-      toastError("Ошибка", "Поддерживаются только изображения")
+      toastError(tr("common:error2"), tr("catalog:onlyImagesAreSupported"))
       return
     }
 
     setIsUploadingImage(true)
     try {
       const res = await uploadOwnMedia(file)
-      const cleanName = file.name.replace(/\.[^/.]+$/, "") || "изображение"
+      const cleanName = file.name.replace(/\.[^/.]+$/, "") || tr("catalog:image")
       insertTextIntoMonaco(`![${cleanName}](/api/media/${res.token})\n`)
-      toastSuccess("Изображение загружено и вставлено")
+      toastSuccess(tr("catalog:imageUploadedAndInserted"))
     } catch (e) {
-      toastError("Не удалось загрузить изображение", getErrorDetail(e))
+      toastError(tr("catalog:failedToUploadTheImage"), getErrorDetail(e))
     } finally {
       setIsUploadingImage(false)
     }
-  }, [insertTextIntoMonaco])
+  }, [tr, insertTextIntoMonaco])
 
   const handleImageInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -163,7 +133,7 @@ export function ServiceInstructionPage() {
     // Add context menu action for media library
     editor.addAction({
       id: "action-insert-media-picker",
-      label: "🖼️ Выбрать изображение из медиатеки...",
+      label: tr("catalog:selectAnImageFromTheMediaLibrary"),
       keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyI],
       contextMenuGroupId: "9_media",
       contextMenuOrder: 1,
@@ -175,7 +145,7 @@ export function ServiceInstructionPage() {
     // Add context menu action for uploading image file
     editor.addAction({
       id: "action-upload-media-file",
-      label: "📤 Загрузить изображение с устройства...",
+      label: tr("catalog:uploadAnImageFromTheDevice"),
       keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyI],
       contextMenuGroupId: "9_media",
       contextMenuOrder: 2,
@@ -196,7 +166,7 @@ export function ServiceInstructionPage() {
       editor.dispose()
       editorRef.current = null
     }
-  }, [])
+  }, [tr])
 
   // Clipboard paste and drag-and-drop listener for images
   useEffect(() => {
@@ -295,7 +265,7 @@ export function ServiceInstructionPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!id) throw new Error("ID услуги не определён")
+      if (!id) throw new Error(tr("catalog:serviceIDIsNotDefined"))
       const currentSettings = { ...(service?.settings || {}) }
       if (markdown.trim()) {
         currentSettings.instructions_md = markdown.trim()
@@ -311,12 +281,12 @@ export function ServiceInstructionPage() {
     },
     onSuccess: () => {
       setDirty(false)
-      toastSuccess("Инструкция сохранена")
+      toastSuccess(tr("catalog:instructionsSaved"))
       void qc.invalidateQueries({ queryKey: ["admin-service", Number(id)] })
       void qc.invalidateQueries({ queryKey: ["admin-services"] })
     },
     onError: (e) => {
-      toastError("Ошибка сохранения", getErrorDetail(e))
+      toastError(tr("common:saveError"), getErrorDetail(e))
     },
   })
 
@@ -356,17 +326,16 @@ export function ServiceInstructionPage() {
             className="h-7 px-2 text-xs"
             onClick={() => navigate(`/services/${id}`)}
           >
-            <ArrowLeft className="size-3.5 mr-1" /> К услуге
-          </Button>
+            <ArrowLeft className="size-3.5 mr-1" /> {tr("catalog:toTheService")}</Button>
           <div className="h-4 w-px bg-border/60" />
           <div className="flex items-center gap-1.5 text-xs truncate">
-            <span className="text-muted-foreground">Услуги</span>
+            <span className="text-muted-foreground">{tr("common:services")}</span>
             <span className="text-muted-foreground">/</span>
             <span className="font-mono text-muted-foreground truncate">
               {service?.name || service?.slug || `#${id}`}
             </span>
             <span className="text-muted-foreground">/</span>
-            <span className="font-semibold text-foreground">Инструкция (Markdown)</span>
+            <span className="font-semibold text-foreground">{tr("catalog:instructionsMarkdown")}</span>
           </div>
         </div>
 
@@ -378,8 +347,7 @@ export function ServiceInstructionPage() {
             className="h-7 text-xs gap-1"
             onClick={() => fileInputRef.current?.click()}
           >
-            <FileUp className="size-3" /> Загрузить .md
-          </Button>
+            <FileUp className="size-3" /> {tr("common:uploadMd")}</Button>
 
           <Button
             type="button"
@@ -387,10 +355,9 @@ export function ServiceInstructionPage() {
             size="sm"
             className="h-7 text-xs gap-1"
             onClick={() => setIsMediaPickerOpen(true)}
-            title="Выбрать изображение из медиатеки"
+            title={tr("catalog:selectAnImageFromTheMediaLibrary2")}
           >
-            <ImageIcon className="size-3" /> Медиатека
-          </Button>
+            <ImageIcon className="size-3" /> {tr("common:mediaLibrary")}</Button>
 
           <Button
             type="button"
@@ -399,10 +366,10 @@ export function ServiceInstructionPage() {
             className="h-7 text-xs gap-1"
             disabled={isUploadingImage}
             onClick={() => imageFileInputRef.current?.click()}
-            title="Загрузить изображение с устройства"
+            title={tr("catalog:uploadAnImageFromTheDevice2")}
           >
             {isUploadingImage ? <Loader2 className="size-3 animate-spin" /> : <Upload className="size-3" />}
-            <span>{isUploadingImage ? "Загрузка..." : "Загрузить фото"}</span>
+            <span>{isUploadingImage ? tr("common:loading") : tr("common:uploadPhoto")}</span>
           </Button>
 
           <Button
@@ -414,8 +381,8 @@ export function ServiceInstructionPage() {
               handleApplyTemplate(service?.delivery === "key" ? "key" : "server")
             }
           >
-            <Sparkles className="size-3" /> Шаблон:{" "}
-            {service?.delivery === "key" ? "Ключ" : "Сервер"}
+            <Sparkles className="size-3" /> {tr("common:template")}{" "}
+            {service?.delivery === "key" ? tr("common:key2") : tr("catalog:server")}
           </Button>
 
           <Button
@@ -426,7 +393,7 @@ export function ServiceInstructionPage() {
             className="h-7 text-xs gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs"
           >
             <Save className="size-3" />
-            <span>{saveMutation.isPending ? "Сохранение..." : "Сохранить"}</span>
+            <span>{saveMutation.isPending ? tr("common:saving") : tr("common:save")}</span>
           </Button>
         </div>
       </header>
@@ -437,11 +404,9 @@ export function ServiceInstructionPage() {
         <div className="flex flex-col border-r border-border/60 overflow-hidden bg-background">
           <div className="flex h-8 items-center justify-between border-b border-border/60 px-4 text-xs text-muted-foreground bg-muted/20 shrink-0">
             <span className="flex items-center gap-1.5 font-medium">
-              <Code2 className="size-3.5 text-primary" /> Редактор Markdown
-            </span>
+              <Code2 className="size-3.5 text-primary" /> {tr("catalog:markdownEditor")}</span>
             <span className="text-[11px] font-mono text-muted-foreground">
-              {markdown.length} символов · {markdown.split("\n").length} строк
-            </span>
+              {markdown.length} {tr("catalog:characters")} {markdown.split("\n").length} {tr("catalog:lines")}</span>
           </div>
           <div ref={editorHostRef} className="flex-1 w-full min-h-0" />
         </div>
@@ -450,17 +415,14 @@ export function ServiceInstructionPage() {
         <div className="flex flex-col overflow-hidden bg-background/50">
           <div className="flex h-8 items-center justify-between border-b border-border/60 px-4 text-xs text-muted-foreground bg-muted/20 shrink-0">
             <span className="flex items-center gap-1.5 font-medium">
-              <Eye className="size-3.5 text-primary" /> Превью для покупателя
-            </span>
+              <Eye className="size-3.5 text-primary" /> {tr("catalog:buyerPreview")}</span>
           </div>
           <div className="flex-1 overflow-y-auto p-6 lg:p-8">
             <div className="max-w-2xl mx-auto">
               {markdown.trim() ? (
                 <MarkdownPreview content={markdown} bare />
               ) : (
-                <div className="text-center py-16 text-xs text-muted-foreground border border-dashed border-border/60 rounded-xl p-8">
-                  Инструкция пуста. Введите текст слева, выберите шаблон или вставьте изображение.
-                </div>
+                <div className="text-center py-16 text-xs text-muted-foreground border border-dashed border-border/60 rounded-xl p-8">{tr("catalog:theInstructionsAreEmptyEnterTextOnThe")}</div>
               )}
             </div>
           </div>

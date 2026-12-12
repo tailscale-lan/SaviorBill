@@ -1,3 +1,5 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useRef, useState, useMemo, useCallback } from "react"
 import * as monaco from "monaco-editor"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -55,7 +57,7 @@ const SAMPLE_CONTEXT: Record<string, string | number> = {
   "order.id": "1089",
   "order.service_name": "Premium VPN 1 Month",
   "order.amount": "499.00 ₽",
-  "order.status": "Выдан",
+  get "order.status"() { return translate("email:issued") },
   "service.name": "Premium VPN",
   "reset_link": "https://saviorbill.example/reset-password?token=sample_token_xyz123",
   "verify_link": "https://saviorbill.example/verify-email?token=sample_verify_xyz",
@@ -141,6 +143,7 @@ export function EmailTemplateEditor({
   template: TemplateDetail
   canEdit: boolean
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const editorHostRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
@@ -253,12 +256,12 @@ export function EmailTemplateEditor({
       })
     },
     onSuccess: () => {
-      toastSuccess("Шаблон сохранён")
+      toastSuccess(tr("email:templateSaved"))
       void qc.invalidateQueries({ queryKey: ["admin-email-templates"] })
       void qc.invalidateQueries({ queryKey: ["admin-email-template-detail", template.id] })
     },
     onError: (e: unknown) => {
-      toastError("Ошибка сохранения", getErrorDetail(e))
+      toastError(tr("common:saveError"), getErrorDetail(e))
     },
   })
 
@@ -310,7 +313,7 @@ export function EmailTemplateEditor({
   function handleCopyCode() {
     void navigator.clipboard.writeText(bodyCode)
     setCopied(true)
-    toastSuccess("Код скопирован в буфер")
+    toastSuccess(tr("email:codeCopiedToClipboard"))
     setTimeout(() => setCopied(false), 2000)
   }
 
@@ -332,9 +335,7 @@ export function EmailTemplateEditor({
             {template.slug}
           </Badge>
           {isDirty && (
-            <span className="flex items-center gap-1 text-xs text-amber-500 font-medium animate-pulse shrink-0">
-              ● Не сохранено
-            </span>
+            <span className="flex items-center gap-1 text-xs text-amber-500 font-medium animate-pulse shrink-0">{tr("email:notSaved")}</span>
           )}
         </div>
 
@@ -355,7 +356,7 @@ export function EmailTemplateEditor({
                   </Button>
                 }
               />
-              <TooltipContent>Развернуть предпросмотр</TooltipContent>
+              <TooltipContent>{tr("email:expandPreview")}</TooltipContent>
             </Tooltip>
           )}
 
@@ -368,7 +369,7 @@ export function EmailTemplateEditor({
                   variant="ghost"
                   size="icon"
                   className="size-8 text-muted-foreground hover:text-foreground"
-                  aria-label="Настройки шаблона"
+                  aria-label={tr("email:templateSettings")}
                 >
                   <MoreVertical className="size-4" />
                 </Button>
@@ -378,7 +379,7 @@ export function EmailTemplateEditor({
               {canEdit && (
                 <DropdownMenuItem onClick={() => setEditMetaOpen(true)}>
                   <Pencil className="size-4 mr-2" />
-                  <span>Редактировать...</span>
+                  <span>{tr("email:edit")}</span>
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
@@ -386,7 +387,7 @@ export function EmailTemplateEditor({
                 className="flex items-center justify-between px-2.5 py-1.5 text-xs text-foreground cursor-pointer"
                 onClick={() => canEdit && setIsHtml(!isHtml)}
               >
-                <span>HTML-формат</span>
+                <span>{tr("email:htmlFormat")}</span>
                 <Switch
                   checked={isHtml}
                   onCheckedChange={setIsHtml}
@@ -398,7 +399,7 @@ export function EmailTemplateEditor({
                 className="flex items-center justify-between px-2.5 py-1.5 text-xs text-foreground cursor-pointer"
                 onClick={() => canEdit && setIsActive(!isActive)}
               >
-                <span>Активен</span>
+                <span>{tr("common:active2")}</span>
                 <Switch
                   checked={isActive}
                   onCheckedChange={setIsActive}
@@ -423,14 +424,14 @@ export function EmailTemplateEditor({
                       )}
                       onClick={() => save.mutate()}
                       disabled={!isDirty || save.isPending}
-                      aria-label="Сохранить (Ctrl+S)"
+                      aria-label={tr("email:saveCtrlS")}
                     >
                       <Save className="size-4" />
                     </Button>
                   </span>
                 }
               />
-              <TooltipContent>Сохранить (Ctrl+S)</TooltipContent>
+              <TooltipContent>{tr("email:saveCtrlS")}</TooltipContent>
             </Tooltip>
           )}
         </div>
@@ -454,13 +455,11 @@ export function EmailTemplateEditor({
         >
           {/* Поле темы письма */}
           <div className="flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-1.5 shadow-2xs shrink-0">
-            <span className="text-xs font-medium text-muted-foreground shrink-0">
-              Тема письма (Jinja2):
-            </span>
+            <span className="text-xs font-medium text-muted-foreground shrink-0">{tr("email:emailSubjectJinja2")}</span>
             <Input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Например: Сброс пароля для {{ user.login }}"
+              placeholder={tr("email:forExamplePasswordResetForUserLogin")}
               disabled={!canEdit}
               className="h-7 border-0 bg-transparent px-1 font-mono text-xs focus-visible:ring-0 shadow-none"
             />
@@ -471,7 +470,7 @@ export function EmailTemplateEditor({
             <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2 text-xs shrink-0">
               <div className="flex items-center gap-2 font-medium text-foreground">
                 <Code2 className="size-4 text-primary" />
-                <span>Редактор кода ({isHtml ? "HTML" : "Текст"})</span>
+                <span>{tr("email:codeEditor")}{isHtml ? "HTML" : tr("email:text")})</span>
               </div>
               <div className="flex items-center gap-1">
                 <Button
@@ -480,7 +479,7 @@ export function EmailTemplateEditor({
                   size="icon-xs"
                   className="size-6 text-muted-foreground hover:text-foreground"
                   onClick={handleCopyCode}
-                  title="Скопировать код"
+                  title={tr("common:copyCode")}
                 >
                   {copied ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
                 </Button>
@@ -496,7 +495,7 @@ export function EmailTemplateEditor({
             role="separator"
             tabIndex={0}
             aria-orientation="vertical"
-            aria-label="Изменить пропорции колонок"
+            aria-label={tr("email:changeColumnProportions")}
             onMouseDown={handleMouseDown}
             className={cn(
               "w-2 relative flex items-center justify-center cursor-col-resize group select-none shrink-0 transition-colors mx-0.5",
@@ -522,10 +521,9 @@ export function EmailTemplateEditor({
             <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2 text-xs shrink-0">
               <div className="flex items-center gap-2 font-medium text-foreground truncate">
                 <Eye className="size-4 text-emerald-500 shrink-0" />
-                <span className="truncate">Предпросмотр письма</span>
+                <span className="truncate">{tr("email:emailPreview")}</span>
                 <span className="hidden sm:inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground shrink-0">
-                  <Sparkles className="size-2.5 text-primary" /> Демо-данные
-                </span>
+                  <Sparkles className="size-2.5 text-primary" /> {tr("email:demoData")}</span>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -539,7 +537,7 @@ export function EmailTemplateEditor({
                         ? "bg-muted text-foreground"
                         : "text-muted-foreground hover:text-foreground",
                     )}
-                    title="Десктоп"
+                    title={tr("email:desktop")}
                   >
                     <Laptop className="size-3.5" />
                   </button>
@@ -552,7 +550,7 @@ export function EmailTemplateEditor({
                         ? "bg-muted text-foreground"
                         : "text-muted-foreground hover:text-foreground",
                     )}
-                    title="Мобильный (380px)"
+                    title={tr("email:mobile380px")}
                   >
                     <Smartphone className="size-3.5" />
                   </button>
@@ -564,7 +562,7 @@ export function EmailTemplateEditor({
                   size="icon-xs"
                   className="size-6 text-muted-foreground hover:text-foreground"
                   onClick={handleOpenNewTab}
-                  title="Открыть в новой вкладке"
+                  title={tr("common:openInANewTab")}
                 >
                   <ExternalLink className="size-3" />
                 </Button>
@@ -579,13 +577,13 @@ export function EmailTemplateEditor({
                         size="icon-xs"
                         className="size-6 text-muted-foreground hover:text-foreground"
                         onClick={() => setIsPreviewCollapsed(true)}
-                        aria-label="Свернуть предпросмотр"
+                        aria-label={tr("email:collapsePreview")}
                       >
                         <Eye className="size-3.5" />
                       </Button>
                     }
                   />
-                  <TooltipContent>Свернуть предпросмотр</TooltipContent>
+                  <TooltipContent>{tr("email:collapsePreview")}</TooltipContent>
                 </Tooltip>
               </div>
             </div>
@@ -595,18 +593,17 @@ export function EmailTemplateEditor({
               <div className="border-b bg-background/80 px-4 py-2.5 text-xs space-y-1 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-sm text-foreground truncate">
-                    {previewSubject || "Без темы"}
+                    {previewSubject || tr("email:noSubject")}
                   </span>
-                  <span className="text-[11px] text-muted-foreground shrink-0">
-                    Сегодня, {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  <span className="text-[11px] text-muted-foreground shrink-0">{tr("email:today")} {formatLocal(new Date(), "time", { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px] text-muted-foreground truncate">
                   <Mail className="size-3 shrink-0" />
-                  <span className="font-medium text-foreground">SaviorBill</span>
-                  <span>&lt;noreply@saviorbill.test&gt;</span>
+                  <span className="font-medium text-foreground">{tr("email:saviorbill")}</span>
+                  <span>{tr("email:noreplySaviorbillTest")}</span>
                   <span className="mx-1">→</span>
-                  <span className="truncate">alex_dev &lt;alex@example.com&gt;</span>
+                  <span className="truncate">{tr("email:alexDevAlexExampleCom")}</span>
                 </div>
               </div>
 
@@ -619,7 +616,7 @@ export function EmailTemplateEditor({
                   )}
                 >
                   <iframe
-                    title="Email Live Preview"
+                    title={tr("email:emailLivePreview")}
                     srcDoc={previewDocument}
                     className="size-full border-0 bg-white"
                     sandbox="allow-same-origin"

@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Loader2, RotateCcw } from "lucide-react"
@@ -25,17 +27,17 @@ import { Skeleton } from "@/components/shadsnui/skeleton"
 
 /** Роли цветов темы — ключи внутри JSON-настройки `ui.{scope}.theme`. */
 const ADMIN_THEME_COLORS = [
-  { key: "primary", label: "Акцент", fallback: "#009080" },
-  { key: "primaryDark", label: "Акцент тёмный", fallback: "#0C5E53" },
-  { key: "surface", label: "Подложка", fallback: "#0D504B" },
+  { key: "primary", get label() { return translate("settings:accent") }, fallback: "#009080" },
+  { key: "primaryDark", get label() { return translate("settings:darkAccent") }, fallback: "#0C5E53" },
+  { key: "surface", get label() { return translate("settings:backdrop") }, fallback: "#0D504B" },
 ] as const
 
 const CLIENT_THEME_COLORS = [
-  { key: "primary", label: "Основной акцент", fallback: "#009080" },
-  { key: "accentHover", label: "Акцент при наведении", fallback: "#00A896" },
-  { key: "primaryDark", label: "Тёмный оттенок акцента", fallback: "#0C5E53" },
-  { key: "background", label: "Фон холста", fallback: "#0A0A0B" },
-  { key: "surface", label: "Фон карточек", fallback: "#171719" },
+  { key: "primary", get label() { return translate("settings:primaryAccent") }, fallback: "#009080" },
+  { key: "accentHover", get label() { return translate("settings:hoverAccent") }, fallback: "#00A896" },
+  { key: "primaryDark", get label() { return translate("settings:darkAccentShade") }, fallback: "#0C5E53" },
+  { key: "background", get label() { return translate("settings:canvasBackground") }, fallback: "#0A0A0B" },
+  { key: "surface", get label() { return translate("settings:cardBackground") }, fallback: "#171719" },
 ] as const
 
 function ColorField({
@@ -93,6 +95,7 @@ export function ThemeSettings({
   scope: "admin" | "client"
   embedded?: boolean
 }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const { map, isLoading } = useSettingsMap()
   const savedRaw = map.get(`ui.${scope}.theme`) ?? ""
@@ -119,12 +122,12 @@ export function ThemeSettings({
     mutationFn: async (value: string) =>
       api.put(`/v1/branding/${scope}`, { theme: value ? JSON.parse(value) : defaults }),
     onSuccess: () => {
-      toastSuccess("Тема сохранена")
+      toastSuccess(tr("settings:themeSaved"))
       setDraft(null)
       void qc.invalidateQueries({ queryKey: ["admin-settings-all"] })
       void qc.invalidateQueries({ queryKey: ["branding-admin"] })
     },
-    onError: () => toastError("Не удалось сохранить тему"),
+    onError: () => toastError(tr("settings:failedToSaveTheTheme")),
   })
 
   if (isLoading) {
@@ -134,7 +137,7 @@ export function ThemeSettings({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Цвета темы</CardTitle>
+          <CardTitle>{tr("settings:themeColors")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-24 w-full" />
@@ -148,10 +151,8 @@ export function ThemeSettings({
       <div className="space-y-4 pt-1">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-sm font-medium">Цветовая палитра</h4>
-            <p className="text-xs text-muted-foreground">
-              Акцентные и фоновые оттенки интерфейса.
-            </p>
+            <h4 className="text-sm font-medium">{tr("settings:colorPalette")}</h4>
+            <p className="text-xs text-muted-foreground">{tr("settings:accentAndBackgroundShadesOfTheInterface")}</p>
           </div>
           <Button
             size="sm"
@@ -163,8 +164,7 @@ export function ThemeSettings({
               save.mutate("")
             }}
           >
-            <RotateCcw className="mr-1.5 size-3.5" /> Сбросить
-          </Button>
+            <RotateCcw className="mr-1.5 size-3.5" /> {tr("common:reset")}</Button>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {colors.map((c) => (
@@ -180,17 +180,13 @@ export function ThemeSettings({
         </div>
         {dirty && (
           <div className="flex justify-end gap-2 pt-1">
-            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-              Отменить
-            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>{tr("common:cancel2")}</Button>
             <Button
               size="sm"
               disabled={save.isPending}
               onClick={() => save.mutate(JSON.stringify(current))}
             >
-              {save.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
-              Сохранить палитру
-            </Button>
+              {save.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}{tr("settings:savePalette")}</Button>
           </div>
         )}
       </div>
@@ -200,10 +196,8 @@ export function ThemeSettings({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Цвета темы</CardTitle>
-        <CardDescription>
-          Отдаются клиенту вместе с остальным брендингом.
-        </CardDescription>
+        <CardTitle>{tr("settings:themeColors")}</CardTitle>
+        <CardDescription>{tr("settings:sentToTheClientAlongWithTheRest")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {colors.map((c) => (
@@ -225,21 +219,16 @@ export function ThemeSettings({
             save.mutate("")
           }}
         >
-          <RotateCcw className="size-4" /> Сбросить
-        </Button>
+          <RotateCcw className="size-4" /> {tr("common:reset")}</Button>
         {dirty && (
           <div className="flex gap-2">
-            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-              Отменить
-            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>{tr("common:cancel2")}</Button>
             <Button
               size="sm"
               disabled={save.isPending}
               onClick={() => save.mutate(JSON.stringify(current))}
             >
-              {save.isPending && <Loader2 className="size-4 animate-spin" />}
-              Сохранить
-            </Button>
+              {save.isPending && <Loader2 className="size-4 animate-spin" />}{tr("common:save")}</Button>
           </div>
         )}
       </CardFooter>

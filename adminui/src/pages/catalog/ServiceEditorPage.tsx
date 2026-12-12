@@ -1,3 +1,5 @@
+import { getLocale } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom"
@@ -178,11 +180,12 @@ function translit(str: string): string {
 }
 
 function InfoTip({ content }: { content: React.ReactNode }) {
+  const { t: tr } = useTranslation()
   return (
     <Tooltip>
       <TooltipTrigger
         type="button"
-        aria-label="Подсказка"
+        aria-label={tr("catalog:hint")}
         title={typeof content === "string" ? content : undefined}
         className="inline-flex items-center justify-center text-muted-foreground/70 hover:text-foreground transition-colors p-0.5 rounded-full cursor-help"
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
@@ -326,6 +329,7 @@ function buildServiceSnapshot(data: {
 }
 
 export function ServiceEditorPage() {
+  const { t: tr } = useTranslation()
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -807,14 +811,14 @@ export function ServiceEditorPage() {
   const validationErrors = useMemo(() => {
     const errors: Record<string, string> = {}
 
-    if (!name.trim()) errors.name = "Название услуги обязательно"
-    if (!slug.trim()) errors.slug = "Slug обязателен"
+    if (!name.trim()) errors.name = tr("catalog:serviceNameIsRequired")
+    if (!slug.trim()) errors.slug = tr("catalog:slugIsRequired")
 
     // Цена
     if (priceType === "fixed" || priceType === "configurable") {
       const numPrice = parseFloat(price)
       if (isNaN(numPrice) || numPrice < 0) {
-        errors.price = "Цена не может быть отрицательной"
+        errors.price = tr("catalog:thePriceCannotBeNegative")
       }
     }
 
@@ -823,25 +827,25 @@ export function ServiceEditorPage() {
       const minN = parseFloat(customMin)
       const maxN = parseFloat(customMax)
       if (isNaN(minN) || minN <= 0) {
-        errors.customMin = "Мин. сумма должна быть больше 0"
+        errors.customMin = tr("catalog:minAmountMustBeGreaterThan0")
       }
       if (isNaN(maxN) || maxN <= 0) {
-        errors.customMax = "Макс. сумма должна быть больше 0"
+        errors.customMax = tr("catalog:maxAmountMustBeGreaterThan0")
       } else if (!isNaN(minN) && maxN < minN) {
-        errors.customMax = "Максимум не может быть меньше минимума"
+        errors.customMax = tr("catalog:theMaximumCannotBeLessThanTheMinimum")
       }
       if (customStep.trim()) {
         const stepN = parseFloat(customStep)
         if (isNaN(stepN) || stepN <= 0) {
-          errors.customStep = "Шаг должен быть больше 0"
+          errors.customStep = tr("catalog:theStepMustBeGreaterThan0")
         } else if (!isNaN(minN) && !isNaN(maxN) && maxN > minN) {
           if (stepN > maxN - minN) {
-            errors.customStep = "Шаг не может превышать разницу между максимумом и минимумом"
+            errors.customStep = tr("catalog:theStepCannotExceedTheDifferenceBetweenThe")
           } else {
             const rangeCents = Math.round((maxN - minN) * 100)
             const stepCents = Math.round(stepN * 100)
             if (rangeCents % stepCents !== 0) {
-              errors.customStep = `Диапазон (${(maxN - minN).toFixed(2)}) не делится нацело на шаг ${stepN}`
+              errors.customStep = tr("catalog:theRangeIsNotEvenlyDivisibleByStep", { arg0: (maxN - minN).toFixed(2), arg1: stepN })
             }
           }
         }
@@ -851,13 +855,13 @@ export function ServiceEditorPage() {
     // Tiered
     if (priceType === "tiered") {
       if (tierPlans.length === 0) {
-        errors.tiers = "Добавьте хотя бы один тарифный план"
+        errors.tiers = tr("catalog:addAtLeastOnePlan")
       } else {
         tierPlans.forEach((plan, idx) => {
-          if (!plan.title.trim()) errors[`tier_${idx}_title`] = "Укажите название"
-          if (!plan.code.trim()) errors[`tier_${idx}_code`] = "Укажите код"
+          if (!plan.title.trim()) errors[`tier_${idx}_title`] = tr("catalog:enterAName")
+          if (!plan.code.trim()) errors[`tier_${idx}_code`] = tr("catalog:enterTheCode")
           const p = parseFloat(plan.price)
-          if (isNaN(p) || p <= 0) errors[`tier_${idx}_price`] = "Цена должна быть > 0"
+          if (isNaN(p) || p <= 0) errors[`tier_${idx}_price`] = tr("catalog:thePriceMustBe0")
         })
       }
     }
@@ -865,24 +869,24 @@ export function ServiceEditorPage() {
     // Configurable
     if (priceType === "configurable") {
       if (compList.length === 0) {
-        errors.configurable = "Добавьте хотя бы один компонент"
+        errors.configurable = tr("catalog:addAtLeastOneComponent")
       } else {
         compList.forEach((comp, idx) => {
-          if (!comp.name.trim()) errors[`comp_${idx}_name`] = "Укажите название"
-          if (!comp.code.trim()) errors[`comp_${idx}_code`] = "Укажите код"
+          if (!comp.name.trim()) errors[`comp_${idx}_name`] = tr("catalog:enterAName")
+          if (!comp.code.trim()) errors[`comp_${idx}_code`] = tr("catalog:enterTheCode")
           const up = parseFloat(comp.unit_price)
-          if (isNaN(up) || up < 0) errors[`comp_${idx}_price`] = "Цена не может быть < 0"
+          if (isNaN(up) || up < 0) errors[`comp_${idx}_price`] = tr("catalog:thePriceCannotBe0")
         })
       }
     }
 
     // Delivery
     if (delivery === "lua" && !luaScriptId) {
-      errors.delivery = "Выберите скрипт автоматизации для доставки"
+      errors.delivery = tr("catalog:selectAnAutomationScriptForDelivery")
     }
 
     return errors
-  }, [
+  }, [tr,
     name,
     slug,
     price,
@@ -903,7 +907,7 @@ export function ServiceEditorPage() {
     mutationFn: async () => {
       if (hasErrors) {
         const firstErr = Object.values(validationErrors)[0]
-        throw new Error(`Проверьте форму: ${firstErr}`)
+        throw new Error(tr("catalog:checkTheForm", { arg0: firstErr }))
       }
 
       let params: Record<string, unknown>
@@ -912,7 +916,7 @@ export function ServiceEditorPage() {
         params = JSON.parse(paramsText || "{}")
         settings = JSON.parse(settingsText || "{}")
       } catch {
-        throw new Error("Некорректный JSON в параметрах или настройках")
+        throw new Error(tr("catalog:invalidJSONInParametersOrSettings"))
       }
 
       if (instructionsMd.trim()) {
@@ -1004,8 +1008,8 @@ export function ServiceEditorPage() {
       }
     },
     onSuccess: (data: ServiceAdmin) => {
-      toastSuccess(isNew ? "Услуга успешно создана" : "Изменения сохранены")
-      data.warnings?.forEach((w) => toastError("Предупреждение", w))
+      toastSuccess(isNew ? tr("catalog:serviceCreated") : tr("catalog:changesSaved"))
+      data.warnings?.forEach((w) => toastError(tr("catalog:warning"), w))
       setInitialSnapshot(currentSnapshot)
       void qc.invalidateQueries({ queryKey: ["admin-services"] })
       if (isNew) {
@@ -1016,7 +1020,7 @@ export function ServiceEditorPage() {
     },
     onError: (e) => {
       const detail = getErrorDetail(e)
-      toastError("Ошибка сохранения", detail || (e as Error).message)
+      toastError(tr("common:saveError"), detail || (e as Error).message)
     },
   })
 
@@ -1024,11 +1028,11 @@ export function ServiceEditorPage() {
     setHasSubmitted(true)
     if (hasErrors) {
       const firstErr = Object.values(validationErrors)[0]
-      toastError("Проверьте форму", firstErr || "Заполните обязательные поля")
+      toastError(tr("catalog:checkTheForm2"), firstErr || tr("catalog:fillInTheRequiredFields"))
       return
     }
     saveMutation.mutate()
-  }, [hasErrors, validationErrors, saveMutation])
+  }, [tr, hasErrors, validationErrors, saveMutation])
 
   const handleSaveRef = useRef(handleSave)
   useEffect(() => {
@@ -1053,35 +1057,35 @@ export function ServiceEditorPage() {
   const deleteMutation = useMutation({
     mutationFn: async () => api.delete(`/v1/admin/services/${serviceId}`),
     onSuccess: () => {
-      toastSuccess("Услуга удалена (или перемещена в архив при наличии заказов)")
+      toastSuccess(tr("catalog:serviceDeletedOrMovedToTheArchiveIf"))
       void qc.invalidateQueries({ queryKey: ["admin-services"] })
       navigate("/services", { replace: true })
     },
-    onError: (e) => toastError("Не удалось удалить услугу", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:failedToDeleteTheService"), getErrorDetail(e)),
   })
 
   // Архивирование и разархивирование
   const archiveMutation = useMutation({
     mutationFn: async () => api.post(`/v1/admin/services/${serviceId}/archive`),
     onSuccess: () => {
-      toastSuccess("Услуга перемещена в архив")
+      toastSuccess(tr("catalog:serviceMovedToTheArchive"))
       setIsArchived(true)
       setIsActive(false)
       void qc.invalidateQueries({ queryKey: ["admin-service", serviceId] })
       void qc.invalidateQueries({ queryKey: ["admin-services"] })
     },
-    onError: (e) => toastError("Не удалось переместить в архив", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:failedToMoveToTheArchive"), getErrorDetail(e)),
   })
 
   const unarchiveMutation = useMutation({
     mutationFn: async () => api.post(`/v1/admin/services/${serviceId}/unarchive`),
     onSuccess: () => {
-      toastSuccess("Услуга восстановлена из архива")
+      toastSuccess(tr("catalog:serviceRestoredFromTheArchive"))
       setIsArchived(false)
       void qc.invalidateQueries({ queryKey: ["admin-service", serviceId] })
       void qc.invalidateQueries({ queryKey: ["admin-services"] })
     },
-    onError: (e) => toastError("Не удалось восстановить услугу", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:failedToRestoreTheService"), getErrorDetail(e)),
   })
 
   // Быстрый импорт ключей
@@ -1091,14 +1095,14 @@ export function ServiceEditorPage() {
       return (await api.post(`/v1/admin/services/${serviceId}/keys/import`, { values })).data
     },
     onSuccess: (data: { added: number; skipped: number }) => {
-      toastSuccess(`Импортировано: ${data.added}${data.skipped ? `, пропущено дублей: ${data.skipped}` : ""}`)
+      toastSuccess(tr("catalog:imported", { arg0: data.added, arg1: data.skipped ? tr("catalog:duplicatesSkipped", { arg0: data.skipped }) : "" }))
       setQuickImportText("")
       setQuickImportOpen(false)
       void qc.invalidateQueries({ queryKey: ["admin-service-stock", serviceId] })
       void qc.invalidateQueries({ queryKey: ["admin-service-keys", serviceId] })
       void qc.invalidateQueries({ queryKey: ["admin-service-keys-overview"] })
     },
-    onError: (e) => toastError("Ошибка импорта ключей", getErrorDetail(e)),
+    onError: (e) => toastError(tr("catalog:keyImportError"), getErrorDetail(e)),
   })
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1107,9 +1111,9 @@ export function ServiceEditorPage() {
     try {
       const content = await file.text()
       setQuickImportText(content)
-      toastSuccess(`Файл ${file.name} загружен`)
+      toastSuccess(tr("catalog:fileUploaded", { arg0: file.name }))
     } catch (err) {
-      toastError("Ошибка чтения файла", String(err))
+      toastError(tr("catalog:errorReadingTheFile"), String(err))
     }
     e.target.value = ""
   }
@@ -1144,9 +1148,7 @@ export function ServiceEditorPage() {
 
   if (!isNew && isServiceLoading) {
     return (
-      <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-        Загрузка параметров услуги…
-      </div>
+      <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">{tr("catalog:loadingServiceParameters")}</div>
     )
   }
 
@@ -1160,7 +1162,7 @@ export function ServiceEditorPage() {
             size="icon"
             className="size-9 rounded-xl border hover:bg-muted"
             onClick={handleBack}
-            title="Назад к списку услуг"
+            title={tr("catalog:backToTheServiceList")}
           >
             <ArrowLeft className="size-4" />
           </Button>
@@ -1168,7 +1170,7 @@ export function ServiceEditorPage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold tracking-tight text-foreground">
-                {isNew ? "Создание услуги" : name || "Редактирование услуги"}
+                {isNew ? tr("catalog:createService") : name || tr("catalog:editService")}
               </h1>
               {!isNew && slug && (
                 <Badge variant="outline" className="font-mono text-xs">
@@ -1177,19 +1179,16 @@ export function ServiceEditorPage() {
               )}
               {!isNew && !isDirty && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full font-medium">
-                  <Check className="size-3" /> Сохранено
-                </span>
+                  <Check className="size-3" /> {tr("catalog:saved")}</span>
               )}
               {isDirty && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full font-medium">
-                  Есть несохраненные изменения
-                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-full font-medium">{tr("catalog:thereAreUnsavedChanges")}</span>
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
               {isNew
-                ? "Заполните реквизиты, настройте ценообразование и выберите способ автоматической выдачи."
-                : `ID товара: #${serviceId}`}
+                ? tr("catalog:fillInTheDetailsSetUpPricingAnd")
+                : tr("catalog:productID", { arg0: serviceId })}
             </p>
           </div>
         </div>
@@ -1203,15 +1202,12 @@ export function ServiceEditorPage() {
               className="gap-2 shadow-xs transition-all"
             >
               <Save className="size-4" />
-              {saveMutation.isPending ? "Сохранение…" : isNew ? "Создать услугу" : "Сохранить"}
-              <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-primary-foreground/20 rounded">
-                Ctrl+S
-              </kbd>
+              {saveMutation.isPending ? tr("common:saving2") : isNew ? tr("catalog:createService2") : tr("common:save")}
+              <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-primary-foreground/20 rounded">{tr("catalog:ctrlS")}</kbd>
             </Button>
           ) : (
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground px-3 py-1.5 border rounded-lg bg-muted/20">
-              <Check className="size-3.5 text-emerald-500" /> Все изменения сохранены
-            </div>
+              <Check className="size-3.5 text-emerald-500" /> {tr("catalog:allChangesSaved")}</div>
           )}
         </div>
       </div>
@@ -1225,17 +1221,16 @@ export function ServiceEditorPage() {
           <Card className="bg-card/90 shadow-2xs border-border/80">
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Package className="size-4 text-primary" /> Основная информация
-              </CardTitle>
+                <Package className="size-4 text-primary" /> {tr("catalog:basicInformation")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>Название услуги *</Label>
+                  <Label>{tr("catalog:serviceName")}</Label>
                   <Input
                     value={name}
                     onChange={(e) => handleNameChange(e.target.value)}
-                    placeholder="Название услуги"
+                    placeholder={tr("catalog:serviceName2")}
                     className={hasSubmitted && validationErrors.name ? "border-destructive focus-visible:ring-destructive" : ""}
                   />
                   {hasSubmitted && validationErrors.name && (
@@ -1247,9 +1242,8 @@ export function ServiceEditorPage() {
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Label>Slug (URL идентификатор) *</Label>
-                    <span className="text-[11px] text-muted-foreground font-mono">
-                      /services/{slug || "…"}
+                    <Label>{tr("catalog:slugURLIdentifier")}</Label>
+                    <span className="text-[11px] text-muted-foreground font-mono">{tr("catalog:services")}{slug || "…"}
                     </span>
                   </div>
                   <Input
@@ -1259,7 +1253,7 @@ export function ServiceEditorPage() {
                       setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))
                       setSlugManuallyEdited(true)
                     }}
-                    placeholder="slug-uslugi"
+                    placeholder={tr("catalog:slugUslugi")}
                     className={`font-mono text-xs ${hasSubmitted && validationErrors.slug ? "border-destructive focus-visible:ring-destructive" : ""}`}
                   />
                   {hasSubmitted && validationErrors.slug && (
@@ -1273,7 +1267,7 @@ export function ServiceEditorPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 {/* Кастомный древовидный селектор каталогов */}
                 <div className="space-y-1.5 sm:col-span-1">
-                  <Label>Каталог</Label>
+                  <Label>{tr("common:catalog")}</Label>
                   <CatalogTreeSelect
                     catalogs={catalogs}
                     value={catalogId}
@@ -1285,10 +1279,10 @@ export function ServiceEditorPage() {
                 <div className="space-y-1.5 sm:col-span-1">
                   <Label>
                     {priceType === "fixed"
-                      ? "Цена *"
+                      ? tr("catalog:price")
                       : priceType === "configurable"
-                      ? "Базовая цена («от») *"
-                      : "Цена в каталоге («от»)"}
+                      ? tr("catalog:basePriceFrom")
+                      : tr("catalog:catalogPriceFrom")}
                   </Label>
                   <Input
                     type="number"
@@ -1310,7 +1304,7 @@ export function ServiceEditorPage() {
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-1">
-                  <Label>Валюта *</Label>
+                  <Label>{tr("catalog:currency")}</Label>
                   <CurrencySelect
                     value={currency}
                     onChange={setCurrency}
@@ -1321,12 +1315,12 @@ export function ServiceEditorPage() {
 
               {/* Описание товара прямо в основных параметрах */}
               <div className="space-y-1.5 pt-2 border-t border-border/50">
-                <Label>Описание товара</Label>
+                <Label>{tr("catalog:productDescription")}</Label>
                 <Textarea
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Описание товара, характеристики или инструкция по активации…"
+                  placeholder={tr("catalog:productDescriptionSpecificationsOrActivationInstructions")}
                   className="leading-relaxed text-sm resize-y"
                 />
               </div>
@@ -1338,8 +1332,7 @@ export function ServiceEditorPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <Coins className="size-4 text-primary" /> Режим ценообразования
-                </span>
+                  <Coins className="size-4 text-primary" /> {tr("catalog:pricingMode")}</span>
                 <Badge variant="outline" className="text-[10px] font-mono uppercase">
                   {priceType}
                 </Badge>
@@ -1367,11 +1360,9 @@ export function ServiceEditorPage() {
                     >
                       <Coins className="size-3.5" />
                     </div>
-                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">
-                      Фиксированная
-                    </span>
+                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">{tr("catalog:fixed")}</span>
                   </div>
-                  <InfoTip content="Единая постоянная цена на товар или услугу. Подходит для классических товаров, разовых покупок и выдачи ключей из пула." />
+                  <InfoTip content={tr("catalog:aSingleFixedPriceForAProductOr")} />
                 </div>
 
                 {/* 2. Произвольная */}
@@ -1393,11 +1384,9 @@ export function ServiceEditorPage() {
                     >
                       <Sparkles className="size-3.5" />
                     </div>
-                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">
-                      Произвольная
-                    </span>
+                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">{tr("catalog:custom")}</span>
                   </div>
-                  <InfoTip content="Покупатель самостоятельно вводит желаемую сумму пополнения, доната или депозита в заданном диапазоне." />
+                  <InfoTip content={tr("catalog:theBuyerEntersTheDesiredTopUpDonation")} />
                 </div>
 
                 {/* 3. Тарифные планы */}
@@ -1419,11 +1408,9 @@ export function ServiceEditorPage() {
                     >
                       <Layers className="size-3.5" />
                     </div>
-                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">
-                      Тарифные планы
-                    </span>
+                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">{tr("catalog:plans")}</span>
                   </div>
-                  <InfoTip content="Подписочная система с набором готовых тарифных планов по срокам (часы, дни, месяцы) или уровням подписки." />
+                  <InfoTip content={tr("catalog:aSubscriptionSystemWithReadyMadePlansBy")} />
                 </div>
 
                 {/* 4. Конфигуратор */}
@@ -1445,11 +1432,9 @@ export function ServiceEditorPage() {
                     >
                       <Sliders className="size-3.5" />
                     </div>
-                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">
-                      Конфигуратор
-                    </span>
+                    <span className="font-semibold text-xs text-foreground whitespace-nowrap">{tr("catalog:configurator")}</span>
                   </div>
-                  <InfoTip content="Калькулятор ресурсов с динамическим расчетом стоимости выбранных компонентов." />
+                  <InfoTip content={tr("catalog:resourceCalculatorWithDynamicPricingOfTheSelected")} />
                 </div>
               </div>
 
@@ -1458,10 +1443,10 @@ export function ServiceEditorPage() {
               {/* Секция: Произвольная сумма */}
               {priceType === "custom" && (
                 <div className="space-y-3 rounded-xl border border-border/80 bg-muted/20 p-4">
-                  <h4 className="text-xs font-semibold text-foreground">Диапазон произвольной суммы</h4>
+                  <h4 className="text-xs font-semibold text-foreground">{tr("catalog:customAmountRange")}</h4>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Мин. сумма ({currency}) *</Label>
+                      <Label className="text-xs">{tr("catalog:minAmount")}{currency}) *</Label>
                       <Input
                         type="number"
                         min="0.01"
@@ -1480,7 +1465,7 @@ export function ServiceEditorPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Макс. сумма ({currency}) *</Label>
+                      <Label className="text-xs">{tr("catalog:maxAmount")}{currency}) *</Label>
                       <Input
                         type="number"
                         min="0.01"
@@ -1499,14 +1484,14 @@ export function ServiceEditorPage() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs">Шаг суммы (step)</Label>
+                      <Label className="text-xs">{tr("catalog:amountStep")}</Label>
                       <Input
                         type="number"
                         min="0.01"
                         step="0.01"
                         value={customStep}
                         onChange={(e) => setCustomStep(e.target.value)}
-                        placeholder="Опционально"
+                        placeholder={tr("catalog:optional")}
                         className={`font-mono text-xs ${
                           hasSubmitted && validationErrors.customStep ? "border-destructive focus-visible:ring-destructive" : ""
                         }`}
@@ -1520,46 +1505,42 @@ export function ServiceEditorPage() {
                   </div>
 
                   <div className="pt-2 border-t border-border/60">
-                    <h5 className="text-[11px] font-semibold text-foreground mb-2">Наценка и ценовая политика</h5>
+                    <h5 className="text-[11px] font-semibold text-foreground mb-2">{tr("catalog:markupAndPricingPolicy")}</h5>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Процентная наценка (%)</Label>
+                        <Label className="text-xs">{tr("catalog:percentageMarkup")}</Label>
                         <Input
                           type="number"
                           min="0"
                           step="0.1"
                           value={markupPercent}
                           onChange={(e) => setMarkupPercent(e.target.value)}
-                          placeholder="Например, 10"
+                          placeholder={tr("catalog:forExample10")}
                           className="font-mono text-xs"
                         />
-                        <p className="text-[11px] text-muted-foreground">Добавляется поверх введенной покупателем суммы</p>
+                        <p className="text-[11px] text-muted-foreground">{tr("catalog:addedOnTopOfTheAmountEnteredBy")}</p>
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Фиксированная комиссия ({currency})</Label>
+                        <Label className="text-xs">{tr("catalog:fixedFee")}{currency})</Label>
                         <Input
                           type="number"
                           min="0"
                           step="0.01"
                           value={markupFixed}
                           onChange={(e) => setMarkupFixed(e.target.value)}
-                          placeholder="Например, 25"
+                          placeholder={tr("catalog:forExample25")}
                           className="font-mono text-xs"
                         />
-                        <p className="text-[11px] text-muted-foreground">Фиксированная сумма комиссии к заказу</p>
+                        <p className="text-[11px] text-muted-foreground">{tr("catalog:fixedFeeAmountPerOrder")}</p>
                       </div>
                     </div>
 
                     <div className="mt-3 p-3 rounded-lg border bg-background/50 space-y-2">
                       <div className="flex items-center justify-between">
                         <div className="space-y-0.5">
-                          <Label className="text-xs font-semibold cursor-pointer">
-                            Разрешить скидку ниже номинала
-                          </Label>
-                          <p className="text-[11px] text-muted-foreground">
-                            По умолчанию скидка по промокоду не может опустить цену ниже суммы зачисления
-                          </p>
+                          <Label className="text-xs font-semibold cursor-pointer">{tr("catalog:allowADiscountBelowFaceValue")}</Label>
+                          <p className="text-[11px] text-muted-foreground">{tr("catalog:byDefaultAPromoCodeDiscountCannotBring")}</p>
                         </div>
                         <Switch
                           checked={allowSubNominalDiscount}
@@ -1569,7 +1550,7 @@ export function ServiceEditorPage() {
 
                       {allowSubNominalDiscount && (
                         <div className="pt-2 border-t space-y-1.5">
-                          <Label className="text-xs">Макс. скидка ниже номинала (%)</Label>
+                          <Label className="text-xs">{tr("catalog:maxDiscountBelowFaceValue")}</Label>
                           <Input
                             type="number"
                             min="0"
@@ -1577,12 +1558,10 @@ export function ServiceEditorPage() {
                             step="0.5"
                             value={maxLossPercent}
                             onChange={(e) => setMaxLossPercent(e.target.value)}
-                            placeholder="Например, 5 (макс. 5% в минус)"
+                            placeholder={tr("catalog:forExample5Max5Below")}
                             className="font-mono text-xs"
                           />
-                          <p className="text-[11px] text-muted-foreground">
-                            Ограничивает максимальный убыток по акции при применении промокода
-                          </p>
+                          <p className="text-[11px] text-muted-foreground">{tr("catalog:limitsTheMaximumPromotionLossWhenAPromo")}</p>
                         </div>
                       )}
                     </div>
@@ -1595,10 +1574,8 @@ export function ServiceEditorPage() {
                 <div className="space-y-3 rounded-xl border border-border/80 bg-muted/20 p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-xs font-semibold text-foreground">Тарифные планы</h4>
-                      <p className="text-[11px] text-muted-foreground">
-                        Покупатель выбирает один из предложенных вариантов при оформлении заказа.
-                      </p>
+                      <h4 className="text-xs font-semibold text-foreground">{tr("catalog:plans")}</h4>
+                      <p className="text-[11px] text-muted-foreground">{tr("catalog:theBuyerPicksOneOfTheOfferedOptions")}</p>
                     </div>
                     <Button
                       type="button"
@@ -1618,8 +1595,7 @@ export function ServiceEditorPage() {
                         ])
                       }}
                     >
-                      <Plus className="size-3" /> Добавить тариф
-                    </Button>
+                      <Plus className="size-3" /> {tr("catalog:addPlan")}</Button>
                   </div>
 
                   {hasSubmitted && validationErrors.tiers && (
@@ -1630,9 +1606,7 @@ export function ServiceEditorPage() {
 
                   {tierPlans.length === 0 ? (
                     <div className="text-center py-6 border border-dashed rounded-lg bg-card/40">
-                      <p className="text-xs text-muted-foreground italic">
-                        Тарифные планы пока не добавлены. Нажмите «Добавить тариф».
-                      </p>
+                      <p className="text-xs text-muted-foreground italic">{tr("catalog:noPlansYetClickAddPlan")}</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -1650,7 +1624,7 @@ export function ServiceEditorPage() {
                             <div className="flex flex-wrap items-start gap-3">
                               {/* Название */}
                               <div className="min-w-[180px] flex-[2] space-y-1">
-                                <Label className="text-xs">Название тарифа *</Label>
+                                <Label className="text-xs">{tr("catalog:planName")}</Label>
                                 <Input
                                   value={plan.title}
                                   onChange={(e) => {
@@ -1661,7 +1635,7 @@ export function ServiceEditorPage() {
                                     }
                                     setTierPlans(next)
                                   }}
-                                  placeholder="Название тарифа (напр. Базовый, 1 мес., Pro)"
+                                  placeholder={tr("catalog:planNameForExampleBasic1MonthPro")}
                                   className={`text-xs h-8 ${titleErr ? "border-destructive focus-visible:ring-destructive" : ""}`}
                                 />
                                 {titleErr && <span className="text-[10px] text-destructive">{titleErr}</span>}
@@ -1669,7 +1643,7 @@ export function ServiceEditorPage() {
 
                               {/* Группа (опционально) */}
                               <div className="min-w-[120px] flex-1 space-y-1">
-                                <Label className="text-xs text-muted-foreground">Группа (опц.)</Label>
+                                <Label className="text-xs text-muted-foreground">{tr("catalog:groupOpt")}</Label>
                                 <Input
                                   value={plan.group || ""}
                                   onChange={(e) => {
@@ -1677,14 +1651,14 @@ export function ServiceEditorPage() {
                                     next[pIdx].group = e.target.value
                                     setTierPlans(next)
                                   }}
-                                  placeholder="Премиум, СНГ…"
+                                  placeholder={tr("catalog:premiumCIS")}
                                   className="text-xs h-8"
                                 />
                               </div>
 
                               {/* Код (slug) */}
                               <div className="min-w-[140px] flex-1 space-y-1">
-                                <Label className="text-xs">Код (slug) *</Label>
+                                <Label className="text-xs">{tr("catalog:codeSlug")}</Label>
                                 <Input
                                   value={plan.code}
                                   onChange={(e) => {
@@ -1692,7 +1666,7 @@ export function ServiceEditorPage() {
                                     next[pIdx].code = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")
                                     setTierPlans(next)
                                   }}
-                                  placeholder="code_tarifa"
+                                  placeholder={tr("catalog:codeTarifa")}
                                   className={`font-mono text-xs h-8 ${codeErr ? "border-destructive focus-visible:ring-destructive" : ""}`}
                                 />
                                 {codeErr && <span className="text-[10px] text-destructive">{codeErr}</span>}
@@ -1704,7 +1678,7 @@ export function ServiceEditorPage() {
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  title="Настройки тарифа (JSON)"
+                                  title={tr("catalog:planSettingsJSON")}
                                   className={`h-8 px-2.5 text-xs gap-1.5 ${
                                     plan.settings_override && Object.keys(plan.settings_override).length > 0
                                       ? "text-primary border-primary/40 bg-primary/5"
@@ -1713,8 +1687,8 @@ export function ServiceEditorPage() {
                                   onClick={() => {
                                     setJsonModalConfig({
                                       open: true,
-                                      title: `Настройки тарифа «${plan.title || plan.code || "Новый тариф"}»`,
-                                      description: "Переопределения service.settings для данного тарифа",
+                                      title: tr("catalog:planSettings", { arg0: plan.title || plan.code || tr("catalog:newPlan") }),
+                                      description: tr("catalog:serviceSettingsOverridesForThisPlan"),
                                       text: plan.settings_override ? JSON.stringify(plan.settings_override, null, 2) : "{}",
                                       target: { tierIdx: pIdx },
                                     })
@@ -1723,8 +1697,8 @@ export function ServiceEditorPage() {
                                   <SlidersHorizontal className="size-3.5" />
                                   <span>
                                     {plan.settings_override && Object.keys(plan.settings_override).length > 0
-                                      ? `Настройки (${Object.keys(plan.settings_override).length})`
-                                      : "Настройки"}
+                                      ? tr("catalog:settings", { arg0: Object.keys(plan.settings_override).length })
+                                      : tr("common:settings")}
                                   </span>
                                 </Button>
                                 <Button
@@ -1745,7 +1719,7 @@ export function ServiceEditorPage() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-border/40">
                               {/* Цена */}
                               <div className="space-y-1">
-                                <Label className="text-xs">Цена ({currency}) *</Label>
+                                <Label className="text-xs">{tr("catalog:price2")}{currency}) *</Label>
                                 <Input
                                   type="number"
                                   min="0.01"
@@ -1765,8 +1739,8 @@ export function ServiceEditorPage() {
                               {/* Срок: изначально пустое поле = «Бессрочно» + выбор единиц (часы/дни/месяцы) */}
                               <div className="space-y-1">
                                 <div className="flex items-center justify-between">
-                                  <Label className="text-xs">Срок действия</Label>
-                                  <span className="text-[10px] text-muted-foreground">Пусто = Навсегда</span>
+                                  <Label className="text-xs">{tr("common:validity")}</Label>
+                                  <span className="text-[10px] text-muted-foreground">{tr("catalog:emptyForever")}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <Input
@@ -1778,7 +1752,7 @@ export function ServiceEditorPage() {
                                       next[pIdx].durationValue = e.target.value
                                       setTierPlans(next)
                                     }}
-                                    placeholder="Бессрочно (навсегда)"
+                                    placeholder={tr("catalog:noExpiryForever")}
                                     className="font-mono text-xs h-8 flex-1"
                                   />
                                   <Select
@@ -1792,19 +1766,19 @@ export function ServiceEditorPage() {
                                     <SelectTrigger className="h-8 text-xs w-28 px-2 shrink-0">
                                       <SelectValue>
                                         {plan.durationUnit === "hours"
-                                          ? "часов"
+                                          ? tr("catalog:hours")
                                           : plan.durationUnit === "minutes"
-                                          ? "минут"
+                                          ? tr("catalog:minutes")
                                           : plan.durationUnit === "months"
-                                          ? "мес."
-                                          : "дней"}
+                                          ? tr("catalog:mo")
+                                          : tr("catalog:days")}
                                       </SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="days">дней</SelectItem>
-                                      <SelectItem value="hours">часов</SelectItem>
-                                      <SelectItem value="minutes">минут</SelectItem>
-                                      <SelectItem value="months">мес.</SelectItem>
+                                      <SelectItem value="days">{tr("catalog:days")}</SelectItem>
+                                      <SelectItem value="hours">{tr("catalog:hours")}</SelectItem>
+                                      <SelectItem value="minutes">{tr("catalog:minutes")}</SelectItem>
+                                      <SelectItem value="months">{tr("catalog:mo")}</SelectItem>
                                     </SelectContent>
                                   </Select>
                                 </div>
@@ -1823,10 +1797,8 @@ export function ServiceEditorPage() {
                 <div className="space-y-4 rounded-xl border border-border/80 bg-muted/20 p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-xs font-semibold text-foreground">Компоненты калькулятора</h4>
-                      <p className="text-[11px] text-muted-foreground">
-                        Опции и ресурсы, доступные покупателю для конфигурирования.
-                      </p>
+                      <h4 className="text-xs font-semibold text-foreground">{tr("catalog:calculatorComponents")}</h4>
+                      <p className="text-[11px] text-muted-foreground">{tr("catalog:optionsAndResourcesTheBuyerCanConfigure")}</p>
                     </div>
                     <Button
                       type="button"
@@ -1851,8 +1823,7 @@ export function ServiceEditorPage() {
                         ])
                       }}
                     >
-                      <Plus className="size-3" /> Добавить опцию
-                    </Button>
+                      <Plus className="size-3" /> {tr("catalog:addOption")}</Button>
                   </div>
 
                   {hasSubmitted && validationErrors.configurable && (
@@ -1863,9 +1834,7 @@ export function ServiceEditorPage() {
 
                   {compList.length === 0 ? (
                     <div className="text-center py-6 border border-dashed rounded-lg bg-card/40">
-                      <p className="text-xs text-muted-foreground italic">
-                        Компоненты калькулятора пока не добавлены. Нажмите «Добавить опцию».
-                      </p>
+                      <p className="text-xs text-muted-foreground italic">{tr("catalog:noCalculatorComponentsYetClickAddOption")}</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -1874,7 +1843,7 @@ export function ServiceEditorPage() {
                           {/* Верхняя строка: Название, Тип выбора, Удалить */}
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                             <div className="sm:col-span-7 space-y-1">
-                              <Label className="text-[10px] text-muted-foreground">Название опции *</Label>
+                              <Label className="text-[10px] text-muted-foreground">{tr("catalog:optionName")}</Label>
                               <Input
                                 value={comp.name}
                                 onChange={(e) => {
@@ -1887,13 +1856,13 @@ export function ServiceEditorPage() {
                                   }
                                   setCompList(next)
                                 }}
-                                placeholder="Название опции"
+                                placeholder={tr("catalog:optionName2")}
                                 className="text-xs h-8"
                               />
                             </div>
 
                             <div className="sm:col-span-4 space-y-1">
-                              <Label className="text-[10px] text-muted-foreground">Тип выбора</Label>
+                              <Label className="text-[10px] text-muted-foreground">{tr("catalog:selectionType")}</Label>
                               <Select
                                 value={comp.type}
                                 onValueChange={(v) => {
@@ -1905,19 +1874,19 @@ export function ServiceEditorPage() {
                                 <SelectTrigger className="h-8 text-xs">
                                   <SelectValue>
                                     {comp.type === "slider"
-                                      ? "Ползунок (Slider)"
+                                      ? tr("catalog:slider")
                                       : comp.type === "select"
-                                      ? "Список вариантов (Select)"
+                                      ? tr("catalog:listOfOptionsSelect")
                                       : comp.type === "switch"
-                                      ? "Переключатель Да/Нет (Switch)"
-                                      : "Шагомер +/- (Stepper)"}
+                                      ? tr("catalog:yesNoSwitch")
+                                      : tr("catalog:stepper")}
                                   </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="slider">Ползунок (Slider)</SelectItem>
-                                  <SelectItem value="select">Список вариантов (Select)</SelectItem>
-                                  <SelectItem value="switch">Переключатель Да/Нет (Switch)</SelectItem>
-                                  <SelectItem value="stepper">Шагомер +/- (Stepper)</SelectItem>
+                                  <SelectItem value="slider">{tr("catalog:slider")}</SelectItem>
+                                  <SelectItem value="select">{tr("catalog:listOfOptionsSelect")}</SelectItem>
+                                  <SelectItem value="switch">{tr("catalog:yesNoSwitch")}</SelectItem>
+                                  <SelectItem value="stepper">{tr("catalog:stepper")}</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
@@ -1941,8 +1910,7 @@ export function ServiceEditorPage() {
                           {comp.type === "switch" ? (
                             /* Переключатель Да/Нет: только доплата к цене */
                             <div className="pt-2 border-t border-border/50 max-w-xs space-y-1">
-                              <Label className="text-[10px] text-muted-foreground">
-                                Надбавка к цене при включении ({currency}) *
+                              <Label className="text-[10px] text-muted-foreground">{tr("catalog:priceSurchargeWhenEnabled")}{currency}) *
                               </Label>
                               <Input
                                 type="number"
@@ -1962,7 +1930,7 @@ export function ServiceEditorPage() {
                             /* Числовые контролы (Slider / Stepper): только числовые параметры */
                             <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2 border-t border-border/50">
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Ед. изм.</Label>
+                                <Label className="text-[10px] text-muted-foreground">{tr("catalog:unit")}</Label>
                                 <Input
                                   value={comp.unit}
                                   onChange={(e) => {
@@ -1970,12 +1938,12 @@ export function ServiceEditorPage() {
                                     next[cIdx].unit = e.target.value
                                     setCompList(next)
                                   }}
-                                  placeholder="ед."
+                                  placeholder={tr("catalog:unit2")}
                                   className="text-xs h-7"
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Цена/ед ({currency}) *</Label>
+                                <Label className="text-[10px] text-muted-foreground">{tr("catalog:priceUnit")}{currency}) *</Label>
                                 <Input
                                   type="number"
                                   min="0"
@@ -1991,7 +1959,7 @@ export function ServiceEditorPage() {
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Мин</Label>
+                                <Label className="text-[10px] text-muted-foreground">{tr("catalog:min")}</Label>
                                 <Input
                                   type="number"
                                   value={comp.min ?? ""}
@@ -2005,7 +1973,7 @@ export function ServiceEditorPage() {
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Макс</Label>
+                                <Label className="text-[10px] text-muted-foreground">{tr("catalog:max")}</Label>
                                 <Input
                                   type="number"
                                   value={comp.max ?? ""}
@@ -2019,7 +1987,7 @@ export function ServiceEditorPage() {
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">Шаг</Label>
+                                <Label className="text-[10px] text-muted-foreground">{tr("catalog:step")}</Label>
                                 <Input
                                   type="number"
                                   value={comp.step ?? ""}
@@ -2033,7 +2001,7 @@ export function ServiceEditorPage() {
                                 />
                               </div>
                               <div className="space-y-1">
-                                <Label className="text-[10px] text-muted-foreground">По умолч.</Label>
+                                <Label className="text-[10px] text-muted-foreground">{tr("catalog:default")}</Label>
                                 <Input
                                   value={comp.default}
                                   onChange={(e) => {
@@ -2050,7 +2018,7 @@ export function ServiceEditorPage() {
                             /* Список вариантов (Select) */
                             <div className="space-y-2 pt-2 border-t border-border/50">
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-medium text-muted-foreground">Варианты выбора:</span>
+                                <span className="text-[11px] font-medium text-muted-foreground">{tr("catalog:options")}</span>
                                 <Button
                                   type="button"
                                   variant="ghost"
@@ -2067,8 +2035,7 @@ export function ServiceEditorPage() {
                                     setCompList(next)
                                   }}
                                 >
-                                  <Plus className="size-3" /> Добавить вариант
-                                </Button>
+                                  <Plus className="size-3" /> {tr("catalog:addOption2")}</Button>
                               </div>
                               {(comp.options || []).map((opt, oIdx) => (
                                 <div key={oIdx} className="flex items-center gap-2">
@@ -2082,7 +2049,7 @@ export function ServiceEditorPage() {
                                       }
                                       setCompList(next)
                                     }}
-                                    placeholder="Название варианта"
+                                    placeholder={tr("catalog:optionName3")}
                                     className="text-xs h-7 flex-1"
                                   />
                                   <Input
@@ -2092,7 +2059,7 @@ export function ServiceEditorPage() {
                                       next[cIdx].options![oIdx].value = e.target.value
                                       setCompList(next)
                                     }}
-                                    placeholder="Значение"
+                                    placeholder={tr("common:value2")}
                                     className="font-mono text-xs h-7 w-28"
                                   />
                                   <div className="flex items-center gap-1 w-28">
@@ -2141,13 +2108,13 @@ export function ServiceEditorPage() {
                               className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
                             >
                               <Code2 className="size-3" />
-                              {expandedTechComps[cIdx] ? "Скрыть технические параметры" : "Технические параметры (код и путь)"}
+                              {expandedTechComps[cIdx] ? tr("catalog:hideTechnicalParameters") : tr("catalog:technicalParametersCodeAndPath")}
                             </button>
 
                             {expandedTechComps[cIdx] && (
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 p-2 rounded bg-muted/30 border border-border/50">
                                 <div className="space-y-1">
-                                  <Label className="text-[10px] text-muted-foreground">Системный код *</Label>
+                                  <Label className="text-[10px] text-muted-foreground">{tr("catalog:systemCode")}</Label>
                                   <Input
                                     value={comp.code}
                                     onChange={(e) => {
@@ -2155,12 +2122,12 @@ export function ServiceEditorPage() {
                                       next[cIdx].code = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")
                                       setCompList(next)
                                     }}
-                                    placeholder="code_resursa"
+                                    placeholder={tr("catalog:codeResursa")}
                                     className="font-mono text-xs h-7"
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <Label className="text-[10px] text-muted-foreground">Путь в settings</Label>
+                                  <Label className="text-[10px] text-muted-foreground">{tr("catalog:pathInSettings")}</Label>
                                   <Input
                                     value={comp.path}
                                     onChange={(e) => {
@@ -2168,7 +2135,7 @@ export function ServiceEditorPage() {
                                       next[cIdx].path = e.target.value
                                       setCompList(next)
                                     }}
-                                    placeholder="resources.code"
+                                    placeholder={tr("catalog:resourcesCode")}
                                     className="font-mono text-xs h-7"
                                   />
                                 </div>
@@ -2188,8 +2155,7 @@ export function ServiceEditorPage() {
           <Card className="bg-card/90 shadow-2xs border-border/80">
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <KeyRound className="size-4 text-primary" /> Выдача товара покупателю
-              </CardTitle>
+                <KeyRound className="size-4 text-primary" /> {tr("catalog:deliveryToTheBuyer")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Переключатель способа выдачи */}
@@ -2221,20 +2187,18 @@ export function ServiceEditorPage() {
                         <KeyRound className="size-4" />
                       </div>
                       <div>
-                        <div className="text-sm font-semibold">Цифровые ключи</div>
-                        <div className="text-[11px] text-muted-foreground">Пул лицензий</div>
+                        <div className="text-sm font-semibold">{tr("catalog:digitalKeys")}</div>
+                        <div className="text-[11px] text-muted-foreground">{tr("catalog:licensePool")}</div>
                       </div>
                     </div>
                     {priceType !== "fixed" && (
-                      <Badge variant="outline" className="text-[10px] text-muted-foreground border-dashed">
-                        Только для фиксированной
-                      </Badge>
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground border-dashed">{tr("catalog:fixedOnly")}</Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-2">
                     {priceType === "fixed"
-                      ? "Автоматическая выдача ключа покупателю из пула сразу после оплаты."
-                      : "Выдача ключей из пула доступна только для фиксированной цены."}
+                      ? tr("catalog:automaticallyIssueAKeyFromThePoolTo")
+                      : tr("catalog:deliveringKeysFromAPoolIsOnlyAvailable")}
                   </p>
                 </div>
 
@@ -2256,13 +2220,11 @@ export function ServiceEditorPage() {
                       <FileCode2 className="size-4" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold">Автоматизация (скрипт)</div>
-                      <div className="text-[11px] text-muted-foreground">Обработка через скрипт</div>
+                      <div className="text-sm font-semibold">{tr("catalog:automationScript")}</div>
+                      <div className="text-[11px] text-muted-foreground">{tr("catalog:processingViaScript")}</div>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Вызов скрипта: выдача ролей, обращение к API ботов или генерация ссылок.
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-2">{tr("catalog:scriptCallGrantRolesCallBotAPIsOr")}</p>
                 </div>
               </div>
 
@@ -2271,11 +2233,9 @@ export function ServiceEditorPage() {
                 <div className="p-3.5 rounded-xl bg-muted/30 border border-border/80 space-y-2.5">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold">Запас ключей в пуле:</span>
+                      <span className="text-xs font-semibold">{tr("catalog:keysInThePool2")}</span>
                       {isNew ? (
-                        <span className="text-xs text-muted-foreground">
-                          Ключи можно загрузить сразу после первого сохранения
-                        </span>
+                        <span className="text-xs text-muted-foreground">{tr("catalog:keysCanBeUploadedRightAfterTheFirst")}</span>
                       ) : (
                         <span
                           className={`font-mono text-sm font-bold ${
@@ -2286,8 +2246,7 @@ export function ServiceEditorPage() {
                               : "text-emerald-500"
                           }`}
                         >
-                          {stock?.available ?? 0} шт.
-                        </span>
+                          {stock?.available ?? 0} {tr("common:pcs")}</span>
                       )}
                     </div>
 
@@ -2300,14 +2259,11 @@ export function ServiceEditorPage() {
                           className="h-7 text-xs"
                           onClick={() => setQuickImportOpen(true)}
                         >
-                          <Plus className="size-3.5" /> Быстрый импорт
-                        </Button>
+                          <Plus className="size-3.5" /> {tr("catalog:quickImport")}</Button>
                         <Link
                           to={`/service-keys?service_id=${serviceId}&tab=keys`}
                           className="text-xs text-primary hover:underline font-medium"
-                        >
-                          Все ключи в пуле ↗
-                        </Link>
+                        >{tr("catalog:allKeysInThePool")}</Link>
                       </div>
                     )}
                   </div>
@@ -2315,7 +2271,7 @@ export function ServiceEditorPage() {
                   {!isNew && stock?.out_of_stock && (
                     <div className="flex items-center gap-2 text-xs text-red-500 bg-red-500/10 p-2.5 rounded-lg border border-red-500/20">
                       <XCircle className="size-4 shrink-0" />
-                      <span>Ключи закончились. Продажи товара остановлены до пополнения пула.</span>
+                      <span>{tr("catalog:outOfKeysSalesOfTheProductAre")}</span>
                     </div>
                   )}
                 </div>
@@ -2325,7 +2281,7 @@ export function ServiceEditorPage() {
               {delivery === "lua" && (
                 <div className="space-y-3 p-3.5 rounded-xl bg-muted/20 border border-border/80">
                   <div className="space-y-1.5">
-                    <Label>Скрипт автоматизации *</Label>
+                    <Label>{tr("catalog:automationScript2")}</Label>
                     <LuaScriptSelect
                       scripts={luaScripts}
                       value={luaScriptId}
@@ -2344,9 +2300,9 @@ export function ServiceEditorPage() {
                   <div className="grid gap-3 sm:grid-cols-2 pt-1 border-t border-border/40">
                     <div className="flex items-center justify-between p-2.5 rounded-lg border bg-card/60">
                       <div className="space-y-0.5 min-w-0 pr-2">
-                        <div className="text-xs font-semibold text-foreground">Параметры доставки</div>
+                        <div className="text-xs font-semibold text-foreground">{tr("catalog:deliveryParameters")}</div>
                         <div className="text-[10px] text-muted-foreground font-mono">
-                          {paramsCount > 0 ? `${paramsCount} параметров` : "По умолчанию ({})"}
+                          {paramsCount > 0 ? tr("catalog:parameters", { arg0: paramsCount }) : tr("catalog:default2")}
                         </div>
                       </div>
                       <Button
@@ -2357,22 +2313,21 @@ export function ServiceEditorPage() {
                         onClick={() => {
                           setJsonModalConfig({
                             open: true,
-                            title: "Параметры доставки (Params JSON)",
-                            description: "Параметры и схема доставки товара",
+                            title: tr("catalog:deliveryParametersParamsJSON"),
+                            description: tr("catalog:productDeliveryParametersAndSchema"),
                             text: paramsText,
                             target: "params",
                           })
                         }}
                       >
-                        <SlidersHorizontal className="size-3" /> Настроить
-                      </Button>
+                        <SlidersHorizontal className="size-3" /> {tr("catalog:configure")}</Button>
                     </div>
 
                     <div className="flex items-center justify-between p-2.5 rounded-lg border bg-card/60">
                       <div className="space-y-0.5 min-w-0 pr-2">
-                        <div className="text-xs font-semibold text-foreground">Настройки скрипта</div>
+                        <div className="text-xs font-semibold text-foreground">{tr("common:scriptSettings")}</div>
                         <div className="text-[10px] text-muted-foreground font-mono">
-                          {settingsCount > 0 ? `${settingsCount} параметров` : "По умолчанию ({})"}
+                          {settingsCount > 0 ? tr("catalog:parameters", { arg0: settingsCount }) : tr("catalog:default2")}
                         </div>
                       </div>
                       <Button
@@ -2398,24 +2353,21 @@ export function ServiceEditorPage() {
                           }
                           setJsonModalConfig({
                             open: true,
-                            title: "Настройки скрипта (Settings JSON)",
-                            description: "Конфигурация сервиса, передаваемая в скрипт (опции продления и апгрейда настраиваются в правой панели)",
+                            title: tr("catalog:scriptSettingsSettingsJSON"),
+                            description: tr("catalog:serviceConfigurationPassedToTheScriptRenewalAnd"),
                             text: filteredText,
                             target: "settings",
                           })
                         }}
                       >
-                        <SlidersHorizontal className="size-3" /> Настроить
-                      </Button>
+                        <SlidersHorizontal className="size-3" /> {tr("catalog:configure")}</Button>
                     </div>
                   </div>
 
                   {selectedLuaScript?.artifact_status && selectedLuaScript.artifact_status !== "ready" && (
                     <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive flex items-center gap-2 mt-3">
                       <AlertTriangle className="size-4 shrink-0" />
-                      <span>
-                        Файл скрипта автоматизации недоступен на сервере ({selectedLuaScript.artifact_status === "missing" ? "файл отсутствует" : "файл повреждён"}). Услуга не сможет выполнять выдачу заказов.
-                      </span>
+                      <span>{tr("catalog:theAutomationScriptFileIsUnavailableOnThe")}{selectedLuaScript.artifact_status === "missing" ? tr("common:fileMissing") : tr("common:fileCorrupted")}{tr("catalog:theServiceWillNotBeAbleToDeliver")}</span>
                     </div>
                   )}
 
@@ -2425,8 +2377,8 @@ export function ServiceEditorPage() {
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold text-foreground">
                             {activePreviewType === "view_layout"
-                              ? "Предпросмотр карточки выдачи (личный кабинет)"
-                              : "Витринный предпросмотр формы заказа"}
+                              ? tr("catalog:deliveryCardPreviewUserAccount")
+                              : tr("catalog:storefrontPreviewOfTheOrderForm")}
                           </span>
                           {selectedLuaScript?.slug && (
                             <Badge variant="outline" className="text-[10px] text-muted-foreground font-mono">
@@ -2445,9 +2397,7 @@ export function ServiceEditorPage() {
                                   ? "bg-primary text-primary-foreground shadow-sm"
                                   : "text-muted-foreground hover:text-foreground"
                               }`}
-                            >
-                              Форма заказа
-                            </button>
+                            >{tr("common:orderForm")}</button>
                             <button
                               type="button"
                               onClick={() => setPreviewMode("view")}
@@ -2456,9 +2406,7 @@ export function ServiceEditorPage() {
                                   ? "bg-primary text-primary-foreground shadow-sm"
                                   : "text-muted-foreground hover:text-foreground"
                               }`}
-                            >
-                              Карточка в ЛК
-                            </button>
+                            >{tr("common:accountCard")}</button>
                           </div>
                         )}
                       </div>
@@ -2466,12 +2414,11 @@ export function ServiceEditorPage() {
                       {priceType === "configurable" && compList.length > 0 && (
                         <div className="space-y-3 p-3 rounded-lg border border-border/60 bg-card/60">
                           <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
-                            <span>Калькулятор ресурсов</span>
-                            <span className="text-primary font-semibold">
-                              Расчёт: {(
+                            <span>{tr("catalog:resourceCalculator")}</span>
+                            <span className="text-primary font-semibold">{tr("catalog:calculation")} {(
                                 (Number(price) || 0) +
                                 compList.reduce((acc, c) => acc + (Number(c.default || c.min || 0) * (Number(c.unit_price) || 0)), 0)
-                              ).toLocaleString("ru-RU")} {currency}
+                              ).toLocaleString(getLocale())} {currency}
                             </span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2484,7 +2431,7 @@ export function ServiceEditorPage() {
                                   </span>
                                 </div>
                                 <div className="text-[10px] text-muted-foreground">
-                                  {c.unit_price ? `+${c.unit_price} ${currency} за ${c.unit || "ед."}` : "без доплаты"}
+                                  {c.unit_price ? tr("catalog:for", { arg0: c.unit_price, arg1: currency, arg2: c.unit || tr("catalog:unit2") }) : tr("catalog:noExtraCharge")}
                                 </div>
                               </div>
                             ))}
@@ -2495,9 +2442,7 @@ export function ServiceEditorPage() {
                       {selectedScriptManifest && (
                         <div className="overflow-hidden">
                           {activePreviewType === "client_order_form" && !hasOrderForm ? (
-                            <div className="py-4 px-3 text-center text-xs text-muted-foreground rounded-lg border border-dashed border-border/60">
-                              Скрипт не требует ввода данных от покупателя при оформлении заказа (аккаунт создаётся автоматически).
-                            </div>
+                            <div className="py-4 px-3 text-center text-xs text-muted-foreground rounded-lg border border-dashed border-border/60">{tr("catalog:theScriptDoesNotNeedAnyInputFrom")}</div>
                           ) : (
                             <ManifestLivePreview manifest={selectedScriptManifest} previewType={activePreviewType} />
                           )}
@@ -2533,23 +2478,19 @@ export function ServiceEditorPage() {
                       <div className="flex items-center gap-2">
                         <Label className="text-xs font-semibold text-foreground">
                           {delivery === "key"
-                            ? "Инструкция по активации ключа (Markdown)"
-                            : "Инструкция к товару (Markdown)"}
+                            ? tr("catalog:keyActivationInstructionsMarkdown")
+                            : tr("common:productInstructionsMarkdown")}
                         </Label>
                         {instructionsMd.trim() ? (
-                          <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30 bg-emerald-500/10">
-                            Загружена ({instructionsMd.length} симв.)
-                          </Badge>
+                          <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30 bg-emerald-500/10">{tr("catalog:uploaded")}{instructionsMd.length} {tr("catalog:chars")}</Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                            Не загружена
-                          </Badge>
+                          <Badge variant="outline" className="text-[10px] text-muted-foreground">{tr("catalog:notLoaded")}</Badge>
                         )}
                       </div>
                       <p className="text-[11px] text-muted-foreground">
                         {delivery === "key"
-                          ? "Отображается покупателю в окне выдачи ключа после успешной оплаты."
-                          : "Отображается покупателю в деталях заказа и чеке после активации."}
+                          ? tr("catalog:shownToTheBuyerInTheKeyDelivery")
+                          : tr("catalog:shownToTheBuyerInTheOrderDetails")}
                       </p>
                     </div>
 
@@ -2562,7 +2503,7 @@ export function ServiceEditorPage() {
                         onClick={() => instructionFileInputRef.current?.click()}
                       >
                         <FileUp className="size-3.5" />
-                        <span>{instructionsMd.trim() ? "Заменить .md" : "Загрузить .md"}</span>
+                        <span>{instructionsMd.trim() ? tr("catalog:replaceMd") : tr("common:uploadMd")}</span>
                       </Button>
 
                       {!isNew && serviceId && (
@@ -2574,7 +2515,7 @@ export function ServiceEditorPage() {
                           onClick={() => navigate(`/services/${serviceId}/instruction`)}
                         >
                           <ExternalLink className="size-3.5" />
-                          <span>Редактор на отдельной странице</span>
+                          <span>{tr("catalog:editorOnASeparatePage")}</span>
                         </Button>
                       )}
 
@@ -2586,8 +2527,7 @@ export function ServiceEditorPage() {
                           className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
                           onClick={() => setInstructionsMd("")}
                         >
-                          <Trash2 className="size-3.5 mr-1" /> Очистить
-                        </Button>
+                          <Trash2 className="size-3.5 mr-1" /> {tr("common:clear")}</Button>
                       )}
                     </div>
                   </div>
@@ -2599,17 +2539,15 @@ export function ServiceEditorPage() {
           {/* 4. БЛОК: Медиа карточки товара */}
           <Card className="bg-card/90 shadow-2xs border-border/80">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-semibold">Медиа карточки товара</CardTitle>
+              <CardTitle className="text-base font-semibold">{tr("catalog:productCardMedia")}</CardTitle>
             </CardHeader>
             <CardContent>
               {isNew ? (
-                <p className="text-xs text-muted-foreground">
-                  Медиафайлы можно будет прикрепить к карточке сразу после сохранения услуги.
-                </p>
+                <p className="text-xs text-muted-foreground">{tr("catalog:mediaFilesCanBeAttachedToTheCard")}</p>
               ) : (
                 <ServiceMediaWidget
                   serviceId={serviceId!}
-                  serviceName={name || `Услуга #${serviceId}`}
+                  serviceName={name || tr("common:service2", { arg0: serviceId })}
                   attachments={attachments ?? []}
                   onRefresh={() => {
                     void qc.invalidateQueries({ queryKey: ["admin-service-attachments", serviceId] })
@@ -2625,7 +2563,7 @@ export function ServiceEditorPage() {
           <div className="sticky top-6 space-y-4">
             <Card className="bg-card/95 shadow-xs border-border/80 backdrop-blur-xs">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold">Управление товаром</CardTitle>
+                <CardTitle className="text-sm font-semibold">{tr("catalog:productManagement")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Группа переключателей товара в едином компактном блоке */}
@@ -2633,10 +2571,8 @@ export function ServiceEditorPage() {
                   {/* Активность товара */}
                   <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-1.5">
-                      <Label className="text-xs font-semibold cursor-pointer">
-                        Активность товара
-                      </Label>
-                      <InfoTip content="Доступен к покупке в каталоге или скрыт от клиентов." />
+                      <Label className="text-xs font-semibold cursor-pointer">{tr("catalog:productActive")}</Label>
+                      <InfoTip content={tr("catalog:availableForPurchaseInTheCatalogOrHidden")} />
                     </div>
                     <Switch checked={isActive} onCheckedChange={setIsActive} />
                   </div>
@@ -2644,10 +2580,8 @@ export function ServiceEditorPage() {
                   {/* Рекомендуемый товар */}
                   <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-1.5">
-                      <Label className="text-xs font-semibold cursor-pointer">
-                        Рекомендуем
-                      </Label>
-                      <InfoTip content="Отображает бейдж «Рекомендуем» и поднимает товар в выдаче каталога." />
+                      <Label className="text-xs font-semibold cursor-pointer">{tr("common:recommended")}</Label>
+                      <InfoTip content={tr("catalog:showsARecommendedBadgeAndMovesTheProduct")} />
                     </div>
                     <Switch checked={isRecommended} onCheckedChange={setIsRecommended} />
                   </div>
@@ -2655,10 +2589,8 @@ export function ServiceEditorPage() {
                   {/* Участие в акциях */}
                   <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors">
                     <div className="flex items-center gap-1.5">
-                      <Label className="text-xs font-semibold cursor-pointer">
-                        Участие в акциях
-                      </Label>
-                      <InfoTip content="Разрешает применение скидок, промокодов и оплату бонусами для этого товара." />
+                      <Label className="text-xs font-semibold cursor-pointer">{tr("catalog:promotions")}</Label>
+                      <InfoTip content={tr("catalog:allowsDiscountsPromoCodesAndBonusPaymentFor")} />
                     </div>
                     <Switch checked={allowPromotions} onCheckedChange={setAllowPromotions} />
                   </div>
@@ -2667,10 +2599,8 @@ export function ServiceEditorPage() {
                   {allowPromotions && (
                     <div className="flex items-center justify-between px-3 py-2.5 bg-muted/20 hover:bg-muted/30 transition-colors">
                       <div className="flex items-center gap-1.5">
-                        <Label className="text-xs font-medium cursor-pointer">
-                          Только 100% бонусами
-                        </Label>
-                        <InfoTip content="Покупатель может списать бонусы только если их хватает на полную стоимость (100%). Смешанная оплата (рубли + бонусы) запрещена." />
+                        <Label className="text-xs font-medium cursor-pointer">{tr("catalog:bonusesOnly100")}</Label>
+                        <InfoTip content={tr("catalog:theBuyerCanSpendBonusesOnlyIfThey")} />
                       </div>
                       <Switch checked={fullBonusOnly} onCheckedChange={setFullBonusOnly} />
                     </div>
@@ -2685,12 +2615,11 @@ export function ServiceEditorPage() {
                     className="w-full h-11 text-sm font-semibold gap-2 shadow-sm"
                   >
                     <Save className="size-4" />
-                    {saveMutation.isPending ? "Сохранение…" : isNew ? "Создать товар" : "Сохранить изменения"}
+                    {saveMutation.isPending ? tr("common:saving2") : isNew ? tr("catalog:createProduct") : tr("common:saveChanges")}
                   </Button>
                 ) : (
                   <div className="w-full h-11 flex items-center justify-center gap-2 rounded-lg border bg-muted/20 text-xs text-muted-foreground font-medium">
-                    <Check className="size-4 text-emerald-500" /> Все изменения сохранены
-                  </div>
+                    <Check className="size-4 text-emerald-500" /> {tr("catalog:allChangesSaved")}</div>
                 )}
 
                 {/* Дополнительные ссылки для существующей услуги */}
@@ -2703,9 +2632,7 @@ export function ServiceEditorPage() {
                         className="w-full text-xs justify-start gap-2 h-9"
                         onClick={() => navigate(`/service-keys?service_id=${serviceId}&tab=keys`)}
                       >
-                        <KeyRound className="size-4 text-primary" />
-                        Инвентарь ключей ({stock?.available ?? 0} шт.)
-                      </Button>
+                        <KeyRound className="size-4 text-primary" />{tr("catalog:keyInventory")}{stock?.available ?? 0} {tr("catalog:pcs")}</Button>
                     )}
 
                     {/* Поместить в архив / Восстановить из архива */}
@@ -2725,14 +2652,10 @@ export function ServiceEditorPage() {
                       >
                         {isArchived ? (
                           <>
-                            <ArchiveRestore className="size-4 text-amber-500" />
-                            Восстановить из архива
-                          </>
+                            <ArchiveRestore className="size-4 text-amber-500" />{tr("common:restoreFromArchive")}</>
                         ) : (
                           <>
-                            <Archive className="size-4 text-muted-foreground" />
-                            Поместить в архив
-                          </>
+                            <Archive className="size-4 text-muted-foreground" />{tr("catalog:moveToArchive")}</>
                         )}
                       </Button>
                     )}
@@ -2747,9 +2670,7 @@ export function ServiceEditorPage() {
                           setDeleteConfirmOpen(true)
                         }}
                       >
-                        <Trash2 className="size-4" />
-                        Удалить услугу
-                      </Button>
+                        <Trash2 className="size-4" />{tr("catalog:deleteService")}</Button>
                     )}
                   </div>
                 )}
@@ -2759,16 +2680,14 @@ export function ServiceEditorPage() {
             {delivery === "lua" && (
               <Card className="bg-card/95 shadow-xs border-border/80 backdrop-blur-xs">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-semibold">Продление и апгрейд</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{tr("catalog:renewalAndUpgrade")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="divide-y divide-border/60 rounded-xl border border-border/70 bg-muted/15 overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors">
                       <div className="flex items-center gap-1.5">
-                        <Label className="text-xs font-semibold cursor-pointer">
-                          Продление услуги
-                        </Label>
-                        <InfoTip content="Разрешает клиенту продлевать уже активную услугу заранее (а не покупать новую)." />
+                        <Label className="text-xs font-semibold cursor-pointer">{tr("catalog:serviceRenewal")}</Label>
+                        <InfoTip content={tr("catalog:letsTheCustomerRenewAnActiveServiceIn")} />
                       </div>
                       <Switch checked={allowEarlyRenew} onCheckedChange={setAllowEarlyRenew} />
                     </div>
@@ -2778,27 +2697,23 @@ export function ServiceEditorPage() {
                         {(priceType === "tiered" || priceType === "configurable") && (
                           <div className="flex items-center justify-between px-3 py-2.5 bg-muted/20 hover:bg-muted/30 transition-colors">
                             <div className="flex items-center gap-1.5">
-                              <Label className="text-xs font-medium cursor-pointer">
-                                Смена тарифа при продлении
-                              </Label>
-                              <InfoTip content="При продлении можно выбрать другой тариф/ресурсы — они применятся со следующего периода." />
+                              <Label className="text-xs font-medium cursor-pointer">{tr("catalog:changePlanOnRenewal")}</Label>
+                              <InfoTip content={tr("catalog:onRenewalADifferentPlanResourcesCanBe")} />
                             </div>
                             <Switch checked={allowRenewConfigChange} onCheckedChange={setAllowRenewConfigChange} />
                           </div>
                         )}
                         <div className="flex items-center justify-between px-3 py-2.5 bg-muted/20 hover:bg-muted/30 transition-colors">
                           <div className="flex items-center gap-1.5">
-                            <Label className="text-xs font-medium cursor-pointer">
-                              Автопродление с баланса
-                            </Label>
-                            <InfoTip content="Клиент сможет включить автосписание с баланса перед окончанием срока услуги." />
+                            <Label className="text-xs font-medium cursor-pointer">{tr("catalog:autoRenewalFromBalance")}</Label>
+                            <InfoTip content={tr("catalog:theCustomerCanEnableAutomaticChargingFromThe")} />
                           </div>
                           <Switch checked={allowAutoRenew} onCheckedChange={setAllowAutoRenew} />
                         </div>
                         <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-muted/20 hover:bg-muted/30 transition-colors">
                           <div className="flex items-center gap-1.5">
-                            <Label className="text-xs font-medium">Цена продления</Label>
-                            <InfoTip content="Текущая — по актуальной цене каталога; Как при покупке — цена фиксируется при заказе." />
+                            <Label className="text-xs font-medium">{tr("catalog:renewalPrice")}</Label>
+                            <InfoTip content={tr("catalog:currentUsesTheLatestCatalogPriceSameAs")} />
                           </div>
                           <Select
                             value={renewPricePolicy}
@@ -2808,12 +2723,12 @@ export function ServiceEditorPage() {
                           >
                             <SelectTrigger className="h-7 w-[145px] text-xs">
                               <span>
-                                {renewPricePolicy === "locked" ? "Как при покупке" : "Текущая"}
+                                {renewPricePolicy === "locked" ? tr("catalog:sameAsAtPurchase") : tr("catalog:current")}
                               </span>
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="current">Текущая</SelectItem>
-                              <SelectItem value="locked">Как при покупке</SelectItem>
+                              <SelectItem value="current">{tr("catalog:current")}</SelectItem>
+                              <SelectItem value="locked">{tr("catalog:sameAsAtPurchase")}</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -2823,10 +2738,8 @@ export function ServiceEditorPage() {
                     {(priceType === "tiered" || priceType === "configurable") && (
                       <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors">
                         <div className="flex items-center gap-1.5">
-                          <Label className="text-xs font-semibold cursor-pointer">
-                            Мгновенный апгрейд
-                          </Label>
-                          <InfoTip content="Разрешает повысить тариф/ресурсы прямо сейчас с доплатой только за остаток срока (proration)." />
+                          <Label className="text-xs font-semibold cursor-pointer">{tr("catalog:instantUpgrade")}</Label>
+                          <InfoTip content={tr("catalog:letsTheCustomerUpgradeThePlanResourcesRight")} />
                         </div>
                         <Switch checked={allowInstantUpgrade} onCheckedChange={setAllowInstantUpgrade} />
                       </div>
@@ -2840,19 +2753,19 @@ export function ServiceEditorPage() {
             {!isNew && service && (
               <Card className="bg-muted/30 border-border/60 text-xs text-muted-foreground p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span>Режим цен:</span>
+                  <span>{tr("catalog:pricingMode2")}</span>
                   <Badge variant="outline" className="font-mono uppercase text-[10px]">
                     {priceType}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>Доставка:</span>
+                  <span>{tr("catalog:delivery2")}</span>
                   <span className="font-mono text-foreground">{delivery}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>Статус пула:</span>
+                  <span>{tr("catalog:poolStatus")}</span>
                   <span className="font-medium text-foreground">
-                    {delivery === "key" ? (stock?.out_of_stock ? "Закончились" : "В наличии") : "Lua"}
+                    {delivery === "key" ? (stock?.out_of_stock ? tr("catalog:outOfStock") : tr("catalog:inStock")) : "Lua"}
                   </span>
                 </div>
               </Card>
@@ -2873,10 +2786,8 @@ export function ServiceEditorPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <KeyRound className="size-5 text-primary" /> Быстрый импорт ключей
-            </DialogTitle>
-            <DialogDescription>
-              Добавление ключей для услуги «{name}».
+              <KeyRound className="size-5 text-primary" /> {tr("catalog:quickKeyImport")}</DialogTitle>
+            <DialogDescription>{tr("catalog:addingKeysForTheService")}{name}».
             </DialogDescription>
           </DialogHeader>
 
@@ -2885,7 +2796,7 @@ export function ServiceEditorPage() {
               rows={6}
               value={quickImportText}
               onChange={(e) => setQuickImportText(e.target.value)}
-              placeholder={"По одному ключу на строку\nKEY-AAAA-1111\nKEY-BBBB-2222"}
+              placeholder={tr("catalog:oneKeyPerLineKEYAAAA1111KEY")}
               className="font-mono text-xs"
             />
 
@@ -2903,19 +2814,16 @@ export function ServiceEditorPage() {
               size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
-              <FileUp className="size-4" /> Загрузить файл (.txt)
-            </Button>
+              <FileUp className="size-4" /> {tr("catalog:uploadFileTxt")}</Button>
           </div>
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setQuickImportOpen(false)}>
-              Отмена
-            </Button>
+            <Button variant="ghost" onClick={() => setQuickImportOpen(false)}>{tr("common:cancel")}</Button>
             <Button
               disabled={!quickImportText.trim() || quickImportMutation.isPending}
               onClick={() => quickImportMutation.mutate()}
             >
-              {quickImportMutation.isPending ? "Импорт…" : "Импортировать"}
+              {quickImportMutation.isPending ? tr("catalog:importing") : tr("common:import")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2926,16 +2834,12 @@ export function ServiceEditorPage() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="size-5" /> Удалить услугу?
-            </DialogTitle>
-            <DialogDescription>
-              Услуга «{name}» (#{serviceId}) будет удалена безвозвратно.
-            </DialogDescription>
+              <Trash2 className="size-5" /> {tr("catalog:deleteTheService")}</DialogTitle>
+            <DialogDescription>{tr("catalog:service")}{name}» (#{serviceId}{tr("catalog:willBeDeletedPermanently")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2 py-2">
-            <p className="text-xs text-muted-foreground">
-              Для подтверждения введите slug услуги:{" "}
+            <p className="text-xs text-muted-foreground">{tr("catalog:toConfirmEnterTheServiceSlug")}{" "}
               <code className="font-mono font-bold text-foreground bg-muted px-1.5 py-0.5 rounded">
                 {slug}
               </code>
@@ -2949,15 +2853,13 @@ export function ServiceEditorPage() {
           </div>
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteConfirmOpen(false)}>
-              Отмена
-            </Button>
+            <Button variant="ghost" onClick={() => setDeleteConfirmOpen(false)}>{tr("common:cancel")}</Button>
             <Button
               variant="destructive"
               disabled={deleteConfirmSlug !== slug || deleteMutation.isPending}
               onClick={() => deleteMutation.mutate()}
             >
-              {deleteMutation.isPending ? "Удаление…" : "Удалить услугу"}
+              {deleteMutation.isPending ? tr("common:deleting") : tr("catalog:deleteService")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2968,25 +2870,18 @@ export function ServiceEditorPage() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertCircle className="size-5 text-amber-500" /> Несохраненные изменения
-            </DialogTitle>
-            <DialogDescription>
-              На странице есть несохраненные изменения. Вы уверены, что хотите уйти без сохранения?
-            </DialogDescription>
+              <AlertCircle className="size-5 text-amber-500" /> {tr("catalog:unsavedChanges")}</DialogTitle>
+            <DialogDescription>{tr("catalog:thePageHasUnsavedChangesAreYouSure")}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setLeaveConfirmOpen(false)}>
-              Остаться
-            </Button>
+            <Button variant="outline" onClick={() => setLeaveConfirmOpen(false)}>{tr("catalog:stay")}</Button>
             <Button
               variant="destructive"
               onClick={() => {
                 setLeaveConfirmOpen(false)
                 navigate("/services")
               }}
-            >
-              Уйти без сохранения
-            </Button>
+            >{tr("catalog:leaveWithoutSaving")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -3012,11 +2907,11 @@ export function ServiceEditorPage() {
 
           <div className="py-2">
             <KeySecretEditor
-              title="Параметры конфигурации"
+              title={tr("catalog:configurationParameters")}
               description={
                 scriptSettingsSchema
-                  ? `Параметры интеграции для скрипта «${selectedLuaScript?.name || selectedLuaScript?.slug}»`
-                  : "Редактируйте параметры по строкам или переключитесь в режим JSON"
+                  ? tr("common:integrationParametersForTheScript", { arg0: selectedLuaScript?.name || selectedLuaScript?.slug })
+                  : tr("catalog:editParametersRowByRowOrSwitchTo")
               }
               value={jsonModalConfig.text}
               schema={scriptSettingsSchema}
@@ -3031,9 +2926,7 @@ export function ServiceEditorPage() {
             <Button
               variant="ghost"
               onClick={() => setJsonModalConfig((prev) => ({ ...prev, open: false }))}
-            >
-              Отмена
-            </Button>
+            >{tr("common:cancel")}</Button>
             <Button
               onClick={() => {
                 const text = jsonModalConfig.text || "{}"
@@ -3049,15 +2942,13 @@ export function ServiceEditorPage() {
                     next[idx].settings_override = Object.keys(parsed).length > 0 ? parsed : undefined
                     setTierPlans(next)
                   } catch {
-                    toastError("Ошибка JSON", "Некорректный JSON")
+                    toastError(tr("catalog:jsonError"), tr("common:invalidJSON"))
                     return
                   }
                 }
                 setJsonModalConfig((prev) => ({ ...prev, open: false }))
               }}
-            >
-              Применить
-            </Button>
+            >{tr("common:apply")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

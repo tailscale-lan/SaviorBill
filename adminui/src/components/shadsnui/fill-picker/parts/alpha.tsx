@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 "use client";
 
 import * as React from "react";
@@ -14,6 +15,7 @@ export const Alpha = React.forwardRef<HTMLDivElement, AlphaProps>(function Alpha
   { orientation = "horizontal", className, ...rest },
   ref,
 ) {
+  const { t: tr } = useTranslation()
   const { color, setComponent } = useColorPickerContext();
   const trackRef = React.useRef<HTMLDivElement | null>(null);
   React.useImperativeHandle(ref, () => trackRef.current as HTMLDivElement);
@@ -75,7 +77,7 @@ export const Alpha = React.forwardRef<HTMLDivElement, AlphaProps>(function Alpha
       ref={trackRef}
       data-slot="color-picker-alpha"
       role="slider"
-      aria-label="Opacity"
+      aria-label={tr("shadsnui:opacity")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(color.alpha * 100)}

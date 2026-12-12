@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -105,82 +107,64 @@ interface ResolveActionVars {
 }
 
 const TYPE_LABEL: Record<string, string> = {
-  payment_review: "Платёж: нужно решение",
-  payment_refund_required: "Платёж: возврат",
-  payment_fulfillment_error: "Платёж: ошибка выдачи",
-  payment_refunding: "Платёж: возврат в процессе",
-  delivery_review: "Выдача: нужно решение",
-  delivery_refund_required: "Выдача: возврат",
-  plugin_migration_failed: "Плагин: миграции",
+  get payment_review() { return translate("operations:typePaymentReview") },
+  get payment_refund_required() { return translate("operations:typePaymentRefundRequired") },
+  get payment_fulfillment_error() { return translate("operations:typePaymentFulfillmentError") },
+  get payment_refunding() { return translate("operations:typePaymentRefunding") },
+  get delivery_review() { return translate("operations:typeDeliveryReview") },
+  get delivery_refund_required() { return translate("operations:typeDeliveryRefundRequired") },
+  get plugin_migration_failed() { return translate("operations:typePluginMigrationFailed") },
 }
 
 const REASON_LABEL: Record<string, string> = {
-  recheck_exhausted: "Автоперепроверки платежа исчерпаны",
-  check_unsupported: "Провайдер не поддерживает проверку статуса",
-  check_error: "Ошибка проверки статуса платежа",
-  service_not_found: "Услуга не найдена",
-  catalog_service_not_found: "Услуга удалена из каталога",
-  renew_service_not_found: "Продление: услуга не найдена",
-  renew_catalog_service_not_found: "Продление: услуга удалена из каталога",
-  upgrade_service_not_found: "Апгрейд: услуга не найдена",
-  upgrade_catalog_service_not_found: "Апгрейд: услуга удалена из каталога",
-  user_svc_id_missing: "В платеже нет ссылки на услугу",
-  currency_mismatch: "Провайдер вернул другую валюту",
-  invalid_paid_amount: "Провайдер вернул некорректную сумму",
-  underpayment: "Недоплата",
-  key_shortage: "Не хватило цифровых ключей",
-  fulfillment_error: "Ошибка выдачи после оплаты",
-  refund_unconfirmed: "Провайдер не подтвердил возврат",
-  promo_already_used: "Промокод уже использован",
-  promo_per_user_exhausted: "Лимит промокодов пользователя исчерпан",
-  promo_exhausted: "Лимит промокода исчерпан",
-  delivery_retry_exhausted: "Повторы выдачи исчерпаны",
+  get recheck_exhausted() { return translate("operations:reasonRecheckExhausted") },
+  get check_unsupported() { return translate("operations:reasonCheckUnsupported") },
+  get check_error() { return translate("operations:reasonCheckError") },
+  get service_not_found() { return translate("operations:reasonServiceNotFound") },
+  get catalog_service_not_found() { return translate("operations:reasonCatalogServiceNotFound") },
+  get renew_service_not_found() { return translate("operations:reasonRenewServiceNotFound") },
+  get renew_catalog_service_not_found() { return translate("operations:reasonRenewCatalogServiceNotFound") },
+  get upgrade_service_not_found() { return translate("operations:reasonUpgradeServiceNotFound") },
+  get upgrade_catalog_service_not_found() { return translate("operations:reasonUpgradeCatalogServiceNotFound") },
+  get user_svc_id_missing() { return translate("operations:reasonUserSvcIdMissing") },
+  get currency_mismatch() { return translate("operations:reasonCurrencyMismatch") },
+  get invalid_paid_amount() { return translate("operations:reasonInvalidPaidAmount") },
+  get underpayment() { return translate("operations:reasonUnderpayment") },
+  get key_shortage() { return translate("operations:reasonKeyShortage") },
+  get fulfillment_error() { return translate("operations:reasonFulfillmentError") },
+  get refund_unconfirmed() { return translate("operations:reasonRefundUnconfirmed") },
+  get promo_already_used() { return translate("operations:reasonPromoAlreadyUsed") },
+  get promo_per_user_exhausted() { return translate("operations:reasonPromoPerUserExhausted") },
+  get promo_exhausted() { return translate("operations:reasonPromoExhausted") },
+  get delivery_retry_exhausted() { return translate("operations:reasonDeliveryRetryExhausted") },
 }
 
 const PAY_TARGET_LABEL: Record<string, string> = {
-  balance: "Пополнение баланса",
-  service: "Покупка услуги",
-  renew: "Продление услуги",
-  upgrade: "Апгрейд услуги",
+  get balance() { return translate("common:balanceTopUp") },
+  get service() { return translate("operations:targetService") },
+  get renew() { return translate("catalog:serviceRenewal") },
+  get upgrade() { return translate("operations:targetUpgrade") },
 }
 
 const REASON_HELP: Record<string, string> = {
-  recheck_exhausted:
-    "Callback от провайдера не подтвердил оплату, а автоматические сверки через API провайдера (check) не дали финального статуса. Платёж переведён в REVIEW. Сверьте оплату в кабинете провайдера и верните деньги.",
-  check_unsupported:
-    "В активном платёжном скрипте провайдера нет действия check. Автоматически получить статус нельзя. Сверьте оплату в кабинете провайдера и верните/зачислите средства.",
-  check_error:
-    "Автоматическая сверка через API провайдера падала или не отвечала. Платёж переведён в REVIEW; проверьте статус в кабинете провайдера и верните/зачислите средства.",
-  service_not_found:
-    "Оплата подтверждена, но заказ/услуга уже отсутствует в БД. Решение: вернуть деньги или зачислить на баланс.",
-  renew_service_not_found:
-    "Оплачено продление, но запись услуги уже удалена. Верните деньги или зачислите на баланс.",
-  renew_catalog_service_not_found:
-    "Оплачено продление, но услуга исчезла из каталога. Нужно вернуть деньги или зачислить на баланс.",
-  upgrade_service_not_found:
-    "Оплачен апгрейд, но запись услуги уже удалена. Верните деньги или зачислите на баланс.",
-  upgrade_catalog_service_not_found:
-    "Оплачен апгрейд, но услуга исчезла из каталога. Нужно вернуть деньги или зачислить на баланс.",
-  user_svc_id_missing:
-    "Платёж за услугу, продление или апгрейд не содержит user_svc_id. Автоматическая выдача невозможна.",
-  currency_mismatch:
-    "Провайдер сообщил оплату в другой валюте, чем ожидалось. Автоматическое зачисление остановлено.",
-  invalid_paid_amount:
-    "Провайдер вернул сумму, которую нельзя разобрать или которая <= 0. Нужна ручная сверка.",
-  underpayment:
-    "Фактически оплачено меньше суммы счёта. Нужно решить: доплата, возврат или зачисление.",
-  key_shortage:
-    "К моменту выдачи в пуле не осталось свободных ключей. Пополните пул и повторите выдачу.",
-  fulfillment_error:
-    "Оплата прошла, но Lua-скрипт или выдача упали. Деньги не потеряны: платёж в REVIEW.",
-  refund_unconfirmed:
-    "Запрос возврата отправлен, но провайдер не ответил/упал. Статус нельзя считать завершённым.",
-  promo_already_used:
-    "Код уже был использован этим аккаунтом; оплата прошла со скидкой, которую нельзя применить дважды.",
-  promo_per_user_exhausted:
-    "Пользователь исчерпал лимит разных кодов каталога. Нужно решение по оплате.",
-  promo_exhausted:
-    "Лимит использований кода закончился между созданием счёта и оплатой.",
+  get recheck_exhausted() { return translate("operations:helpRecheckExhausted") },
+  get check_unsupported() { return translate("operations:helpCheckUnsupported") },
+  get check_error() { return translate("operations:helpCheckError") },
+  get service_not_found() { return translate("operations:helpServiceNotFound") },
+  get renew_service_not_found() { return translate("operations:helpRenewServiceNotFound") },
+  get renew_catalog_service_not_found() { return translate("operations:helpRenewCatalogServiceNotFound") },
+  get upgrade_service_not_found() { return translate("operations:helpUpgradeServiceNotFound") },
+  get upgrade_catalog_service_not_found() { return translate("operations:helpUpgradeCatalogServiceNotFound") },
+  get user_svc_id_missing() { return translate("operations:helpUserSvcIdMissing") },
+  get currency_mismatch() { return translate("operations:helpCurrencyMismatch") },
+  get invalid_paid_amount() { return translate("operations:helpInvalidPaidAmount") },
+  get underpayment() { return translate("operations:helpUnderpayment") },
+  get key_shortage() { return translate("operations:helpKeyShortage") },
+  get fulfillment_error() { return translate("operations:helpFulfillmentError") },
+  get refund_unconfirmed() { return translate("operations:helpRefundUnconfirmed") },
+  get promo_already_used() { return translate("operations:helpPromoAlreadyUsed") },
+  get promo_per_user_exhausted() { return translate("operations:helpPromoPerUserExhausted") },
+  get promo_exhausted() { return translate("operations:helpPromoExhausted") },
 }
 
 const SEVERITY_VARIANT: Record<string, "default" | "destructive" | "secondary" | "outline"> = {
@@ -200,20 +184,20 @@ const STATUS_VARIANT: Record<string, "default" | "destructive" | "secondary" | "
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  open: "открыта",
-  in_progress: "в работе",
-  resolved: "решено",
-  ignored: "игнорирована",
+  get open() { return translate("operations:statusOpen") },
+  get in_progress() { return translate("operations:statusInProgress") },
+  get resolved() { return translate("operations:statusResolved") },
+  get ignored() { return translate("operations:statusIgnored") },
 }
 
 const HANDLED_ACTION_LABEL: Record<string, string> = {
-  recheck: "Проверка платежа",
-  refund: "Возврат через провайдера",
-  refund_to_balance: "Возврат на баланс",
+  get recheck() { return translate("operations:handledRecheck") },
+  get refund() { return translate("operations:handledRefund") },
+  get refund_to_balance() { return translate("operations:handledRefundToBalance") },
 }
 
 function handledActionLabel(task: AdminTask): string {
-  if (!task.handled_action) return "Действие"
+  if (!task.handled_action) return translate("common:action")
   return HANDLED_ACTION_LABEL[task.handled_action] ?? task.handled_action
 }
 
@@ -256,7 +240,7 @@ function ReasonInfo({ task }: { task: AdminTask }) {
           render={
             <button
               type="button"
-              aria-label="Пояснение причины"
+              aria-label={translate("operations:reasonExplanation")}
               className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
             >
               <HelpCircle className="size-3.5" />
@@ -268,7 +252,7 @@ function ReasonInfo({ task }: { task: AdminTask }) {
             <p className="font-medium">{reasonLabel(task)}</p>
             <p className="text-xs opacity-80">
               {reasonHelp(task) ??
-                "Причина не распознана; полный payload смотрите в технических данных."}
+                translate("operations:reasonUnknown")}
             </p>
             <p className="font-mono text-[10px] opacity-60">{reasonOf(task)}</p>
           </div>
@@ -289,7 +273,7 @@ function HandledBadge({ task }: { task: AdminTask }) {
             className="cursor-help border-emerald-500/40 bg-emerald-500/10 text-[10px] text-emerald-400"
           >
             <CheckCircle2 className="size-3" />
-            обработано
+            {translate("operations:handledLower")}
           </Badge>
         }
       />
@@ -381,7 +365,7 @@ function RefundMenuButton({
   if (!canProvider || !canBalance) {
     return (
       <ActionIconButton
-        label={canProvider ? "Вернуть через провайдера" : "Вернуть на баланс"}
+        label={canProvider ? translate("operations:refundViaProvider") : translate("operations:refundToBalance")}
         icon={canProvider ? Undo2 : Wallet}
         size={size}
         disabled={disabled}
@@ -401,7 +385,7 @@ function RefundMenuButton({
                   variant="ghost"
                   size={size}
                   disabled={disabled}
-                  aria-label="Вернуть деньги"
+                  aria-label={translate("operations:refundMoney")}
                 >
                   <Undo2 />
                 </Button>
@@ -409,7 +393,7 @@ function RefundMenuButton({
             />
           }
         />
-        <TooltipContent>Вернуть деньги: провайдер или баланс</TooltipContent>
+        <TooltipContent>{translate("operations:refundMoneyHint")}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent
         align="end"
@@ -418,11 +402,11 @@ function RefundMenuButton({
       >
         <DropdownMenuItem className="whitespace-nowrap" onClick={onProvider}>
           <Undo2 />
-          Через провайдера
+          {translate("operations:viaProvider")}
         </DropdownMenuItem>
         <DropdownMenuItem className="whitespace-nowrap" onClick={onBalance}>
           <Wallet />
-          На баланс
+          {translate("operations:toBalance")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -438,6 +422,7 @@ function money(task: AdminTask): string {
 }
 
 export function OperationsPage() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const { openUserProfile } = useProfileDialog()
   const qc = useQueryClient()
@@ -498,7 +483,7 @@ export function OperationsPage() {
     } catch (e: unknown) {
       // 404 — задачу закрыли параллельно; список обновится по invalidate.
       if (getErrorStatus(e) !== 404) {
-        toastError("Не удалось обновить задачу", getErrorDetail(e))
+        toastError(tr("operations:failedToUpdateTask"), getErrorDetail(e))
       }
     }
   }
@@ -510,12 +495,12 @@ export function OperationsPage() {
         notes: (n ?? "").trim() || null,
       }),
     onSuccess: () => {
-      toastSuccess("Задача закрыта")
+      toastSuccess(tr("operations:taskClosed"))
       setSelected(null)
       setNotes("")
       invalidate()
     },
-    onError: (e: unknown) => toastError("Не удалось закрыть задачу", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("operations:failedToCloseTask"), getErrorDetail(e)),
   })
 
   const ignore = useMutation({
@@ -524,46 +509,46 @@ export function OperationsPage() {
         notes: notes.trim() || null,
       }),
     onSuccess: () => {
-      toastSuccess("Задача проигнорирована")
+      toastSuccess(tr("operations:taskIgnored"))
       setSelected(null)
       setNotes("")
       invalidate()
     },
-    onError: (e: unknown) => toastError("Не удалось проигнорировать задачу", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("operations:failedToIgnoreTask"), getErrorDetail(e)),
   })
 
   const recheck = useMutation({
     mutationFn: async ({ paymentId }: PaymentActionVars) =>
       api.post(`/v1/admin/purchases/${paymentId}/recheck`),
     onSuccess: async () => {
-      toastSuccess("Платёж перепроверен")
+      toastSuccess(tr("operations:paymentRechecked"))
       invalidate()
       if (selected) await refreshSelected(selected.id)
     },
-    onError: (e: unknown) => toastError("Не удалось проверить платёж", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("purchases:failedToCheckThePayment"), getErrorDetail(e)),
   })
 
   const refund = useMutation({
     mutationFn: async ({ paymentId }: PaymentActionVars) =>
       api.post(`/v1/admin/purchases/${paymentId}/refund`),
     onSuccess: async () => {
-      toastSuccess("Возврат через провайдера инициирован")
+      toastSuccess(tr("operations:refundStarted"))
       invalidate()
       if (selected) await refreshSelected(selected.id)
     },
-    onError: (e: unknown) => toastError("Не удалось оформить возврат", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("purchases:failedToIssueTheRefund"), getErrorDetail(e)),
   })
 
   const refundToBalance = useMutation({
     mutationFn: async ({ paymentId }: PaymentActionVars) =>
       api.post(`/v1/admin/purchases/${paymentId}/refund-to-balance`),
     onSuccess: async () => {
-      toastSuccess("Средства зачислены на баланс")
+      toastSuccess(tr("operations:creditedToBalance"))
       invalidate()
       if (selected) await refreshSelected(selected.id)
     },
     onError: (e: unknown) =>
-      toastError("Не удалось вернуть на баланс", getErrorDetail(e)),
+      toastError(tr("operations:failedToRefundToBalance"), getErrorDetail(e)),
   })
 
   const selectTask = (task: AdminTask) => {
@@ -577,7 +562,7 @@ export function OperationsPage() {
     () => [
       {
         key: "task_type",
-        header: "Задача",
+        header: tr("system:task"),
         render: (task) => (
           <div className="space-y-1">
             <div className="text-sm font-medium">
@@ -607,7 +592,7 @@ export function OperationsPage() {
         ),
       },
       {
-        header: "Клиент",
+        header: tr("operations:customer"),
         render: (task) =>
           task.account_id ? (
             <button
@@ -625,7 +610,7 @@ export function OperationsPage() {
           ),
       },
       {
-        header: "Услуга",
+        header: tr("lua:kindService"),
         render: (task) =>
           task.service_id ? (
             <span className="whitespace-nowrap text-xs">
@@ -637,7 +622,7 @@ export function OperationsPage() {
           ),
       },
       {
-        header: "Сумма / статус",
+        header: tr("operations:amountStatus"),
         render: (task) => (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-mono tabular-nums">{money(task)}</span>
@@ -655,12 +640,12 @@ export function OperationsPage() {
         ),
       },
       {
-        header: "Причина",
+        header: tr("common:reason"),
         render: (task) => <ReasonInfo task={task} />,
       },
       {
         key: "created_at",
-        header: "Создана",
+        header: tr("system:created"),
         render: (task) => (
           <span className="whitespace-nowrap text-xs text-muted-foreground">
             {fmtDate(task.created_at)}
@@ -673,7 +658,7 @@ export function OperationsPage() {
           <div className="flex items-center justify-end gap-1">
             {task.order_id != null && (
               <ActionIconButton
-                label="Открыть заказ в новой вкладке"
+                label={tr("operations:openOrderInNewTab")}
                 icon={ExternalLink}
                 size="icon-xs"
                 onClick={() =>
@@ -691,7 +676,7 @@ export function OperationsPage() {
               task.payment_check_available &&
               canRecheck && (
                 <ActionIconButton
-                  label="Проверить платёж"
+                  label={tr("lua:actionCheck")}
                   icon={RefreshCw}
                   size="icon-xs"
                   spinning={recheck.isPending}
@@ -727,7 +712,7 @@ export function OperationsPage() {
               )}
             {isActiveTask(task) && canResolve && (
               <ActionIconButton
-                label="Закрыть"
+                label={tr("common:close")}
                 icon={CheckCircle2}
                 size="icon-xs"
                 onClick={() => resolve.mutate({ task })}
@@ -739,6 +724,7 @@ export function OperationsPage() {
       },
     ],
     [
+      tr,
       openUserProfile,
       canRecheck,
       canRefund,
@@ -754,27 +740,27 @@ export function OperationsPage() {
     <TooltipProvider delay={0}>
       <div className="space-y-4">
         <div>
-          <h1 className="text-xl font-semibold">Очередь</h1>
+          <h1 className="text-xl font-semibold">{tr("operations:queue")}</h1>
         <p className="text-xs text-muted-foreground">
-          Платежи, возвраты и выдача, которые требуют решения. Обновляется автоматически.
+          {tr("operations:subtitle")}
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-lg border bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">Всего</p>
+          <p className="text-xs text-muted-foreground">{tr("catalog:total")}</p>
           <p className="text-xl font-semibold tabular-nums">{summary?.visible ?? 0}</p>
         </div>
         <div className="rounded-lg border bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">Открыто</p>
+          <p className="text-xs text-muted-foreground">{tr("operations:openCount")}</p>
           <p className="text-xl font-semibold tabular-nums">{summary?.open ?? 0}</p>
         </div>
         <div className="rounded-lg border bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">В работе</p>
+          <p className="text-xs text-muted-foreground">{tr("operations:inProgressCount")}</p>
           <p className="text-xl font-semibold tabular-nums">{summary?.in_progress ?? 0}</p>
         </div>
         <div className="rounded-lg border bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">Критичные</p>
+          <p className="text-xs text-muted-foreground">{tr("operations:critical")}</p>
           <p className="text-xl font-semibold tabular-nums text-destructive">
             {summary?.critical ?? 0}
           </p>
@@ -793,9 +779,9 @@ export function OperationsPage() {
         onToggleSort={table.toggleSort}
         searchValue={table.searchInput}
         onSearchChange={table.setSearchInput}
-        searchPlaceholder="Тип, клиент, услуга, причина…"
-        emptyMessage="Очередь пуста"
-        emptyHint="Все платежи и выдачи обработаны автоматически."
+        searchPlaceholder={tr("operations:searchPlaceholder")}
+        emptyMessage={tr("system:theQueueIsEmpty")}
+        emptyHint={tr("operations:emptyHint")}
         limit={table.limit}
         offset={table.offset}
         hasMore={data?.has_more ?? false}
@@ -810,7 +796,7 @@ export function OperationsPage() {
                 table.setOffset(0)
               }}
             />
-            Показать закрытые
+            {tr("operations:showClosed")}
           </label>
         }
       />
@@ -828,7 +814,7 @@ export function OperationsPage() {
               {isActiveTask(selected) && <HandledBadge task={selected} />}
             </span>
           ) : (
-            "Задача"
+            tr("system:task")
           )
         }
         description={
@@ -845,13 +831,13 @@ export function OperationsPage() {
             ? [
                 {
                   id: "general",
-                  title: "Общее",
+                  title: tr("settings:general"),
                   icon: HelpCircle,
                   content: (
                     <div className="space-y-4">
                       <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 text-sm sm:grid-cols-2">
                         <div>
-                          <p className="text-xs text-muted-foreground">Клиент</p>
+                          <p className="text-xs text-muted-foreground">{tr("operations:customer")}</p>
                           {selected.account_id ? (
                             <button
                               type="button"
@@ -867,7 +853,7 @@ export function OperationsPage() {
                           )}
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Услуга</p>
+                          <p className="text-xs text-muted-foreground">{tr("lua:kindService")}</p>
                           <p className="flex flex-wrap items-center gap-1.5">
                             <span>{selected.service_name ?? "—"}</span>
                             {selected.service_id && (
@@ -878,7 +864,7 @@ export function OperationsPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Заказ</p>
+                          <p className="text-xs text-muted-foreground">{tr("catalog:order")}</p>
                           <p className="flex items-center gap-1.5">
                             <span className="font-mono text-xs">
                               {selected.order_id ? `#${selected.order_id}` : "—"}
@@ -895,7 +881,7 @@ export function OperationsPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Платёж</p>
+                          <p className="text-xs text-muted-foreground">{tr("common:payment")}</p>
                           <p className="flex items-center gap-1.5">
                             <span className="font-mono text-xs">
                               {selected.payment_id ? `#${selected.payment_id}` : "—"}
@@ -912,15 +898,15 @@ export function OperationsPage() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Сумма</p>
+                          <p className="text-xs text-muted-foreground">{tr("purchases:amount")}</p>
                           <p className="font-mono tabular-nums">{money(selected)}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Создана</p>
+                          <p className="text-xs text-muted-foreground">{tr("system:created")}</p>
                           <p>{fmtDate(selected.created_at)}</p>
                         </div>
                         <div className="sm:col-span-2">
-                          <p className="text-xs text-muted-foreground">Причина</p>
+                          <p className="text-xs text-muted-foreground">{tr("common:reason")}</p>
                           <div className="mt-1">
                             <ReasonInfo task={selected} />
                           </div>
@@ -928,7 +914,7 @@ export function OperationsPage() {
                         {selected.handled_at && (
                           <div className="sm:col-span-2">
                             <p className="text-xs text-muted-foreground">
-                              Обработано
+                              {tr("operations:handled")}
                             </p>
                             <p className="text-sm">
                               {handledActionLabel(selected)} ·{" "}
@@ -940,9 +926,9 @@ export function OperationsPage() {
                       </div>
 
                       <DataPropertySheet
-                        title="Технические данные (payload, только админы)"
+                        title={tr("operations:technicalData")}
                         data={selected.payload}
-                        emptyText="Payload отсутствует"
+                        emptyText={tr("operations:noPayload")}
                       />
 
                       <div className="space-y-2">
@@ -950,13 +936,13 @@ export function OperationsPage() {
                           className="text-xs text-muted-foreground"
                           htmlFor="op-notes"
                         >
-                          Заметка
+                          {tr("operations:note")}
                         </label>
                         <Textarea
                           id="op-notes"
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
-                          placeholder="Что сделано / почему"
+                          placeholder={tr("operations:notePlaceholder")}
                           rows={3}
                           disabled={!isActiveTask(selected)}
                         />
@@ -968,7 +954,7 @@ export function OperationsPage() {
                             className="text-xs text-muted-foreground"
                             htmlFor="op-resolution"
                           >
-                            Результат
+                            {tr("audit:result")}
                           </label>
                           <Input
                             id="op-resolution"
@@ -984,19 +970,19 @@ export function OperationsPage() {
                 },
                 {
                   id: "payment",
-                  title: "Платёж",
+                  title: tr("common:payment"),
                   icon: Wallet,
                   badge: selected.payment_id ? `#${selected.payment_id}` : undefined,
                   content: (
                     <div className="space-y-4">
                       {selected.payment_id == null ? (
                         <p className="text-sm text-muted-foreground">
-                          У этой задачи нет связанного платежа.
+                          {tr("operations:noPayment")}
                         </p>
                       ) : (
                         <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 text-sm sm:grid-cols-2">
                           <div>
-                            <p className="text-xs text-muted-foreground">Платёж</p>
+                            <p className="text-xs text-muted-foreground">{tr("common:payment")}</p>
                             <p className="flex items-center gap-1.5">
                               <span className="font-mono">#{selected.payment_id}</span>
                               {selected.payment_status && (
@@ -1011,17 +997,17 @@ export function OperationsPage() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Сумма</p>
+                            <p className="text-xs text-muted-foreground">{tr("purchases:amount")}</p>
                             <p className="font-mono tabular-nums">{money(selected)}</p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Провайдер</p>
+                            <p className="text-xs text-muted-foreground">{tr("purchases:provider")}</p>
                             <p className="font-mono text-xs">
                               {selected.payment_provider ?? "—"}
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Назначение</p>
+                            <p className="text-xs text-muted-foreground">{tr("purchases:purpose")}</p>
                             <p>
                               {selected.payment_target
                                 ? PAY_TARGET_LABEL[selected.payment_target] ??
@@ -1030,7 +1016,7 @@ export function OperationsPage() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Создан</p>
+                            <p className="text-xs text-muted-foreground">{tr("common:created")}</p>
                             <p>
                               {selected.payment_created_at
                                 ? fmtDate(selected.payment_created_at)
@@ -1038,7 +1024,7 @@ export function OperationsPage() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Оплачен</p>
+                            <p className="text-xs text-muted-foreground">{tr("operations:paidAt")}</p>
                             <p>
                               {selected.payment_paid_at
                                 ? fmtDate(selected.payment_paid_at)
@@ -1052,7 +1038,7 @@ export function OperationsPage() {
                                 selected.payment_currency) && (
                               <div>
                                 <p className="text-xs text-muted-foreground">
-                                  Базовая сумма
+                                  {tr("operations:baseAmount")}
                                 </p>
                                 <p className="font-mono tabular-nums">
                                   {selected.payment_base_amount}{" "}
@@ -1063,7 +1049,7 @@ export function OperationsPage() {
                           {selected.payment_external_id && (
                             <div className="sm:col-span-2">
                               <p className="text-xs text-muted-foreground">
-                                Внешний ID
+                                {tr("operations:externalId")}
                               </p>
                               <p className="break-all font-mono text-xs">
                                 {selected.payment_external_id}
@@ -1077,19 +1063,19 @@ export function OperationsPage() {
                 },
                 {
                   id: "order",
-                  title: "Заказ",
+                  title: tr("catalog:order"),
                   icon: ExternalLink,
                   badge: selected.order_id ? `#${selected.order_id}` : undefined,
                   content: (
                     <div className="space-y-4">
                       {selected.order_id == null ? (
                         <p className="text-sm text-muted-foreground">
-                          У этой задачи нет связанного заказа.
+                          {tr("operations:noOrder")}
                         </p>
                       ) : (
                         <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 text-sm sm:grid-cols-2">
                           <div>
-                            <p className="text-xs text-muted-foreground">Заказ</p>
+                            <p className="text-xs text-muted-foreground">{tr("catalog:order")}</p>
                             <p className="flex items-center gap-1.5">
                               <span className="font-mono">#{selected.order_id}</span>
                               {selected.order_status && (
@@ -1104,7 +1090,7 @@ export function OperationsPage() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Услуга</p>
+                            <p className="text-xs text-muted-foreground">{tr("lua:kindService")}</p>
                             <p>
                               {selected.service_name ?? "—"}{" "}
                               {selected.service_id && (
@@ -1115,7 +1101,7 @@ export function OperationsPage() {
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Стоимость</p>
+                            <p className="text-xs text-muted-foreground">{tr("operations:price")}</p>
                             <p className="font-mono tabular-nums">
                               {selected.order_price ?? "—"}
                             </p>
@@ -1138,7 +1124,7 @@ export function OperationsPage() {
                   selected.payment_check_available &&
                   canRecheck && (
                     <ActionIconButton
-                      label="Проверить платёж"
+                      label={tr("lua:actionCheck")}
                       icon={RefreshCw}
                       spinning={recheck.isPending}
                       disabled={recheck.isPending}
@@ -1172,7 +1158,7 @@ export function OperationsPage() {
                   )}
                 {selected.order_id != null && (
                   <ActionIconButton
-                    label="Открыть заказ в новой вкладке"
+                    label={tr("operations:openOrderInNewTab")}
                     icon={ExternalLink}
                     onClick={() =>
                       window.open(
@@ -1187,13 +1173,13 @@ export function OperationsPage() {
               {isActiveTask(selected) ? (
                 <div className="flex items-center gap-2">
                   <ActionIconButton
-                    label="Игнорировать"
+                    label={tr("operations:ignore")}
                     icon={Ban}
                     onClick={() => ignore.mutate(selected)}
                     disabled={!canResolve || ignore.isPending}
                   />
                   <ActionTextButton
-                    label="Закрыть"
+                    label={tr("common:close")}
                     icon={CheckCircle2}
                     variant="default"
                     onClick={() =>
@@ -1205,8 +1191,8 @@ export function OperationsPage() {
               ) : (
                 <span className="text-xs text-muted-foreground">
                   {selected.status === "resolved"
-                    ? "Задача закрыта"
-                    : "Задача проигнорирована"}
+                    ? tr("operations:taskClosed")
+                    : tr("operations:taskIgnored")}
                 </span>
               )}
             </div>

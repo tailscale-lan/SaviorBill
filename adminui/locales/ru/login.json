@@ -1,0 +1,23 @@
+{
+  "accessDeniedYourRoleCannotEnterTheAdmin": "Доступ запрещён: у вашей роли нет прав на вход в админ-панель",
+  "accessOnlyForStaffWithARoleIn": "Доступ только для сотрудников с ролью в системе.",
+  "announcement": "Объявление",
+  "checking": "Проверка…",
+  "confirm": "Подтвердить",
+  "continueWith": "Продолжить с %{arg0}",
+  "eGA1b2c3d4e5": "напр. a1b2c3d4e5",
+  "enterACodeFromTheApp": "Ввести код из приложения",
+  "enterOneOfTheRecoveryCodes": "Введите один из кодов восстановления.",
+  "enterThe6DigitCodeFromTheAuthenticator": "Введите 6-значный код из приложения-аутентификатора.",
+  "failedToStartOAuthSignIn": "Не удалось запустить авторизацию через OAuth",
+  "loginOrEmail": "Логин или email",
+  "orViaOAuth": "или через OAuth",
+  "panelSignIn": "Вход в панель",
+  "recoveryCode": "Код восстановления",
+  "redirecting": "Перенаправление…",
+  "signIn": "Войти",
+  "signingIn": "Вход…",
+  "twoFactorAuthentication": "Двухфакторная аутентификация",
+  "useARecoveryCode": "Использовать код восстановления",
+  "wrongLoginOrPassword": "Неверный логин или пароль"
+}

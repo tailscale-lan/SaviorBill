@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router-dom"
 
 import { cn } from "@/lib/utils"
@@ -33,11 +34,12 @@ function normalizeExtraSegments(extra: BreadcrumbExtraValue): BreadcrumbExtraSeg
  * показываем только первый и последний, середина — `…`.
  */
 export function Breadcrumbs() {
+  const { t: tr } = useTranslation()
   const location = useLocation()
   const { extra } = useBreadcrumbState()
   const chain = matchRouteChain(location.pathname)
   const routeItems: BreadcrumbExtraSegment[] =
-    chain.length > 0 ? chain : [{ path: "/", title: "Дашборд" }]
+    chain.length > 0 ? chain : [{ path: "/", title: tr("common:dashboard") }]
   const items: BreadcrumbExtraSegment[] = [...routeItems, ...normalizeExtraSegments(extra)]
 
   return (

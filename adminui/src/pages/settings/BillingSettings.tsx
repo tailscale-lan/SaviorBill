@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Coins, Save } from "lucide-react"
@@ -31,9 +33,9 @@ interface BillingPolicy {
 }
 
 const POLICY_LABEL: Record<string, string> = {
-  balance: "Зачислить на баланс",
-  review: "Отправить в очередь",
-  refund: "Вернуть через провайдера",
+  get balance() { return translate("settings:policyBalance") },
+  get review() { return translate("settings:policyReview") },
+  get refund() { return translate("operations:refundViaProvider") },
 }
 
 function PolicySelect({
@@ -62,6 +64,7 @@ function PolicySelect({
 }
 
 export function BillingSettings() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const canEdit = can("settings.billing.edit")
@@ -80,10 +83,10 @@ export function BillingSettings() {
     mutationFn: async (body: BillingPolicy) =>
       api.put("/v1/admin/settings/billing", body),
     onSuccess: () => {
-      toastSuccess("Политики биллинга сохранены")
+      toastSuccess(tr("settings:billingPoliciesSaved"))
       void qc.invalidateQueries({ queryKey: ["admin-billing-policy"] })
     },
-    onError: (e: unknown) => toastError("Не удалось сохранить политики", getErrorDetail(e)),
+    onError: (e: unknown) => toastError(tr("settings:failedToSavePolicies"), getErrorDetail(e)),
   })
 
   const set = <K extends keyof BillingPolicy>(key: K, value: BillingPolicy[K]) => {
@@ -91,7 +94,7 @@ export function BillingSettings() {
   }
 
   if (!draft) {
-    return <div className="text-xs text-muted-foreground">Загрузка политик…</div>
+    return <div className="text-xs text-muted-foreground">{tr("settings:loadingPolicies")}</div>
   }
 
   return (
@@ -99,27 +102,27 @@ export function BillingSettings() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <Coins className="size-4" /> Политики биллинга
+            <Coins className="size-4" /> {tr("settings:billingPolicies")}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Что делать при сбоях оплаты, выдачи и нехватке ключей.
+            {tr("settings:billingPoliciesHint")}
           </p>
         </div>
         <Button
           onClick={() => save.mutate(draft)}
           disabled={!canEdit || save.isPending}
         >
-          <Save className="size-3.5" /> Сохранить
+          <Save className="size-3.5" /> {tr("common:save")}
         </Button>
       </div>
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Оплата без услуги</CardTitle>
+          <CardTitle className="text-sm">{tr("settings:paymentWithoutService")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Основная политика</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:mainPolicy")}</p>
             <PolicySelect
               value={draft.missing_service_policy}
               onChange={(v) => set("missing_service_policy", v as BillingPolicy["missing_service_policy"])}
@@ -127,7 +130,7 @@ export function BillingSettings() {
             />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Если refund недоступен</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:ifRefundUnavailable")}</p>
             <PolicySelect
               value={draft.refund_fallback}
               onChange={(v) => set("refund_fallback", v as BillingPolicy["refund_fallback"])}
@@ -140,11 +143,11 @@ export function BillingSettings() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Повтор выдачи</CardTitle>
+          <CardTitle className="text-sm">{tr("settings:deliveryRetry")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">После исчерпания попыток</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:afterAttemptsRunOut")}</p>
             <PolicySelect
               value={draft.delivery_failure_policy}
               onChange={(v) => set("delivery_failure_policy", v as BillingPolicy["delivery_failure_policy"])}
@@ -152,7 +155,7 @@ export function BillingSettings() {
             />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Максимум попыток</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:maxAttempts")}</p>
             <Input
               type="number"
               min={1}
@@ -163,7 +166,7 @@ export function BillingSettings() {
             />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Пауза, сек</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:pauseSec")}</p>
             <Input
               type="number"
               min={0}
@@ -178,11 +181,11 @@ export function BillingSettings() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Цифровые ключи</CardTitle>
+          <CardTitle className="text-sm">{tr("catalog:digitalKeys")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Резерв под pending</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:reserveForPending")}</p>
             <Select
               value={draft.key_reservation_mode}
               onValueChange={(v) => set("key_reservation_mode", String(v) as BillingPolicy["key_reservation_mode"])}
@@ -191,18 +194,18 @@ export function BillingSettings() {
               <SelectTrigger>
                 <span>
                   {draft.key_reservation_mode === "ttl"
-                    ? "Резерв с TTL"
-                    : "Без резерва"}
+                    ? tr("settings:reserveWithTtl")
+                    : tr("settings:noReserve")}
                 </span>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Без резерва</SelectItem>
-                <SelectItem value="ttl">Резерв с TTL</SelectItem>
+                <SelectItem value="none">{tr("settings:noReserve")}</SelectItem>
+                <SelectItem value="ttl">{tr("settings:reserveWithTtl")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">TTL резерва, сек</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:reserveTtlSec")}</p>
             <Input
               type="number"
               min={60}
@@ -213,7 +216,7 @@ export function BillingSettings() {
             />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Если ключей нет</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:ifNoKeys")}</p>
             <PolicySelect
               value={draft.key_shortage_policy}
               onChange={(v) => set("key_shortage_policy", v as BillingPolicy["key_shortage_policy"])}
@@ -225,11 +228,11 @@ export function BillingSettings() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Перепроверки платежей</CardTitle>
+          <CardTitle className="text-sm">{tr("settings:paymentRechecks")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Пауза до первой сверки, сек</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:firstCheckDelaySec")}</p>
             <Input
               type="number"
               min={1}
@@ -240,7 +243,7 @@ export function BillingSettings() {
             />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Пауза между сверками, сек</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:checkIntervalSec")}</p>
             <Input
               type="number"
               min={1}
@@ -251,7 +254,7 @@ export function BillingSettings() {
             />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground">Максимум сверок</p>
+            <p className="text-xs text-muted-foreground">{tr("settings:maxChecks")}</p>
             <Input
               type="number"
               min={1}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next"
 import React from "react"
 import { Check, Copy } from "lucide-react"
 
@@ -124,6 +125,7 @@ function parseMarkdownToHtml(markdown: string): string {
 }
 
 export function MarkdownPreview({ content, className = "", bare = false }: MarkdownPreviewProps) {
+  const { t: tr } = useTranslation()
   const [copied, setCopied] = React.useState(false)
   const html = React.useMemo(() => parseMarkdownToHtml(content), [content])
 
@@ -138,9 +140,7 @@ export function MarkdownPreview({ content, className = "", bare = false }: Markd
       return null
     }
     return (
-      <div className={`p-6 text-center text-xs text-muted-foreground border border-dashed rounded-lg ${className}`}>
-        Инструкция в формате Markdown пуста
-      </div>
+      <div className={`p-6 text-center text-xs text-muted-foreground border border-dashed rounded-lg ${className}`}>{tr("common:theMarkdownInstructionsAreEmpty")}</div>
     )
   }
 
@@ -159,7 +159,7 @@ export function MarkdownPreview({ content, className = "", bare = false }: Markd
         type="button"
         onClick={copyToClipboard}
         className="absolute top-2.5 right-2.5 p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-        title="Скопировать Markdown"
+        title={tr("common:copyMarkdown")}
       >
         {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
       </button>

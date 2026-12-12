@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search, SearchX } from "lucide-react"
 
@@ -94,7 +96,7 @@ export function DataTable<T>({
   onToggleSort,
   searchValue,
   onSearchChange,
-  searchPlaceholder = "Поиск…",
+  searchPlaceholder = translate("common:search"),
   limit,
   offset,
   hasMore: _hasMore,
@@ -104,9 +106,10 @@ export function DataTable<T>({
   selected,
   onSelectedChange,
   toolbarExtra,
-  emptyMessage = "Ничего не найдено.",
+  emptyMessage = translate("data-table:nothingFound"),
   emptyHint,
 }: DataTableProps<T>) {
+  const { t: tr } = useTranslation()
   const allIds = data.map(getRowId)
   const allSelected = selectable && data.length > 0 && allIds.every((id) => selected?.has(id))
   const someSelected = selectable && allIds.some((id) => selected?.has(id))
@@ -204,9 +207,7 @@ export function DataTable<T>({
                 <TableCell
                   colSpan={columns.length + (selectable ? 1 : 0)}
                   className="py-8 text-center text-sm text-destructive"
-                >
-                  Не удалось загрузить список.
-                </TableCell>
+                >{tr("data-table:failedToLoadTheList")}</TableCell>
               </TableRow>
             )}
             {!isLoading && !isError && data.length === 0 && (
@@ -289,7 +290,7 @@ export function DataTable<T>({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Левая часть: На странице: [30 v] 1–2 из 2 строго в 1 строку */}
         <div className="flex items-center gap-2.5 text-xs text-muted-foreground whitespace-nowrap shrink-0 sm:text-sm">
-          <span className="whitespace-nowrap">На странице:</span>
+          <span className="whitespace-nowrap">{tr("data-table:perPage")}</span>
           <Select value={String(limit)} onValueChange={(v) => onLimitChange(Number(v))}>
             <SelectTrigger size="sm" className="h-8 w-[72px] shrink-0 text-xs">
               <SelectValue />
@@ -303,7 +304,7 @@ export function DataTable<T>({
             </SelectContent>
           </Select>
           <span className="whitespace-nowrap tabular-nums font-medium text-foreground/80">
-            {from}–{to} из {total}
+            {from}–{to} {tr("common:of")} {total}
           </span>
         </div>
 
@@ -321,7 +322,7 @@ export function DataTable<T>({
                 className="size-8 p-0 rounded-md shrink-0"
                 disabled={currentPage <= 1}
                 onClick={() => onOffsetChange(Math.max(0, offset - limit))}
-                title="Предыдущая страница"
+                title={tr("common:previousPage")}
               >
                 <ChevronLeft className="size-4" />
               </Button>
@@ -359,7 +360,7 @@ export function DataTable<T>({
                 className="size-8 p-0 rounded-md shrink-0"
                 disabled={currentPage >= totalPages}
                 onClick={() => onOffsetChange(offset + limit)}
-                title="Следующая страница"
+                title={tr("common:nextPage")}
               >
                 <ChevronRight className="size-4" />
               </Button>

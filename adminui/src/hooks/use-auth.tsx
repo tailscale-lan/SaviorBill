@@ -1,9 +1,10 @@
+import { useTranslation } from "react-i18next"
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { api, AUTH_LOGOUT_EVENT, BACKEND_UNAVAILABLE_EVENT } from "@/api/api.ts"
 import { hasPerm, type PermNode } from "@/api/rbac.ts"
-import { getErrorDetail, getErrorStatus } from "@/lib/api-error.ts"
+import { getErrorCode, getErrorDetail, getErrorStatus } from "@/lib/api-error.ts"
 
 export interface AdminMe {
   id: number
@@ -29,6 +30,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t: tr } = useTranslation()
   const qc = useQueryClient()
   const [runtimeUnavailable, setRuntimeUnavailable] = useState<{ message?: string } | null>(null)
 
@@ -49,12 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const status = custom.detail?.response?.status
       const msg =
         custom.detail?.message ||
-        (status === 503 ? "Сервис временно недоступен (503 Service Unavailable)" : "Связь с сервером потеряна")
+        (status === 503 ? tr("common:serviceTemporarilyUnavailable503ServiceUnavailable") : tr("common:connectionToTheServerLost"))
       setRuntimeUnavailable({ message: msg })
     }
     window.addEventListener(BACKEND_UNAVAILABLE_EVENT, onUnavailable)
     return () => window.removeEventListener(BACKEND_UNAVAILABLE_EVENT, onUnavailable)
-  }, [])
+  }, [tr])
 
   const isBackendUnavailable = useMemo(() => {
     if (runtimeUnavailable) return true
@@ -93,9 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await api.post("/v1/auth/login", { login, password, totp })
         } catch (err) {
-          const detail = getErrorDetail(err)
-          if (detail === "totp required") throw new Error("TOTP_REQUIRED", { cause: err })
-          if (detail === "invalid totp") throw new Error("TOTP_INVALID", { cause: err })
+          const detail = getErrorCode(err) ?? getErrorDetail(err)
+          if (detail === "AUTH_TOTP_REQUIRED") throw new Error("TOTP_REQUIRED", { cause: err })
+          if (detail === "AUTH_TOTP_INVALID") throw new Error("TOTP_INVALID", { cause: err })
           throw new Error("LOGIN_FAILED", { cause: err })
         }
         try {

@@ -1,3 +1,5 @@
+import { formatLocal } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import React, { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -79,6 +81,7 @@ function getStatusBadge(code: number) {
 }
 
 export function SystemErrorLogs() {
+  const { t: tr } = useTranslation()
   const [statusCodeFilter, setStatusCodeFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
   const [limit, setLimit] = useState("100")
@@ -106,7 +109,7 @@ export function SystemErrorLogs() {
     navigator.clipboard.writeText(traceId)
     setCopiedTraceId(traceId)
     setTimeout(() => setCopiedTraceId(null), 2000)
-    toastSuccess("Trace ID скопирован")
+    toastSuccess(tr("system:traceIDCopied"))
   }
 
   const toggleExpand = (id: string) => {
@@ -118,13 +121,8 @@ export function SystemErrorLogs() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2">
-            <Bug className="size-5 text-destructive" />
-            Журнал ошибок API (4xx / 5xx)
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Фиксация сбоев и отклоненных запросов с привязкой к инстансу, задержке, IP-клиенту и
-            сквозному Trace ID.
-          </p>
+            <Bug className="size-5 text-destructive" />{tr("system:apiErrorLog4xx5xx")}</h2>
+          <p className="text-sm text-muted-foreground">{tr("system:recordsFailuresAndRejectedRequestsWithTheInstance")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -134,9 +132,7 @@ export function SystemErrorLogs() {
             onClick={() => refetch()}
             disabled={isFetching}
           >
-            <RefreshCw className={`size-3.5 mr-1 ${isFetching ? "animate-spin" : ""}`} />
-            Обновить
-          </Button>
+            <RefreshCw className={`size-3.5 mr-1 ${isFetching ? "animate-spin" : ""}`} />{tr("common:refresh")}</Button>
         </div>
       </div>
 
@@ -145,7 +141,7 @@ export function SystemErrorLogs() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input
-            placeholder="Поиск по пути, IP, Trace ID, пользователю или деталям..."
+            placeholder={tr("system:searchByPathIPTraceIDUserOr")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8 h-9"
@@ -157,18 +153,18 @@ export function SystemErrorLogs() {
             <SelectTrigger className="h-9">
               <SelectValue>
                 {statusCodeFilter === "all"
-                  ? "Все статусы (4xx+5xx)"
+                  ? tr("system:allStatuses4xx5xx")
                   : statusCodeFilter}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Все статусы (4xx+5xx)</SelectItem>
-              <SelectItem value="500">500 Server Error</SelectItem>
-              <SelectItem value="404">404 Not Found</SelectItem>
-              <SelectItem value="422">422 Validation Error</SelectItem>
-              <SelectItem value="403">403 Forbidden</SelectItem>
-              <SelectItem value="401">401 Unauthorized</SelectItem>
-              <SelectItem value="429">429 Too Many Requests</SelectItem>
+              <SelectItem value="all">{tr("system:allStatuses4xx5xx")}</SelectItem>
+              <SelectItem value="500">{tr("system:500ServerError")}</SelectItem>
+              <SelectItem value="404">{tr("system:404NotFound")}</SelectItem>
+              <SelectItem value="422">{tr("system:422ValidationError")}</SelectItem>
+              <SelectItem value="403">{tr("system:403Forbidden")}</SelectItem>
+              <SelectItem value="401">{tr("system:401Unauthorized")}</SelectItem>
+              <SelectItem value="429">{tr("system:429TooManyRequests")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -176,12 +172,12 @@ export function SystemErrorLogs() {
         <div className="w-full sm:w-36">
           <Select value={limit} onValueChange={(v) => v && setLimit(v)}>
             <SelectTrigger className="h-9">
-              <SelectValue>{`${limit} записей`}</SelectValue>
+              <SelectValue>{tr("system:records", { arg0: limit })}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="50">50 записей</SelectItem>
-              <SelectItem value="100">100 записей</SelectItem>
-              <SelectItem value="200">200 записей</SelectItem>
+              <SelectItem value="50">{tr("system:50Records")}</SelectItem>
+              <SelectItem value="100">{tr("system:100Records")}</SelectItem>
+              <SelectItem value="200">{tr("system:200Records")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -193,28 +189,24 @@ export function SystemErrorLogs() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-10" />
-              <TableHead>Время (UTC/МСК)</TableHead>
-              <TableHead>Статус</TableHead>
-              <TableHead>Метод и путь</TableHead>
-              <TableHead>Клиент (IP)</TableHead>
-              <TableHead>Пользователь</TableHead>
-              <TableHead>Задержка</TableHead>
-              <TableHead className="text-right">Trace ID</TableHead>
+              <TableHead>{tr("system:timeUTCMSK")}</TableHead>
+              <TableHead>{tr("common:status")}</TableHead>
+              <TableHead>{tr("system:methodAndPath")}</TableHead>
+              <TableHead>{tr("system:clientIP")}</TableHead>
+              <TableHead>{tr("common:user")}</TableHead>
+              <TableHead>{tr("system:latency")}</TableHead>
+              <TableHead className="text-right">{tr("system:traceID")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                  Загрузка журнала ошибок…
-                </TableCell>
+                <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">{tr("system:loadingErrorLog")}</TableCell>
               </TableRow>
             )}
             {data?.length === 0 && !isLoading && (
               <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                  Ошибок с выбранными параметрами фильтрации не обнаружено.
-                </TableCell>
+                <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">{tr("system:noErrorsFoundForTheSelectedFilters")}</TableCell>
               </TableRow>
             )}
             {data?.map((err) => {
@@ -238,7 +230,7 @@ export function SystemErrorLogs() {
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap font-mono">
-                      {new Date(err.timestamp).toLocaleString("ru-RU")}
+                      {formatLocal(new Date(err.timestamp), "dateTime")}
                     </TableCell>
                     <TableCell>{getStatusBadge(err.status_code)}</TableCell>
                     <TableCell className="max-w-[260px]">
@@ -284,8 +276,7 @@ export function SystemErrorLogs() {
                               : "text-muted-foreground"
                           }`}
                         >
-                          {err.duration_ms} мс
-                        </span>
+                          {err.duration_ms} {tr("system:ms")}</span>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -296,7 +287,7 @@ export function SystemErrorLogs() {
                           type="button"
                           onClick={() => copyTraceId(tid)}
                           className="inline-flex items-center gap-1 font-mono text-[11px] bg-muted hover:bg-muted/80 px-1.5 py-0.5 rounded cursor-pointer transition-colors max-w-[130px] truncate"
-                          title={`Нажмите для копирования Trace ID: ${tid}`}
+                          title={tr("system:clickToCopyTraceID", { arg0: tid })}
                         >
                           <span className="truncate">{tid.slice(0, 8)}…{tid.slice(-6)}</span>
                           {copiedTraceId === tid ? (
@@ -319,8 +310,7 @@ export function SystemErrorLogs() {
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2">
                               <FileCode2 className="size-4 text-primary" />
-                              <span className="font-semibold text-sm">
-                                Детали инцидента: <code className="font-mono text-xs">{tid}</code>
+                              <span className="font-semibold text-sm">{tr("system:incidentDetails")} <code className="font-mono text-xs">{tid}</code>
                               </span>
                               {err.exception_type && (
                                 <Badge variant="destructive" className="font-mono text-xs">
@@ -335,17 +325,13 @@ export function SystemErrorLogs() {
                                 className="h-7 text-xs"
                                 onClick={() => setModalEntry(err)}
                               >
-                                <ExternalLink className="size-3 mr-1" />
-                                Открыть в окне
-                              </Button>
+                                <ExternalLink className="size-3 mr-1" />{tr("system:openInAWindow")}</Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="h-7 text-xs"
                                 onClick={() => setExpandedId(null)}
-                              >
-                                Свернуть
-                              </Button>
+                              >{tr("system:collapse")}</Button>
                             </div>
                           </div>
 
@@ -353,47 +339,39 @@ export function SystemErrorLogs() {
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 rounded-lg bg-card text-xs border">
                             <div className="space-y-0.5">
                               <div className="text-muted-foreground flex items-center gap-1">
-                                <Server className="size-3 text-blue-500" />
-                                Инстанс / Контейнер:
-                              </div>
+                                <Server className="size-3 text-blue-500" />{tr("system:instanceContainer")}</div>
                               <div className="font-mono font-medium">{err.instance_id}</div>
                             </div>
 
                             <div className="space-y-0.5">
                               <div className="text-muted-foreground flex items-center gap-1">
-                                <Clock className="size-3 text-emerald-500" />
-                                Длительность (Latency):
-                              </div>
+                                <Clock className="size-3 text-emerald-500" />{tr("system:durationLatency")}</div>
                               <div className="font-mono font-medium">
-                                {err.duration_ms ? `${err.duration_ms} мс` : "Мгновенно (<1мс)"}
+                                {err.duration_ms ? tr("system:ms2", { arg0: err.duration_ms }) : tr("system:instant1Ms")}
                               </div>
                             </div>
 
                             <div className="space-y-0.5">
                               <div className="text-muted-foreground flex items-center gap-1">
-                                <Globe className="size-3 text-purple-500" />
-                                IP клиента:
-                              </div>
+                                <Globe className="size-3 text-purple-500" />{tr("system:clientIP2")}</div>
                               <div className="font-mono font-medium">{err.client_ip}</div>
                             </div>
 
                             <div className="space-y-0.5">
                               <div className="text-muted-foreground flex items-center gap-1">
-                                <User className="size-3 text-amber-500" />
-                                Пользователь:
-                              </div>
+                                <User className="size-3 text-amber-500" />{tr("system:user")}</div>
                               <div className="font-medium">
                                 {err.user_login
                                   ? `${err.user_login}${err.user_id ? ` (id: ${err.user_id})` : ""}`
                                   : err.user_id
-                                    ? `Пользователь #${err.user_id}`
-                                    : "Анонимный клиент"}
+                                    ? tr("system:user2", { arg0: err.user_id })
+                                    : tr("system:anonymousClient")}
                               </div>
                             </div>
 
                             {err.query_params && (
                               <div className="col-span-2 space-y-0.5">
-                                <div className="text-muted-foreground">Query параметры:</div>
+                                <div className="text-muted-foreground">{tr("system:queryParameters")}</div>
                                 <code className="font-mono text-[11px] block bg-muted p-1 rounded break-all">
                                   {err.query_params}
                                 </code>
@@ -402,14 +380,14 @@ export function SystemErrorLogs() {
 
                             {err.referer && (
                               <div className="col-span-2 space-y-0.5">
-                                <div className="text-muted-foreground">Referer (Источник):</div>
+                                <div className="text-muted-foreground">{tr("system:refererSource")}</div>
                                 <div className="font-mono text-[11px] truncate">{err.referer}</div>
                               </div>
                             )}
 
                             {err.user_agent && (
                               <div className="col-span-full space-y-0.5">
-                                <div className="text-muted-foreground">User-Agent:</div>
+                                <div className="text-muted-foreground">{tr("system:userAgent")}</div>
                                 <div className="font-mono text-[11px] text-muted-foreground break-all">
                                   {err.user_agent}
                                 </div>
@@ -419,9 +397,7 @@ export function SystemErrorLogs() {
 
                           {/* Тело ошибки / Сообщение */}
                           <div className="space-y-1">
-                            <div className="text-xs text-muted-foreground font-medium">
-                              Тело ответа / сообщение ошибки:
-                            </div>
+                            <div className="text-xs text-muted-foreground font-medium">{tr("system:responseBodyErrorMessage")}</div>
                             <pre className="p-3 rounded-lg bg-zinc-950 text-zinc-100 dark:bg-zinc-900 font-mono text-xs overflow-x-auto whitespace-pre-wrap max-h-56 overflow-y-auto">
                               {err.error_detail}
                             </pre>
@@ -444,13 +420,12 @@ export function SystemErrorLogs() {
             <DialogHeader>
               <div className="flex items-center gap-2">
                 <Bug className="size-5 text-destructive" />
-                <DialogTitle>Ошибка API: HTTP {modalEntry.status_code}</DialogTitle>
+                <DialogTitle>{tr("system:apiErrorHTTP")} {modalEntry.status_code}</DialogTitle>
                 {modalEntry.exception_type && (
                   <Badge variant="destructive">{modalEntry.exception_type}</Badge>
                 )}
               </div>
-              <DialogDescription className="font-mono text-xs">
-                Trace ID: {modalEntry.trace_id || modalEntry.ray_id}
+              <DialogDescription className="font-mono text-xs">{tr("system:traceID2")} {modalEntry.trace_id || modalEntry.ray_id}
               </DialogDescription>
             </DialogHeader>
 
@@ -458,38 +433,38 @@ export function SystemErrorLogs() {
               {/* Сводка параметров */}
               <div className="grid grid-cols-2 gap-2 p-3 rounded-lg border bg-muted/40">
                 <div>
-                  <span className="text-muted-foreground">Метод и путь: </span>
+                  <span className="text-muted-foreground">{tr("system:methodAndPath2")} </span>
                   <span className="font-mono font-semibold">{modalEntry.method} {modalEntry.path}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Время: </span>
-                  <span className="font-mono">{new Date(modalEntry.timestamp).toLocaleString("ru-RU")}</span>
+                  <span className="text-muted-foreground">{tr("system:time")} </span>
+                  <span className="font-mono">{formatLocal(new Date(modalEntry.timestamp), "dateTime")}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Инстанс: </span>
+                  <span className="text-muted-foreground">{tr("system:instance")} </span>
                   <span className="font-mono">{modalEntry.instance_id}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Задержка: </span>
-                  <span className="font-mono">{modalEntry.duration_ms ?? 0} мс</span>
+                  <span className="text-muted-foreground">{tr("system:latency2")} </span>
+                  <span className="font-mono">{modalEntry.duration_ms ?? 0} {tr("system:ms")}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">IP-клиент: </span>
+                  <span className="text-muted-foreground">{tr("system:clientIP3")} </span>
                   <span className="font-mono">{modalEntry.client_ip}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Пользователь: </span>
-                  <span>{modalEntry.user_login ? `${modalEntry.user_login} (${modalEntry.user_role || "user"})` : "Не авторизован"}</span>
+                  <span className="text-muted-foreground">{tr("system:user")} </span>
+                  <span>{modalEntry.user_login ? `${modalEntry.user_login} (${modalEntry.user_role || "user"})` : tr("system:notAuthorized")}</span>
                 </div>
                 {modalEntry.query_params && (
                   <div className="col-span-2">
-                    <span className="text-muted-foreground">Query: </span>
+                    <span className="text-muted-foreground">{tr("system:query")} </span>
                     <code className="font-mono break-all">{modalEntry.query_params}</code>
                   </div>
                 )}
                 {modalEntry.user_agent && (
                   <div className="col-span-2">
-                    <span className="text-muted-foreground">User-Agent: </span>
+                    <span className="text-muted-foreground">{tr("system:userAgent")} </span>
                     <span className="font-mono text-[11px] break-all">{modalEntry.user_agent}</span>
                   </div>
                 )}
@@ -498,19 +473,17 @@ export function SystemErrorLogs() {
               {/* Тело ошибки */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-muted-foreground font-medium">
-                  <span>Текст ошибки / стек вызовов:</span>
+                  <span>{tr("system:errorTextCallStack")}</span>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="h-6 text-[11px]"
                     onClick={() => {
                       navigator.clipboard.writeText(modalEntry.error_detail)
-                      toastSuccess("Тело ошибки скопировано")
+                      toastSuccess(tr("system:errorBodyCopied"))
                     }}
                   >
-                    <Copy className="size-3 mr-1" />
-                    Скопировать
-                  </Button>
+                    <Copy className="size-3 mr-1" />{tr("common:copy")}</Button>
                 </div>
                 <pre className="p-3 rounded-lg bg-zinc-950 text-zinc-100 dark:bg-zinc-900 font-mono text-xs overflow-x-auto whitespace-pre-wrap max-h-72 overflow-y-auto">
                   {modalEntry.error_detail}

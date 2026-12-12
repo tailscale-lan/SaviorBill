@@ -1,3 +1,4 @@
+import { translate } from "@/i18n"
 import { Component, type ErrorInfo, type ReactNode } from "react"
 import { AlertTriangle, RefreshCw, Home, RotateCcw } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -46,18 +47,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <div className="flex size-14 items-center justify-center rounded-2xl bg-destructive/15 text-destructive mb-4 shadow-xs">
             <AlertTriangle className="size-7" />
           </div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Произошла непредвиденная ошибка
-          </h2>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">{translate("common:anUnexpectedErrorOccurred")}</h2>
           <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-            {this.state.error?.message || "Не удалось отобразить этот раздел интерфейса."}
+            {this.state.error?.message || translate("common:failedToDisplayThisSectionOfTheInterface")}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Button size="sm" onClick={this.reset} className="gap-1.5">
-              <RotateCcw className="size-3.5" />
-              Попробовать снова
-            </Button>
+              <RotateCcw className="size-3.5" />{translate("common:tryAgain")}</Button>
             <Button
               size="sm"
               variant="outline"
@@ -66,9 +63,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               }}
               className="gap-1.5"
             >
-              <Home className="size-3.5" />
-              На главную
-            </Button>
+              <Home className="size-3.5" />{translate("common:home")}</Button>
             <Button
               size="sm"
               variant="ghost"
@@ -77,9 +72,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               }}
               className="gap-1.5 text-muted-foreground"
             >
-              <RefreshCw className="size-3.5" />
-              Перезагрузить
-            </Button>
+              <RefreshCw className="size-3.5" />{translate("common:reload")}</Button>
           </div>
         </div>
       )

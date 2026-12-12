@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Gauge, Info, ShieldAlert, ShieldCheck, Zap } from "lucide-react"
@@ -59,11 +61,11 @@ interface SecuritySettingsData {
 }
 
 const KIND_LABEL: Record<string, string> = {
-  default: "По умолчанию",
-  auth: "Аутентификация",
-  mail: "Почта",
-  sensitive: "Чувствительные операции",
-  critical: "Критические мутации (платежи/баланс)",
+  get default() { return translate("settings:default") },
+  get auth() { return translate("settings:authentication") },
+  get mail() { return translate("common:mail") },
+  get sensitive() { return translate("settings:sensitiveOperations") },
+  get critical() { return translate("settings:criticalMutationsPaymentsBalance") },
 }
 
 function HintIcon({ text }: { text: string }) {
@@ -86,6 +88,7 @@ function HintIcon({ text }: { text: string }) {
 }
 
 export function SecuritySettings() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const canEdit =
@@ -121,9 +124,9 @@ export function SecuritySettings() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-security-settings"] })
-      toastSuccess("Лимит обновлён")
+      toastSuccess(tr("settings:limitUpdated"))
     },
-    onError: () => toastError("Не удалось обновить лимит"),
+    onError: () => toastError(tr("settings:failedToUpdateTheLimit")),
   })
 
   const resetRateLimit = useMutation({
@@ -132,9 +135,9 @@ export function SecuritySettings() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-security-settings"] })
-      toastSuccess("Сброшено к значению по умолчанию")
+      toastSuccess(tr("settings:resetToTheDefaultValue"))
     },
-    onError: () => toastError("Не удалось сбросить лимит"),
+    onError: () => toastError(tr("settings:failedToResetTheLimit")),
   })
 
   const saveAutoban = useMutation({
@@ -146,9 +149,9 @@ export function SecuritySettings() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["admin-security-settings"] })
       setAutobanDraft(null)
-      toastSuccess("Настройки Auto-Ban сохранены")
+      toastSuccess(tr("settings:autoBanSettingsSaved"))
     },
-    onError: () => toastError("Не удалось сохранить настройки Auto-Ban"),
+    onError: () => toastError(tr("settings:failedToSaveTheAutoBanSettings")),
   })
 
   const saveCatalogPublic = useMutation({
@@ -168,13 +171,13 @@ export function SecuritySettings() {
         const gMax = data.catalog_public.limit_max_guest ?? 20
         const aMax = data.catalog_public.limit_max_auth ?? 100
         toastSuccess(
-          `Параметры каталога обновлены (кэш: ${data.catalog_public.enabled ? "вкл" : "выкл"}, гости: ${gMax}, клиенты: ${aMax})`
+          tr("settings:catalogParametersUpdatedCacheGuestsClients", { arg0: data.catalog_public.enabled ? tr("settings:on") : tr("common:off2"), arg1: gMax, arg2: aMax })
         )
       } else {
-        toastSuccess("Параметры каталога обновлены")
+        toastSuccess(tr("settings:catalogParametersUpdated"))
       }
     },
-    onError: () => toastError("Не удалось сохранить параметры каталога"),
+    onError: () => toastError(tr("settings:failedToSaveTheCatalogParameters")),
   })
 
   const curAutoban = autobanDraft ?? secData?.autoban ?? {
@@ -196,12 +199,8 @@ export function SecuritySettings() {
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold flex items-center gap-2">
-          <ShieldCheck className="size-5 text-primary" />
-          Центр безопасности
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Управление лимитами частоты запросов, автоматическими блокировками и кэшированием каталога.
-        </p>
+          <ShieldCheck className="size-5 text-primary" />{tr("settings:securityCenter")}</h2>
+        <p className="text-sm text-muted-foreground">{tr("settings:manageRequestRateLimitsAutomaticBlocksAndCatalog")}</p>
       </div>
 
       {/* Раздел 1: Auto-Ban & Защита от скрапинга */}
@@ -209,13 +208,11 @@ export function SecuritySettings() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <ShieldAlert className="size-4 text-amber-500" />
-              Автоматическая блокировка (Auto-Ban)
-              <HintIcon text="При серии частых превышений лимитов IP-адрес автоматически изолируется со статусом HTTP 403 Forbidden" />
+              <ShieldAlert className="size-4 text-amber-500" />{tr("settings:automaticBlockingAutoBan")}<HintIcon text={tr("settings:afterASeriesOfFrequentLimitViolationsThe")} />
             </CardTitle>
             <div className="flex items-center gap-2">
               <Label htmlFor="autoban-toggle" className="text-sm cursor-pointer">
-                {curAutoban.enabled ? "Включено" : "Отключено"}
+                {curAutoban.enabled ? tr("common:on") : tr("settings:off")}
               </Label>
               <Switch
                 id="autoban-toggle"
@@ -232,8 +229,8 @@ export function SecuritySettings() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">Порог нарушений (штук)</Label>
-                <HintIcon text="Количество превышений Rate Limit за контрольное окно, вызывающее временный бан IP" />
+                <Label className="text-xs text-muted-foreground">{tr("settings:violationThresholdCount")}</Label>
+                <HintIcon text={tr("settings:numberOfRateLimitViolationsWithinTheControl")} />
               </div>
               <Input
                 type="number"
@@ -249,8 +246,8 @@ export function SecuritySettings() {
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">Окно нарушений (сек)</Label>
-                <HintIcon text="Период в секундах, за который суммируются нарушения лимитов" />
+                <Label className="text-xs text-muted-foreground">{tr("settings:violationWindowS")}</Label>
+                <HintIcon text={tr("settings:periodInSecondsOverWhichLimitViolationsAre")} />
               </div>
               <Input
                 type="number"
@@ -266,8 +263,8 @@ export function SecuritySettings() {
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">Длительность бана (сек)</Label>
-                <HintIcon text={`Время изоляции нарушившего IP-адреса (${Math.round(curAutoban.duration_sec / 60)} мин)`} />
+                <Label className="text-xs text-muted-foreground">{tr("settings:banDurationS")}</Label>
+                <HintIcon text={tr("settings:isolationTimeForAnOffendingIPAddressMin", { arg0: Math.round(curAutoban.duration_sec / 60) })} />
               </div>
               <Input
                 type="number"
@@ -284,16 +281,12 @@ export function SecuritySettings() {
 
           {canEdit && autobanDraft && (
             <div className="flex justify-end gap-2 pt-2 border-t">
-              <Button variant="ghost" size="sm" onClick={() => setAutobanDraft(null)}>
-                Отмена
-              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setAutobanDraft(null)}>{tr("common:cancel")}</Button>
               <Button
                 size="sm"
                 onClick={() => saveAutoban.mutate()}
                 disabled={saveAutoban.isPending}
-              >
-                Сохранить параметры Auto-Ban
-              </Button>
+              >{tr("settings:saveAutoBanParameters")}</Button>
             </div>
           )}
         </CardContent>
@@ -304,13 +297,11 @@ export function SecuritySettings() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <Gauge className="size-4 text-blue-500" />
-              Пагинация и кэш каталога
-              <HintIcon text="Двухуровневый кэш в Valkey (индекс ID + сущности карточек) снижает нагрузку на базу до 0 запросов при просмотре страниц" />
+              <Gauge className="size-4 text-blue-500" />{tr("settings:catalogPaginationAndCache")}<HintIcon text={tr("settings:aTwoLevelCacheInValkeyIDIndex")} />
             </CardTitle>
             <div className="flex items-center gap-2">
               <Label htmlFor="cache-toggle" className="text-sm cursor-pointer">
-                {curCatalog.enabled ? "Кэш активен" : "Кэш отключен"}
+                {curCatalog.enabled ? tr("settings:cacheActive") : tr("settings:cacheDisabled")}
               </Label>
               <Switch
                 id="cache-toggle"
@@ -327,8 +318,8 @@ export function SecuritySettings() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">Макс. limit (гости)</Label>
-                <HintIcon text="Максимальный размер страницы товаров для анонимных посетителей (по умолчанию: 20)" />
+                <Label className="text-xs text-muted-foreground">{tr("settings:maxLimitGuests")}</Label>
+                <HintIcon text={tr("settings:maximumProductPageSizeForAnonymousVisitorsDefault")} />
               </div>
               <Input
                 type="number"
@@ -348,8 +339,8 @@ export function SecuritySettings() {
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">Макс. limit (клиенты)</Label>
-                <HintIcon text="Максимальный размер страницы для авторизованных клиентов (по умолчанию: 100)" />
+                <Label className="text-xs text-muted-foreground">{tr("settings:maxLimitClients")}</Label>
+                <HintIcon text={tr("settings:maximumPageSizeForAuthorizedClientsDefault100")} />
               </div>
               <Input
                 type="number"
@@ -365,8 +356,8 @@ export function SecuritySettings() {
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">Шаг квантования</Label>
-                <HintIcon text="Принудительное округление limit вниз до кратного шагу, предотвращает распыление кэш-ключей" />
+                <Label className="text-xs text-muted-foreground">{tr("settings:quantizationStep")}</Label>
+                <HintIcon text={tr("settings:forcesTheLimitDownToAMultipleOf")} />
               </div>
               <Select
                 value={String(curCatalog.limit_step)}
@@ -379,16 +370,16 @@ export function SecuritySettings() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="5">Шаг 5 (порции: 5, 10, 15, 20...)</SelectItem>
-                  <SelectItem value="10">Шаг 10 (порции: 10, 20, 30, 40...)</SelectItem>
+                  <SelectItem value="5">{tr("settings:step5Portions5101520")}</SelectItem>
+                  <SelectItem value="10">{tr("settings:step10Portions10203040")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <Label className="text-xs text-muted-foreground">TTL кэша каталога (сек)</Label>
-                <HintIcon text={`Время жизни кэша в Valkey (${Math.round(curCatalog.cache_ttl_sec / 60)} мин). При изменении или исчерпании товара кэш сбрасывается мгновенно.`} />
+                <Label className="text-xs text-muted-foreground">{tr("settings:catalogCacheTTLS")}</Label>
+                <HintIcon text={tr("settings:cacheLifetimeInValkeyMinWhenAProduct", { arg0: Math.round(curCatalog.cache_ttl_sec / 60) })} />
               </div>
               <Input
                 type="number"
@@ -405,16 +396,12 @@ export function SecuritySettings() {
 
           {canEdit && catalogDraft && (
             <div className="flex justify-end gap-2 pt-2 border-t">
-              <Button variant="ghost" size="sm" onClick={() => setCatalogDraft(null)}>
-                Отмена
-              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setCatalogDraft(null)}>{tr("common:cancel")}</Button>
               <Button
                 size="sm"
                 onClick={() => saveCatalogPublic.mutate()}
                 disabled={saveCatalogPublic.isPending}
-              >
-                Сохранить параметры каталога
-              </Button>
+              >{tr("settings:saveCatalogParameters")}</Button>
             </div>
           )}
         </CardContent>
@@ -425,9 +412,7 @@ export function SecuritySettings() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-semibold flex items-center gap-2">
-              <Zap className="size-4 text-emerald-500" />
-              Категории Rate Limit
-              <HintIcon text="Ограничивает интенсивность запросов (sliding window) и резкие всплески (burst 1с). Изменения вступают в силу мгновенно." />
+              <Zap className="size-4 text-emerald-500" />{tr("settings:rateLimitCategories")}<HintIcon text={tr("settings:limitsRequestIntensitySlidingWindowAndSuddenSpikes")} />
             </h3>
           </div>
         </div>
@@ -436,25 +421,21 @@ export function SecuritySettings() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Категория</TableHead>
-                <TableHead className="w-32">Лимит (max)</TableHead>
-                <TableHead className="w-32">Окно (сек)</TableHead>
+                <TableHead>{tr("common:category")}</TableHead>
+                <TableHead className="w-32">{tr("settings:limitMax")}</TableHead>
+                <TableHead className="w-32">{tr("settings:windowS")}</TableHead>
                 <TableHead className="w-32">
-                  <span className="flex items-center gap-1">
-                    Всплеск (1с)
-                    <HintIcon text="Максимум запросов в секунду для сглаживания пиковых нагрузок (burst)" />
+                  <span className="flex items-center gap-1">{tr("settings:burst1s")}<HintIcon text={tr("settings:maximumRequestsPerSecondToSmoothPeakLoads")} />
                   </span>
                 </TableHead>
-                <TableHead className="w-32">Источник</TableHead>
+                <TableHead className="w-32">{tr("settings:source3")}</TableHead>
                 <TableHead className="w-48 text-right" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {isSecLoading && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
-                    Загрузка правил…
-                  </TableCell>
+                  <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">{tr("settings:loadingRules")}</TableCell>
                 </TableRow>
               )}
               {secData?.rate_limits.map((r) => {
@@ -521,9 +502,9 @@ export function SecuritySettings() {
                     </TableCell>
                     <TableCell>
                       {r.overridden ? (
-                        <Badge variant="secondary">Настройки (DB)</Badge>
+                        <Badge variant="secondary">{tr("settings:settingsDB")}</Badge>
                       ) : (
-                        <Badge variant="outline">По умолчанию</Badge>
+                        <Badge variant="outline">{tr("settings:default")}</Badge>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
@@ -535,19 +516,15 @@ export function SecuritySettings() {
                               variant={isChanged ? "default" : "outline"}
                               disabled={!isChanged || saveRateLimit.isPending}
                               onClick={() => saveRateLimit.mutate(r.kind)}
-                            >
-                              Сохранить
-                            </Button>
+                            >{tr("common:save")}</Button>
                             {r.overridden && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                title="Сбросить к дефолту"
+                                title={tr("settings:resetToDefault")}
                                 disabled={resetRateLimit.isPending}
                                 onClick={() => resetRateLimit.mutate(r.kind)}
-                              >
-                                Сбросить
-                              </Button>
+                              >{tr("common:reset")}</Button>
                             )}
                           </>
                         )}

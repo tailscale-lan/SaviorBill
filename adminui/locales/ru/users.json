@@ -1,0 +1,20 @@
+{
+  "balance": "Баланс",
+  "banned": "забанен",
+  "date": "Дата: %{arg0}",
+  "findUser": "Найти пользователя",
+  "loginOrEmail": "Логин или email…",
+  "nobodyFound": "Никого не найдено",
+  "noUsersFound": "Пользователи не найдены",
+  "perWeek": "за неделю",
+  "registeredAccountsWillAppearHere": "Здесь появятся зарегистрированные аккаунты.",
+  "role": "Роль",
+  "searchByLoginEmail": "Поиск по логину/email…",
+  "signUp": "Регистрация",
+  "signUps": "Регистраций",
+  "signUpsByDay": "Регистрации по дням",
+  "signUpsIn": "регистраций за %{arg0}",
+  "startTypingALogin": "Начните вводить логин",
+  "today": "Сегодня",
+  "totalUsers": "Всего пользователей"
+}

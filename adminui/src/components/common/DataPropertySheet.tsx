@@ -1,3 +1,5 @@
+import { translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
 import { useState } from "react"
 import { Check, Copy, ExternalLink, QrCode } from "lucide-react"
 import { Button } from "@/components/shadsnui/button"
@@ -21,17 +23,18 @@ function isConfigString(val: string): boolean {
 }
 
 function ValueRenderer({ value }: { value: unknown }) {
+  const { t: tr } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   const copyVal = (text: string) => {
     void navigator.clipboard.writeText(text)
     setCopied(true)
-    toastSuccess("Скопировано в буфер")
+    toastSuccess(tr("common:copiedToClipboard"))
     setTimeout(() => setCopied(false), 2000)
   }
 
   if (value === null || value === undefined) {
-    return <span className="text-muted-foreground/60 italic text-xs">null</span>
+    return <span className="text-muted-foreground/60 italic text-xs">{tr("common:null")}</span>
   }
 
   if (typeof value === "boolean") {
@@ -64,7 +67,7 @@ function ValueRenderer({ value }: { value: unknown }) {
             variant="ghost"
             className="size-6 shrink-0"
             onClick={() => copyVal(value)}
-            title="Скопировать ссылку"
+            title={tr("common:copyLink")}
           >
             {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
           </Button>
@@ -84,21 +87,21 @@ function ValueRenderer({ value }: { value: unknown }) {
               variant="outline"
               className="size-7 shrink-0"
               onClick={() => copyVal(value)}
-              title="Скопировать конфиг"
+              title={tr("common:copyConfig")}
             >
               {copied ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
             </Button>
             <Popover>
-              <PopoverTrigger render={<Button size="icon" variant="outline" className="size-7 shrink-0" title="QR-код" />}>
+              <PopoverTrigger render={<Button size="icon" variant="outline" className="size-7 shrink-0" title={tr("common:qrCode")} />}>
                 <QrCode className="size-3.5" />
               </PopoverTrigger>
               <PopoverContent className="w-auto p-4 flex flex-col items-center gap-2">
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(value)}`}
-                  alt="QR Code"
+                  alt={tr("common:qrCode2")}
                   className="size-44 rounded-md bg-white p-1"
                 />
-                <span className="text-[11px] text-muted-foreground">Сканируйте приложением</span>
+                <span className="text-[11px] text-muted-foreground">{tr("common:scanWithTheApp")}</span>
               </PopoverContent>
             </Popover>
           </div>
@@ -115,7 +118,7 @@ function ValueRenderer({ value }: { value: unknown }) {
             variant="ghost"
             className="size-6 shrink-0 opacity-70 hover:opacity-100"
             onClick={() => copyVal(value)}
-            title="Скопировать"
+            title={tr("common:copy")}
           >
             {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
           </Button>
@@ -136,7 +139,7 @@ function ValueRenderer({ value }: { value: unknown }) {
           variant="outline"
           className="absolute right-2 top-2 size-6 opacity-0 group-hover:opacity-100 transition-opacity bg-background/80 shadow-xs"
           onClick={() => copyVal(jsonStr)}
-          title="Скопировать объект"
+          title={tr("common:copyObject")}
         >
           {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
         </Button>
@@ -150,9 +153,10 @@ function ValueRenderer({ value }: { value: unknown }) {
 export function DataPropertySheet({
   data,
   title,
-  emptyText = "Данные отсутствуют",
+  emptyText = translate("common:noData"),
   className,
 }: DataPropertySheetProps) {
+  const { t: tr } = useTranslation()
   const [copiedAll, setCopiedAll] = useState(false)
 
   const entries = data && typeof data === "object" ? Object.entries(data) : []
@@ -161,7 +165,7 @@ export function DataPropertySheet({
     if (!data) return
     void navigator.clipboard.writeText(JSON.stringify(data, null, 2))
     setCopiedAll(true)
-    toastSuccess("Весь JSON скопирован")
+    toastSuccess(tr("common:allJSONCopied"))
     setTimeout(() => setCopiedAll(false), 2000)
   }
 
@@ -177,7 +181,7 @@ export function DataPropertySheet({
             onClick={copyAll}
           >
             {copiedAll ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
-            <span>Скопировать JSON</span>
+            <span>{tr("common:copyJSON")}</span>
           </Button>
         )}
       </div>

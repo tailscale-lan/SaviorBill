@@ -1,0 +1,20 @@
+{
+  "balance": "余额",
+  "banned": "已封禁",
+  "date": "日期：%{arg0}",
+  "findUser": "查找用户",
+  "loginOrEmail": "用户名或邮箱…",
+  "nobodyFound": "没有找到用户",
+  "noUsersFound": "没有找到用户",
+  "perWeek": "近一周",
+  "registeredAccountsWillAppearHere": "注册的账号会显示在这里。",
+  "role": "角色",
+  "searchByLoginEmail": "按用户名或邮箱搜索…",
+  "signUp": "注册时间",
+  "signUps": "注册数",
+  "signUpsByDay": "每日注册",
+  "signUpsIn": "%{arg0} 注册数",
+  "startTypingALogin": "开始输入用户名",
+  "today": "今天",
+  "totalUsers": "用户总数"
+}

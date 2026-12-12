@@ -1,3 +1,6 @@
+import { formatLocal, translate } from "@/i18n"
+import { useTranslation } from "react-i18next"
+import { securityText } from "@/lib/monitoring-text"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -67,15 +70,18 @@ interface BannedIpItem {
 }
 
 const ACTION_BADGES: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  rate_limit_exceeded: { label: "Rate Limit превышен", variant: "destructive" },
-  rate_limited: { label: "Rate Limit превышен", variant: "destructive" },
-  ip_banned: { label: "IP заблокирован", variant: "destructive" },
-  ip_unbanned: { label: "IP разблокирован", variant: "secondary" },
-  scraping_detected: { label: "Подозрительный скрапинг", variant: "outline" },
-  bruteforce_attempt: { label: "Попытка подбора", variant: "destructive" },
+  rate_limit_exceeded: { get label() { return translate("system:rateLimitExceeded") }, variant: "destructive" },
+  rate_limited: { get label() { return translate("system:rateLimitExceeded") }, variant: "destructive" },
+  ip_guard_rate_limited: { get label() { return translate("system:ipGuardExceeded") }, variant: "destructive" },
+  burst_rate_limited: { get label() { return translate("system:burstExceeded") }, variant: "destructive" },
+  ip_banned: { get label() { return translate("system:ipBlocked") }, variant: "destructive" },
+  ip_unbanned: { get label() { return translate("system:ipUnblocked") }, variant: "secondary" },
+  scraping_detected: { get label() { return translate("system:suspiciousScraping") }, variant: "outline" },
+  bruteforce_attempt: { get label() { return translate("system:bruteForceAttempt") }, variant: "destructive" },
 }
 
 export function SystemSecurityEvents() {
+  const { t: tr } = useTranslation()
   const { can } = useAuth()
   const qc = useQueryClient()
   const canManage = can("system.security.manage") || can("settings.security.edit") || can("system")
@@ -90,7 +96,7 @@ export function SystemSecurityEvents() {
   const [isBanDialogOpen, setIsBanDialogOpen] = useState(false)
   const [manualIp, setManualIp] = useState("")
   const [manualDuration, setManualDuration] = useState("900")
-  const [manualReason, setManualReason] = useState("Ручная блокировка оператором")
+  const [manualReason, setManualReason] = useState<string | null>(null)
 
   // 1. Security events
   const { data, isLoading, refetch, isFetching } = useQuery({
@@ -122,13 +128,14 @@ export function SystemSecurityEvents() {
       })
     },
     onSuccess: () => {
-      toastSuccess("IP-адрес успешно заблокирован")
+      toastSuccess(tr("system:ipAddressBlocked"))
       setIsBanDialogOpen(false)
       setManualIp("")
+      setManualReason(null)
       void qc.invalidateQueries({ queryKey: ["system-security-events"] })
       void qc.invalidateQueries({ queryKey: ["system-banned-ips"] })
     },
-    onError: () => toastError("Не удалось заблокировать IP"),
+    onError: () => toastError(tr("system:failedToBlockTheIP")),
   })
 
   const unbanMutation = useMutation({
@@ -136,18 +143,18 @@ export function SystemSecurityEvents() {
       await api.delete(`/v1/system/security/banned-ips/${encodeURIComponent(ip)}`)
     },
     onSuccess: () => {
-      toastSuccess("IP-адрес разблокирован")
+      toastSuccess(tr("system:ipAddressUnblocked"))
       void qc.invalidateQueries({ queryKey: ["system-security-events"] })
       void qc.invalidateQueries({ queryKey: ["system-banned-ips"] })
     },
-    onError: () => toastError("Не удалось разблокировать IP"),
+    onError: () => toastError(tr("system:failedToUnblockTheIP")),
   })
 
   const copyTraceId = (traceId: string) => {
     navigator.clipboard.writeText(traceId)
     setCopiedTraceId(traceId)
     setTimeout(() => setCopiedTraceId(null), 2000)
-    toastSuccess("Trace ID скопирован")
+    toastSuccess(tr("system:traceIDCopied"))
   }
 
   const filteredEvents = data?.filter((ev) => {
@@ -159,6 +166,10 @@ export function SystemSecurityEvents() {
       tid.toLowerCase().includes(q) ||
       ev.action.toLowerCase().includes(q) ||
       ev.reason.toLowerCase().includes(q) ||
+      ev.details?.toLowerCase().includes(q) ||
+      securityText(ev.reason, tr, ACTION_BADGES).toLowerCase().includes(q) ||
+      securityText(ev.details, tr).toLowerCase().includes(q) ||
+      ACTION_BADGES[ev.action]?.label.toLowerCase().includes(q) ||
       ev.scope.toLowerCase().includes(q) ||
       (ev.user_login && ev.user_login.toLowerCase().includes(q))
     )
@@ -169,20 +180,14 @@ export function SystemSecurityEvents() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold flex items-center gap-2">
-            <ShieldAlert className="size-5 text-amber-500" />
-            Оперативная безопасность (SecOps)
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Журнал превышений лимитов, событий безопасности и управление активными блокировками IP.
-          </p>
+            <ShieldAlert className="size-5 text-amber-500" />{tr("system:securityOperationsSecOps")}</h2>
+          <p className="text-sm text-muted-foreground">{tr("system:logOfLimitViolationsAndSecurityEventsAnd")}</p>
         </div>
 
         <div className="flex items-center gap-2">
           {canManage && (
             <Button size="sm" variant="destructive" onClick={() => setIsBanDialogOpen(true)}>
-              <Lock className="size-3.5 mr-1" />
-              Заблокировать IP
-            </Button>
+              <Lock className="size-3.5 mr-1" />{tr("system:blockIP")}</Button>
           )}
           <Button
             variant="outline"
@@ -193,27 +198,21 @@ export function SystemSecurityEvents() {
             }}
             disabled={isFetching || isBansFetching}
           >
-            <RefreshCw className={`size-3.5 mr-1 ${isFetching || isBansFetching ? "animate-spin" : ""}`} />
-            Обновить
-          </Button>
+            <RefreshCw className={`size-3.5 mr-1 ${isFetching || isBansFetching ? "animate-spin" : ""}`} />{tr("common:refresh")}</Button>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-4">
           <TabsTrigger value="events" className="flex items-center gap-2">
-            <ShieldAlert className="size-4" />
-            Журнал событий
-            {data && data.length > 0 && (
+            <ShieldAlert className="size-4" />{tr("system:eventLog")}{data && data.length > 0 && (
               <Badge variant="secondary" className="text-xs px-1.5 py-0">
                 {data.length}
               </Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="bans" className="flex items-center gap-2">
-            <Ban className="size-4 text-destructive" />
-            Заблокированные IP
-            {bannedIps && bannedIps.length > 0 && (
+            <Ban className="size-4 text-destructive" />{tr("system:blockedIPs")}{bannedIps && bannedIps.length > 0 && (
               <Badge variant="destructive" className="text-xs px-1.5 py-0">
                 {bannedIps.length}
               </Badge>
@@ -228,7 +227,7 @@ export function SystemSecurityEvents() {
             <div className="relative flex-1 w-full">
               <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
               <Input
-                placeholder="Поиск по причине, действию, пользователю или Trace ID..."
+                placeholder={tr("system:searchByReasonActionUserOrTraceID")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-8 h-9"
@@ -237,7 +236,7 @@ export function SystemSecurityEvents() {
 
             <div className="w-full sm:w-48">
               <Input
-                placeholder="Фильтр по IP..."
+                placeholder={tr("system:filterByIP")}
                 value={filterIp}
                 onChange={(e) => setFilterIp(e.target.value)}
                 className="h-9"
@@ -250,9 +249,9 @@ export function SystemSecurityEvents() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="50">50 записей</SelectItem>
-                  <SelectItem value="100">100 записей</SelectItem>
-                  <SelectItem value="200">200 записей</SelectItem>
+                  <SelectItem value="50">{tr("system:50Records")}</SelectItem>
+                  <SelectItem value="100">{tr("system:100Records")}</SelectItem>
+                  <SelectItem value="200">{tr("system:200Records")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -263,29 +262,25 @@ export function SystemSecurityEvents() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Время (UTC/МСК)</TableHead>
-                  <TableHead>Действие</TableHead>
-                  <TableHead>IP-адрес</TableHead>
-                  <TableHead>Область / Категория</TableHead>
-                  <TableHead>Причина и детали</TableHead>
-                  <TableHead>Пользователь</TableHead>
-                  <TableHead>Trace ID</TableHead>
+                  <TableHead>{tr("system:timeUTCMSK")}</TableHead>
+                  <TableHead>{tr("common:action")}</TableHead>
+                  <TableHead>{tr("system:ipAddress")}</TableHead>
+                  <TableHead>{tr("system:scopeCategory")}</TableHead>
+                  <TableHead>{tr("system:reasonAndDetails")}</TableHead>
+                  <TableHead>{tr("common:user")}</TableHead>
+                  <TableHead>{tr("system:traceID")}</TableHead>
                   <TableHead className="w-24 text-right" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading && (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                      Загрузка журнала безопасности…
-                    </TableCell>
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">{tr("system:loadingSecurityLog")}</TableCell>
                   </TableRow>
                 )}
                 {filteredEvents?.length === 0 && !isLoading && (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
-                      Событий безопасности не зафиксировано.
-                    </TableCell>
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">{tr("system:noSecurityEventsRecorded")}</TableCell>
                   </TableRow>
                 )}
                 {filteredEvents?.map((ev) => {
@@ -298,7 +293,7 @@ export function SystemSecurityEvents() {
                   return (
                     <TableRow key={ev.id}>
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {new Date(ev.timestamp).toLocaleString("ru-RU")}
+                        {formatLocal(new Date(ev.timestamp), "dateTime")}
                       </TableCell>
                       <TableCell>
                         <Badge variant={badgeDef.variant}>{badgeDef.label}</Badge>
@@ -311,15 +306,15 @@ export function SystemSecurityEvents() {
                         <code className="text-[10px] text-muted-foreground">{ev.kind}</code>
                       </TableCell>
                       <TableCell>
-                        <div className="text-sm font-medium">{ev.reason}</div>
+                        <div className="text-sm font-medium">{securityText(ev.reason, tr, ACTION_BADGES)}</div>
                         {ev.details && (
-                          <div className="text-xs text-muted-foreground line-clamp-1">{ev.details}</div>
+                          <div className="text-xs text-muted-foreground line-clamp-1">{securityText(ev.details, tr)}</div>
                         )}
                       </TableCell>
                       <TableCell>
                         {ev.user_login ? (
                           <span className="text-xs font-medium">
-                            {ev.user_login} (id: {ev.user_id})
+                            {ev.user_login} {tr("system:id")} {ev.user_id})
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>
@@ -331,7 +326,7 @@ export function SystemSecurityEvents() {
                             type="button"
                             onClick={() => copyTraceId(tid)}
                             className="inline-flex items-center gap-1 font-mono text-[11px] bg-muted hover:bg-muted/80 px-1.5 py-0.5 rounded cursor-pointer transition-colors max-w-[120px] truncate"
-                            title={`Нажмите для копирования Trace ID: ${tid}`}
+                            title={tr("system:clickToCopyTraceID", { arg0: tid })}
                           >
                             <span className="truncate">{tid.slice(0, 8)}…{tid.slice(-6)}</span>
                             {copiedTraceId === tid ? (
@@ -350,19 +345,17 @@ export function SystemSecurityEvents() {
                             size="sm"
                             variant="ghost"
                             className="h-7 text-xs text-destructive hover:bg-destructive/10"
-                            title="Заблокировать IP на 15 мин"
+                            title={tr("system:blockIPFor15Min")}
                             onClick={() =>
                               banMutation.mutate({
                                 ip: ev.ip,
-                                reason: `Блокировка по событию ${ev.action}`,
+                                reason: tr("system:blockOnEvent", { arg0: ev.action }),
                                 duration: 900,
                               })
                             }
                             disabled={banMutation.isPending}
                           >
-                            <Lock className="size-3 mr-1" />
-                            Бан
-                          </Button>
+                            <Lock className="size-3 mr-1" />{tr("system:ban")}</Button>
                         )}
                       </TableCell>
                     </TableRow>
@@ -379,26 +372,22 @@ export function SystemSecurityEvents() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>IP-адрес</TableHead>
-                  <TableHead>Время блокировки</TableHead>
-                  <TableHead>Причина</TableHead>
-                  <TableHead>Осталось (TTL)</TableHead>
-                  <TableHead className="w-32 text-right">Действие</TableHead>
+                  <TableHead>{tr("system:ipAddress")}</TableHead>
+                  <TableHead>{tr("system:blockTime")}</TableHead>
+                  <TableHead>{tr("common:reason")}</TableHead>
+                  <TableHead>{tr("system:remainingTTL")}</TableHead>
+                  <TableHead className="w-32 text-right">{tr("common:action")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isBansLoading && (
                   <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                      Загрузка списка блокировок…
-                    </TableCell>
+                    <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">{tr("system:loadingBlockList")}</TableCell>
                   </TableRow>
                 )}
                 {bannedIps?.length === 0 && !isBansLoading && (
                   <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                      Активных блокировок IP нет. Система работает в штатном режиме.
-                    </TableCell>
+                    <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">{tr("system:noActiveIPBlocksTheSystemIsRunning")}</TableCell>
                   </TableRow>
                 )}
                 {bannedIps?.map((item) => {
@@ -412,14 +401,14 @@ export function SystemSecurityEvents() {
                         </span>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {item.banned_at ? new Date(item.banned_at).toLocaleString("ru-RU") : "—"}
+                        {item.banned_at ? formatLocal(new Date(item.banned_at), "dateTime") : "—"}
                       </TableCell>
                       <TableCell className="text-sm">
-                        {item.reason || "Auto-Ban / Превышение лимитов"}
+                        {securityText(item.reason, tr, ACTION_BADGES) || tr("system:autoBanLimitsExceeded")}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-mono text-xs">
-                          {remSec > 0 ? `~${remMin} мин (${remSec}с)` : "Бессрочно / Истекает"}
+                          {remSec > 0 ? tr("system:minS", { arg0: remMin, arg1: remSec }) : tr("system:noExpiryExpires")}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -428,13 +417,11 @@ export function SystemSecurityEvents() {
                             size="sm"
                             variant="outline"
                             className="h-7 text-xs hover:bg-emerald-500/10 hover:text-emerald-500 hover:border-emerald-500/30"
-                            title="Разблокировать IP"
+                            title={tr("system:unblockIP")}
                             onClick={() => unbanMutation.mutate(item.ip)}
                             disabled={unbanMutation.isPending}
                           >
-                            <Unlock className="size-3 mr-1" />
-                            Разбанить
-                          </Button>
+                            <Unlock className="size-3 mr-1" />{tr("system:unban")}</Button>
                         )}
                       </TableCell>
                     </TableRow>
@@ -450,54 +437,50 @@ export function SystemSecurityEvents() {
       <Dialog open={isBanDialogOpen} onOpenChange={setIsBanDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Блокировка IP-адреса</DialogTitle>
-            <DialogDescription>
-              Заблокированный IP будет немедленно отсекаться шлюзом со статусом HTTP 403 Forbidden.
-            </DialogDescription>
+            <DialogTitle>{tr("system:blockIPAddress")}</DialogTitle>
+            <DialogDescription>{tr("system:aBlockedIPWillBeRejectedByThe")}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="ban-ip">IP-адрес</Label>
+              <Label htmlFor="ban-ip">{tr("system:ipAddress")}</Label>
               <Input
                 id="ban-ip"
-                placeholder="например 198.51.100.42"
+                placeholder={tr("system:forExample1985110042")}
                 value={manualIp}
                 onChange={(e) => setManualIp(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ban-duration">Длительность блокировки</Label>
+              <Label htmlFor="ban-duration">{tr("common:blockDuration")}</Label>
               <Select value={manualDuration} onValueChange={(val) => val && setManualDuration(val)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="300">5 минут (300 сек)</SelectItem>
-                  <SelectItem value="900">15 минут (900 сек)</SelectItem>
-                  <SelectItem value="3600">1 час (3600 сек)</SelectItem>
-                  <SelectItem value="86400">24 часа (1 день)</SelectItem>
-                  <SelectItem value="604800">7 дней</SelectItem>
+                  <SelectItem value="300">{tr("system:5Minutes300S")}</SelectItem>
+                  <SelectItem value="900">{tr("system:15Minutes900S")}</SelectItem>
+                  <SelectItem value="3600">{tr("system:1Hour3600S")}</SelectItem>
+                  <SelectItem value="86400">{tr("system:24Hours1Day")}</SelectItem>
+                  <SelectItem value="604800">{tr("common:7Days")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ban-reason">Причина блокировки</Label>
+              <Label htmlFor="ban-reason">{tr("system:blockReason")}</Label>
               <Input
                 id="ban-reason"
-                placeholder="Ручная блокировка оператором"
-                value={manualReason}
+                placeholder={tr("system:manualBlockByAnOperator")}
+                value={manualReason ?? tr("system:manualBlockByAnOperator")}
                 onChange={(e) => setManualReason(e.target.value)}
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsBanDialogOpen(false)}>
-              Отмена
-            </Button>
+            <Button variant="ghost" onClick={() => setIsBanDialogOpen(false)}>{tr("common:cancel")}</Button>
             <Button
               variant="destructive"
               disabled={!manualIp.trim() || banMutation.isPending}
@@ -505,12 +488,10 @@ export function SystemSecurityEvents() {
                 banMutation.mutate({
                   ip: manualIp.trim(),
                   duration: Number(manualDuration),
-                  reason: manualReason.trim() || "Ручная блокировка",
+                  reason: manualReason === null ? tr("system:manualBlockByAnOperator") : manualReason.trim() || tr("system:manualBlock"),
                 })
               }
-            >
-              Заблокировать
-            </Button>
+            >{tr("common:block")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
