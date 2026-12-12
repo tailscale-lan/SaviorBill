@@ -8,6 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from schemas.payments import PayDevice
 from schemas.types import NormEmail, OptNormEmail, PluginFields
 
 
@@ -54,6 +55,9 @@ class GuestPurchaseCreate(BaseModel):
     return_url: str | None = Field(
         default=None, description="URL возврата после оплаты"
     )
+    device: PayDevice | None = Field(
+        default=None, description="Устройство плательщика: pc | mobile"
+    )
     promocode: str | None = Field(
         default=None, max_length=64, description="Промокод на скидку"
     )
@@ -68,6 +72,7 @@ class GuestPurchaseResult(BaseModel):
     amount: Decimal
     currency: str
     pay_url: str | None = None
+    pay_qr: str | None = None
     order_token: str
     status: str
     operation_id: int | None = None

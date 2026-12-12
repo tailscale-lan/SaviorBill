@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import valkey.asyncio as valkey
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from dependencies.payment import PayMngr, get_pay_mngr
 from dependencies.ratelimit import LimitKind, rate_limit
@@ -11,7 +12,7 @@ from dependencies.valkey import get_valkey_client
 from enums import PayStatus
 from lua.schemas import LuaRequest
 from schemas.payments import Payment
-from services.account_events import publish_account_event
+from services.account_events import publish_payment_updated
 from services.audit import audit
 from utils.idempotency import once, release_once
 from utils.degrade import VALKEY_ERRORS, note_degraded
@@ -61,7 +62,7 @@ async def payment_callback(
     request: Request,
     svc: PayMngr = Depends(get_pay_mngr),
     vk: valkey.Valkey = Depends(get_valkey_client),
-) -> Payment:
+) -> Payment | PlainTextResponse:
     data = await _build_request(request)
     payment = await svc.callback(provider, data)
 
@@ -113,22 +114,11 @@ async def payment_callback(
         raise
     # Уведомляем только при реальном переходе статуса и первой обработке вебхука
     if getattr(payment, "_just_transitioned", True) and first_time:
-        if payment.account_id is not None:
-            await publish_account_event(
-                vk,
-                payment.account_id,
-                "payment.updated",
-                {
-                    "payment_id": payment.id,
-                    "status": payment.status,
-                    "target": payment.target,
-                    "user_svc_id": payment.user_svc_id,
-                    "payment_url": payment.payment_url,
-                    "operation_id": (payment.private_data or {}).get(
-                        "fulfill_operation_id"
-                    ),
-                },
-            )
+        await publish_payment_updated(vk, payment)
+    # 有的网关只认固定文本（如易支付要求 "success"），否则会一直重发通知。
+    ack = getattr(payment, "_callback_ack", None)
+    if ack:
+        return PlainTextResponse(ack)
     return payment
 
 

@@ -62,9 +62,36 @@ async def publish_order_updated(
     )
 
 
+async def publish_payment_updated(
+    vk: valkey.Valkey, payment: Any, *, operation_id: int | None = None
+) -> bool:
+    """账单状态或支付链接变了时通知前台：回调、后台操作、主动查单和用户取消共用。
+
+    ``operation_id`` 不传时取发放操作（``private_data.fulfill_operation_id``）。
+    """
+    if payment.account_id is None:
+        return False
+    if operation_id is None:
+        operation_id = (payment.private_data or {}).get("fulfill_operation_id")
+    return await publish_account_event(
+        vk,
+        int(payment.account_id),
+        "payment.updated",
+        {
+            "payment_id": int(payment.id),
+            "status": str(payment.status),
+            "target": str(payment.target),
+            "user_svc_id": payment.user_svc_id,
+            "payment_url": payment.payment_url,
+            "operation_id": operation_id,
+        },
+    )
+
+
 __all__ = [
     "ACCOUNT_EVENT_PREFIX",
     "account_event_channel",
     "publish_account_event",
     "publish_order_updated",
+    "publish_payment_updated",
 ]

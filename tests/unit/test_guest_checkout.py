@@ -310,7 +310,7 @@ class TestPublicPurchasesEndpoint:
         from api.v1.public import create_guest_purchase
         from schemas.guest import GuestPurchaseCreate
 
-        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local"))))
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local", AUTH_EMAIL_DOMAINS_ALLOWED=None))))
         body = GuestPurchaseCreate(email="guest@ya.ru", provider="stripe", service_id=1)
         settings = _FakeSettings({"shop.guest_checkout.enabled": False})
 
@@ -335,7 +335,7 @@ class TestPublicPurchasesEndpoint:
         from api.v1.public import create_guest_purchase
         from schemas.guest import GuestPurchaseCreate
 
-        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local"))))
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local", AUTH_EMAIL_DOMAINS_ALLOWED=None))))
         body = GuestPurchaseCreate(email="guest@ya.ru", provider="stripe", service_id=1)
         settings = _FakeSettings({"shop.guest_checkout.enabled": True, "shop.catalog.guest_access": False})
 
@@ -370,7 +370,7 @@ class TestPublicPurchasesEndpoint:
         from api.v1.public import create_guest_purchase
         from schemas.guest import GuestPurchaseCreate
 
-        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local"))))
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local", AUTH_EMAIL_DOMAINS_ALLOWED=None))))
         body = GuestPurchaseCreate(email="user@ya.ru", provider="stripe", service_id=1)
         settings = _FakeSettings({
             "shop.guest_checkout.enabled": True,
@@ -404,7 +404,7 @@ class TestPublicPurchasesEndpoint:
         from api.v1.public import create_guest_purchase
         from schemas.guest import GuestPurchaseCreate
 
-        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local"))))
+        req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(cors_origins_list=[], PUBLIC_URL="http://test.local", AUTH_EMAIL_DOMAINS_ALLOWED=None))))
         body = GuestPurchaseCreate(email="user@ya.ru", provider="stripe", service_id=1)
         settings = _FakeSettings({
             "shop.guest_checkout.enabled": True,
@@ -421,6 +421,7 @@ class TestPublicPurchasesEndpoint:
             amount=Decimal("100.00"),
             currency="USD",
             payment_url=None,
+            payment_qr=None,
             status="pending",
             target="service",
             user_svc_id=99,

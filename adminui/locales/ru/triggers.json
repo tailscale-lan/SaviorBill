@@ -35,6 +35,7 @@
   "pathToTheRecipientInTheContextJSON": "Путь к получателю в контексте (JSON dot-path)",
   "paymentCancelled": "Платёж отменён",
   "paymentError": "Ошибка платежа",
+  "paymentOnACancelledInvoice": "Оплата по отменённому счёту",
   "paymentPaid": "Платёж оплачен",
   "paymentRefunded": "Платёж возвращён",
   "runLuaScript": "Выполнить Lua-скрипт",

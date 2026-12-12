@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -62,6 +63,21 @@ from lua.context import LuaRunner
 from utils.datetime_utils import utc_now
 from lua.bus import LuaBus
 from security.sec.box import SecBox
+
+log = logging.getLogger("saviorbill.payments")
+# 回调确认文本（``private.ack``）的上限：只是网关要求的短应答，比如 ``success``。
+_ACK_MAX_LEN = 64
+
+
+def _callback_ack(priv: dict) -> str | None:
+    """脚本要求的纯文本应答（``private.ack``），不合规时按默认的 JSON 应答。"""
+    ack = priv.get("ack")
+    if ack is None:
+        return None
+    if not isinstance(ack, str) or not ack or len(ack) > _ACK_MAX_LEN or not ack.isprintable():
+        log.warning("payment callback: ignoring invalid private.ack %r", str(ack)[:_ACK_MAX_LEN])
+        return None
+    return ack
 
 
 class PayMngr:
@@ -251,6 +267,17 @@ class PayMngr:
                     status.HTTP_400_BAD_REQUEST, f"currency conversion failed: {exc}"
                 )
 
+        min_amount = getattr(prov, "min_amount", None)
+        max_amount = getattr(prov, "max_amount", None)
+        if min_amount is not None and base_amount < min_amount:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "payment amount is below the provider minimum"
+            )
+        if max_amount is not None and base_amount > max_amount:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST, "payment amount is above the provider maximum"
+            )
+
         if getattr(prov, "fee_enabled", False) and getattr(prov, "add_fee_to_amount", True):
             fee_p = Decimal(str(getattr(prov, "fee_percent", 0) or 0))
             if fee_p > Decimal("0"):
@@ -392,6 +419,12 @@ class PayMngr:
         priv = res.get("private") or {}
 
         if not priv.get("ok"):
+            # 反复出现说明有人伪造通知，或渠道密钥配置有误；凭 Trace ID 可以查到。
+            log.warning(
+                "payment callback provider=%s rejected by the script: %s",
+                provider_slug,
+                str(priv.get("reason") or "-")[:80],
+            )
             raise HTTPException(
                 status.HTTP_401_UNAUTHORIZED, "callback verification failed"
             )
@@ -403,6 +436,7 @@ class PayMngr:
         payment = await self._locate(priv, provider_slug, for_update=True)
         if payment is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+        payment._callback_ack = _callback_ack(priv)
         payment._just_transitioned = False
         transitioned = False
         if payment.status == PayStatus.REFUNDING:
@@ -430,6 +464,7 @@ class PayMngr:
         elif priv.get("paid"):
             await self._settle(payment, priv, commit=False)
             transitioned = payment.status in (PayStatus.PAID, PayStatus.REVIEW)
+            await self._fire_late_paid(payment, priv)
         elif priv.get("failed"):
             payment.status = PayStatus.FAILED
             await self._release_promo_reservation(payment)
@@ -450,7 +485,9 @@ class PayMngr:
         payment._just_transitioned = transitioned
         return payment
 
-    async def recheck(self, payment: UserPaymentsModel) -> UserPaymentsModel:
+    async def recheck(
+        self, payment: UserPaymentsModel, *, reschedule: bool = True
+    ) -> UserPaymentsModel:
         """Перепроверить статус платежа у провайдера (action=check).
 
         В отличие от вебхука, инициируем сверку сами: скрипт по ``action=check``
@@ -458,6 +495,10 @@ class PayMngr:
         ``failed``; неопределённость → платёж остаётся ``pending``.
 
         :arg payment: платёж для перепроверки.
+        :arg reschedule: поставить следующую перепроверку через ``after_sec``, если
+            платёж всё ещё ``pending``. Проверка по запросу покупателя передаёт
+            False, чтобы не отодвигать уже запланированную перепроверку и отмену
+            по сроку оплаты.
         :return: обновлённый платёж.
         """
         if payment.status in (
@@ -516,6 +557,7 @@ class PayMngr:
 
         if priv.get("ok") and priv.get("paid"):
             await self._settle(payment, priv, commit=False)
+            await self._fire_late_paid(payment, priv)
         elif priv.get("ok") and priv.get("failed"):
             payment.status = PayStatus.FAILED
             await self._release_promo_reservation(payment)
@@ -529,25 +571,43 @@ class PayMngr:
             payment.public_data = {**(payment.public_data or {}), **res["public"]}
         payment.private_data = {**(payment.private_data or {}), **priv}
         payment.lua_script_version = script_version
-        if payment.status == PayStatus.PENDING:
+        if reschedule and payment.status == PayStatus.PENDING:
             await schedule_payment_recheck(
                 self.s, payment.id, utc_now() + timedelta(seconds=self._recheck_after_seconds())
             )
         await self.s.flush()
         return payment
 
-    async def cancel_unpaid(self, payment: UserPaymentsModel) -> UserPaymentsModel:
-        """Закрыть счёт, который провайдер явно подтвердил как неоплаченный."""
+    async def cancel_unpaid(
+        self, payment: UserPaymentsModel, *, reason: str = "unpaid_after_rechecks"
+    ) -> UserPaymentsModel:
+        """Закрыть неоплаченный счёт: провайдер подтвердил неоплату или покупатель отменил сам."""
         payment.status = PayStatus.CANCELLED
         payment.private_data = {
             **(payment.private_data or {}),
-            "close_reason": "unpaid_after_rechecks",
+            "close_reason": reason,
         }
         await self._release_promo_reservation(payment)
         await self._cancel_unpaid_order(payment)
         await self._fire_payment_trigger(payment, TriggerEvent.PAYMENT_CANCELLED)
         await self.s.flush()
         return payment
+
+    async def cancel_pending(self, payment_id: int, account_id: int) -> UserPaymentsModel | None:
+        """取消自己未付款的账单（用户改主意或换支付方式）。
+
+        只处理 ``pending``：已付款或已关闭的账单不动，返回 ``None``。释放优惠码和
+        密钥预留、取消待支付订单，与重查确认未付款时一致。网关之后若仍通知付款，
+        回调照常入账。
+        """
+        payment = await self.s.get(UserPaymentsModel, payment_id, with_for_update=True)
+        if (
+            payment is None
+            or payment.account_id != account_id
+            or payment.status != PayStatus.PENDING
+        ):
+            return None
+        return await self.cancel_unpaid(payment, reason="user_cancelled")
 
     async def _cancel_unpaid_order(self, payment: UserPaymentsModel) -> None:
         """Отменить незавершённый заказ и освободить его резерв ключа."""
@@ -716,6 +776,10 @@ class PayMngr:
             base,
             event_id=f"payment:{payment.id}:{event_name}",
         )
+
+    async def _fire_late_paid(self, payment: UserPaymentsModel, priv: dict) -> None:
+        if priv.get("late_paid") and payment.status in (PayStatus.PAID, PayStatus.REVIEW):
+            await self._fire_payment_trigger(payment, TriggerEvent.PAYMENT_LATE_PAID)
 
     async def _rollback_promo(
         self,
@@ -1662,7 +1726,14 @@ class PayMngr:
     async def _settle(
         self, payment: UserPaymentsModel, priv: dict, *, commit: bool = True
     ) -> None:
-        """Провести успешный платёж: баланс или выдача оплаченной услуги."""
+        """Провести успешный платёж: баланс или выдача оплаченной услуги.
+
+        Оплата по уже отменённому счёту (покупатель отменил или истёк срок)
+        проводится как обычно, но помечается ``late_paid`` в ``private_data`` и
+        вызывает ``PAYMENT_LATE_PAID``, чтобы администратор её заметил.
+        """
+        if payment.status == PayStatus.CANCELLED:
+            priv["late_paid"] = True
         if priv.get("external_id"):
             payment.external_id = str(priv["external_id"])
 

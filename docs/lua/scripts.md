@@ -186,6 +186,12 @@ ctx = {
 `POST /user/purchases/create` отвечает `201 pending` + `operation_id`, а
 `pay_url` появляется через `GET /user/purchases/{id}`/SSE `payment.updated`.
 Возвращает `{ public = { pay_url = ... }, private = { external_id = ... } }`.
+Если шлюз отдаёт QR-код вместо страницы оплаты, верните `public = { qr_code = ... }`:
+строку для QR (ссылка, `weixin://…`) или готовую картинку `data:image/…`. Клиент
+покажет QR-код в окне оплаты; `pay_url` в этом случае не нужен. Необязательное
+`qr_app` подсказывает, каким приложением сканировать: `alipay`, `wxpay`, `bank`
+(банковское приложение / UnionPay), `qqpay`, `jdpay`, `douyinpay`; другое значение клиент
+покажет как есть.
 Важно прокинуть наш `payment.id` в metadata/payload провайдера, чтобы `callback`
 мог найти платёж, и использовать `ctx.idempotency_key` как ключ идемпотентности
 провайдера (повторный `create` не должен создавать второй платёж).
@@ -203,13 +209,14 @@ GET-запроса (`ctx.request.query`) и возвращает `private.paymen
 Скрипт сам проверяет подпись/секрет, биллинг полагается на его ответ. После
 проверки ядро в короткой apply-транзакции блокирует платёж, применяет
 settle/выдачу/операции и фиксирует outbox; после commit публикуется SSE
-`payment.updated`. Успешный HTTP-ответ общего endpoint содержит JSON модели
-`Payment`, поэтому требования provider-specific acknowledgement должны быть
-совместимы с этим контрактом.
+`payment.updated`. По умолчанию успешный HTTP-ответ общего endpoint содержит JSON
+модели `Payment`. Если провайдер ждёт фиксированный текстовый ответ (например,
+`success`), скрипт возвращает его в `private.ack`: ядро ответит `200 text/plain`
+с этим текстом (не длиннее 64 печатных символов, иначе используется JSON).
 
-Возвращает `private = { ok, paid, failed, paid_amount, paid_currency, payment_id, external_id, status }`:
+Возвращает `private = { ok, paid, failed, paid_amount, paid_currency, payment_id, external_id, status, ack, reason }`:
 
-- `ok = false` → отвечает `401`;
+- `ok = false` → отвечает `401`; `reason` (необязательно) пишется в лог биллинга вместе с Trace ID;
 - `paid = true` → платёж проводится (баланс/выдача услуги) идемпотентно с обратной конвертацией `paid_amount` по `fx_rate`; для `target=service` создаётся операция `service.create` + outbox `svc_deliver`, для `renew/upgrade` — операция `service.renew`/`service.upgrade`;
 - `failed = true` / `cancelled = true` → платёж переводится в `failed`/`cancelled`, резерв промокода освобождается, ставится event-outbox `payment.failed`/`payment.cancelled`;
 - `payment_id` / `external_id` — по ним ядро находит наш платёж;

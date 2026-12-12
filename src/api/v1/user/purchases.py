@@ -8,7 +8,8 @@ import json
 import re
 from decimal import Decimal, ROUND_HALF_UP
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+import valkey.asyncio as valkey
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,7 +31,8 @@ from dependencies.ratelimit import LimitKind, rate_limit
 from dependencies.settings import SystemSettingsMngr, get_settings_reader
 from dependencies.triggers import get_dispatcher
 from dependencies.usersvc import UserServicesMngr, get_usersvc_mngr
-from enums import OperationKind, PayStatus, PayTarget, PriceType, PromoKind
+from dependencies.valkey import get_valkey_client
+from enums import OperationKind, OperationStatus, PayStatus, PayTarget, PriceType, PromoKind
 from lifecycle.triggers import TriggerDispatcher, TriggerEvent
 from models.user import UserModel
 from models.user_payments import UserPaymentsModel
@@ -38,7 +40,7 @@ from models.user_services import UserServicesModel
 from schemas.page import Page
 from schemas.payment_provider import PayProviderPublic
 from schemas.payments import PaymentCreate, Payment
-from services.account_events import publish_account_event
+from services.account_events import publish_account_event, publish_payment_updated
 from services.idempotency_keys import claim_idempotency_key
 from services.lifecycle_pricing import assert_renew_allowed, resolve_renew_quote, resolve_upgrade_quote
 from services.operations import (
@@ -53,10 +55,14 @@ from services.pricing import (
     assert_promotions_allowed,
     resolve_service_order,
 )
+from utils.idempotency import once
 from utils.pagination import PageParams, page_params, paginate
 from utils.urls import is_safe_return_url
 
 router = APIRouter()
+
+# 买家主动查单的最小间隔：防止弹窗或刷新把网关查询打爆。
+_USER_CHECK_TTL = 10
 
 
 @router.get(
@@ -151,6 +157,7 @@ async def list_pay_providers(
 )
 async def my_purchases(
     pp: PageParams = Depends(page_params),
+    hide_cancelled: bool = Query(False, description="Skip payments the user cancelled"),
     acc: UserModel = Depends(get_current_acc),
     session: AsyncSession = Depends(get_db_session),
 ) -> Page[Payment]:
@@ -160,6 +167,8 @@ async def my_purchases(
         .where(UserPaymentsModel.account_id == acc.id)
         .order_by(UserPaymentsModel.id.desc())
     )
+    if hide_cancelled:
+        stmt = stmt.where(UserPaymentsModel.status != PayStatus.CANCELLED)
     items, total, has_more = await paginate(
         session, stmt, Payment.from_model, limit=pp.limit, offset=pp.offset
     )
@@ -196,6 +205,91 @@ async def get_my_purchase(
     op = await latest_operation_for_target(
         session, target_type="payment", target_id=payment.id
     )
+    if op is not None:
+        payment._operation_id = op.id
+    return Payment.from_model(payment)
+
+
+@router.post(
+    "/purchases/{payment_id}/cancel",
+    response_model=Payment,
+    summary="Cancel my unpaid payment",
+    description=(
+        "Cancels a pending payment of the current user, e.g. to pick another payment method. "
+        "409 if the payment is no longer pending."
+    ),
+    dependencies=[
+        Depends(require_perm("user.purchases.create")),
+        Depends(rate_limit("purchases.cancel", LimitKind.SENSITIVE, require_auth=True)),
+    ],
+)
+async def cancel_my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    pay_mngr: PayMngr = Depends(get_pay_mngr),
+    vk: valkey.Valkey = Depends(get_valkey_client),
+) -> Payment:
+    """Отменить свой неоплаченный счёт."""
+    payment = await pay_mngr.cancel_pending(payment_id, acc.id)
+    if payment is None:
+        existing = await pay_mngr.s.get(UserPaymentsModel, payment_id)
+        if existing is None or existing.account_id != acc.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+        raise HTTPException(status.HTTP_409_CONFLICT, "payment is not pending")
+    await pay_mngr.s.commit()
+    await publish_payment_updated(vk, payment)
+    return Payment.from_model(payment)
+
+
+@router.post(
+    "/purchases/{payment_id}/check",
+    response_model=Payment,
+    summary="Check my payment with the provider",
+    description=(
+        "Queues a payment.recheck operation for a pending payment, e.g. when the buyer "
+        "returns from the payment page, instead of waiting for the callback. Queued at most "
+        "once per 10 seconds per payment and not while another operation for it is running; "
+        "returns the stored payment with operation_id, the result arrives as payment.updated."
+    ),
+    dependencies=[
+        Depends(require_perm("user.purchases.read")),
+        Depends(rate_limit("purchases.check", LimitKind.DEFAULT, require_auth=True)),
+    ],
+)
+async def check_my_purchase(
+    payment_id: int,
+    acc: UserModel = Depends(get_current_acc),
+    pay_mngr: PayMngr = Depends(get_pay_mngr),
+    vk: valkey.Valkey = Depends(get_valkey_client),
+) -> Payment:
+    """让后台向支付渠道查单（每笔账单 10 秒内最多一次）。
+
+    HTTP 里不调用渠道：排一个 ``payment.recheck`` 操作，结果通过 ``payment.updated``
+    推送。账单已有进行中的操作（比如还在生成支付链接）时不再排队。
+    """
+    session = pay_mngr.s
+    payment = await session.get(UserPaymentsModel, payment_id)
+    if payment is None or payment.account_id != acc.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "payment not found")
+    op = await latest_operation_for_target(session, target_type="payment", target_id=payment.id)
+    if (
+        payment.status == PayStatus.PENDING
+        and (op is None or op.status not in OperationStatus.ACTIVE)
+        and await once(vk, f"pay:usercheck:{payment.id}", ttl=_USER_CHECK_TTL)
+    ):
+        op, created = await create_operation(
+            session,
+            account_id=acc.id,
+            actor_id=acc.id,
+            kind=OperationKind.PAYMENT_RECHECK,
+            target_type="payment",
+            target_id=payment.id,
+            request_payload={"was_pending": True},
+        )
+        if created:
+            await enqueue_operation_task(session, op, payload={"payment_id": payment.id})
+        await session.commit()
+        await publish_operation_updated(vk, op)
     if op is not None:
         payment._operation_id = op.id
     return Payment.from_model(payment)
@@ -588,7 +682,11 @@ async def create_purchase(
         kind=OperationKind.PAYMENT_CREATE,
         target_type="payment",
         target_id=payment.id,
-        request_payload={"return_url": effective_return_url, "client_ip": request_ip(request)},
+        request_payload={
+            "return_url": effective_return_url,
+            "client_ip": request_ip(request),
+            "device": body.device,
+        },
         idempotency_key=idem_key,
         request_hash=request_hash,
     )
