@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import AppConfig
-from dependencies.catalog import ServiceMngr, get_service_mngr
+from dependencies.catalog import ServiceMngr, get_service_mngr, require_catalog_access
 from dependencies.db import get_db_session
 from dependencies.guest_checkout import GuestCheckoutSvc, get_guest_checkout_svc
 from dependencies.guards import run_guards
@@ -57,7 +57,10 @@ async def list_plugin_embeds(request: Request) -> list[dict[str, Any]]:
     response_model=list[PayProviderPublic],
     summary="Public payment providers for checkout",
     description="Lists enabled payment providers available for guest and storefront checkout.",
-    dependencies=[Depends(rate_limit("public.providers", LimitKind.DEFAULT))],
+    dependencies=[
+        Depends(require_catalog_access),
+        Depends(rate_limit("public.providers", LimitKind.DEFAULT)),
+    ],
 )
 async def list_public_pay_providers(
     mngr: PaymentProvidersMngr = Depends(get_pay_providers_mngr),
@@ -106,7 +109,7 @@ async def create_guest_purchase(
     """Оформить покупку услуги без предварительной авторизации."""
     # 1. Проверяем глобальный тумблер гостевого чекаута
     guest_enabled = await settings.get_bool("shop.guest_checkout.enabled", True)
-    if not guest_enabled:
+    if not guest_enabled or not await settings.get_bool("shop.catalog.guest_access", False):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Guest checkout is disabled"
         )
