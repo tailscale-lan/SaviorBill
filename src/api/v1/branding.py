@@ -212,6 +212,7 @@ async def get_branding(
     body["registration_enabled"] = await mngr.get_bool("auth.registration_enabled", default=True)
     body["email_required"] = await mngr.get_bool("auth.registration.email_required", default=True)
     body["email_domains"] = await allowed_domains(mngr)
+    body["guest_catalog"] = await mngr.get_bool("shop.catalog.guest_access", default=False)
     etag = f'W/"{hashlib.md5(json.dumps(body, sort_keys=True).encode()).hexdigest()}"'
 
     if request.headers.get("if-none-match") == etag:
