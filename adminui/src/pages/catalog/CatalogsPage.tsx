@@ -1,3 +1,4 @@
+import { TranslationsEditor, type Translations } from "./TranslationsEditor"
 import { useTranslation } from "react-i18next"
 import { useMemo, useState, useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -33,6 +34,7 @@ import { TabbedDialog, type TabDefinition } from "@/components/common/TabbedDial
 import { toastError, toastSuccess } from "@/lib/toast"
 
 interface Catalog {
+  translations?: Translations
   id: number
   name: string
   slug: string
@@ -59,6 +61,7 @@ function CatalogFormDialog({
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
   const [parentId, setParentId] = useState<string>("")
+  const [translations, setTranslations] = useState<Translations>({})
   const [description, setDescription] = useState("")
   const [sort, setSort] = useState("0")
   const [isActive, setIsActive] = useState(true)
@@ -66,6 +69,7 @@ function CatalogFormDialog({
 
   useEffect(() => {
     if (open) {
+      setTranslations(catalog?.translations ?? {})
       setName(catalog?.name ?? "")
       setSlug(catalog?.slug ?? "")
       setParentId(catalog?.parent_id ? String(catalog.parent_id) : "")
@@ -82,6 +86,7 @@ function CatalogFormDialog({
         slug,
         parent_id: parentId ? Number(parentId) : null,
         description: description || null,
+        translations,
         sort: Number(sort) || 0,
         is_active: isActive,
       }
@@ -148,6 +153,7 @@ function CatalogFormDialog({
             />
           </div>
 
+          <TranslationsEditor value={translations} onChange={setTranslations} />
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs">{tr("catalog:sortOrder")}</Label>

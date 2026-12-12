@@ -1,9 +1,11 @@
+import { TranslationsEditor, type Translations } from "./TranslationsEditor"
 import { getLocale } from "@/i18n"
 import { useTranslation } from "react-i18next"
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom"
 import { ManifestLivePreview } from "@unvislate/sbui-sdk"
+import { scriptName } from "@/lib/script-labels"
 import {
   ArrowLeft,
   Check,
@@ -79,6 +81,8 @@ export interface FlatTierPlan {
   durationUnit: DurationUnit
   group?: string
   settings_override?: Record<string, unknown>
+  /** 套餐名的译文，编辑器不改，只原样保存。 */
+  i18n?: Record<string, unknown>
 }
 
 export interface ComponentOption {
@@ -115,6 +119,7 @@ interface ServiceSettings extends Record<string, unknown> {
 }
 
 interface ServiceAdmin {
+  translations?: Translations
   id: number
   slug: string
   name: string
@@ -248,6 +253,7 @@ function normalizePrice(val?: string | number | null): string {
 }
 
 function buildServiceSnapshot(data: {
+  translations?: Translations
   name: string
   slug: string
   description?: string | null
@@ -284,6 +290,7 @@ function buildServiceSnapshot(data: {
   const delivery = data.delivery || "key"
 
   return JSON.stringify({
+    translations: data.translations ?? {},
     name: (data.name || "").trim(),
     slug: (data.slug || "").trim(),
     description: (data.description || "").trim(),
@@ -378,6 +385,7 @@ export function ServiceEditorPage() {
   // Состояние основной информации
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
+  const [translations, setTranslations] = useState<Translations>({})
   const [description, setDescription] = useState("")
   const [catalogId, setCatalogId] = useState<number | null>(null)
   const [price, setPrice] = useState("0")
@@ -510,6 +518,7 @@ export function ServiceEditorPage() {
       initializedServiceIdRef.current = service.id
 
       setName(service.name)
+      setTranslations(service.translations ?? {})
       setSlug(service.slug)
       setDescription(service.description ?? "")
       setCatalogId(service.catalog_id ?? null)
@@ -558,6 +567,7 @@ export function ServiceEditorPage() {
             durationUnit: dur.unit,
             group: t.group ? String(t.group) : undefined,
             settings_override: (t.settings_override as Record<string, unknown>) || undefined,
+            i18n: (t.i18n as Record<string, unknown>) || undefined,
           })
         }
         loadedTiers = flat
@@ -597,6 +607,7 @@ export function ServiceEditorPage() {
 
       const initial = buildServiceSnapshot({
         name: service.name,
+        translations: service.translations,
         slug: service.slug,
         description: service.description ?? "",
         catalogId: service.catalog_id ?? null,
@@ -716,6 +727,7 @@ export function ServiceEditorPage() {
   // Текущий снапшот формы
   const currentSnapshot = useMemo(() => {
     return buildServiceSnapshot({
+      translations,
       name,
       slug,
       description,
@@ -751,6 +763,7 @@ export function ServiceEditorPage() {
   }, [
     name,
     slug,
+    translations,
     description,
     catalogId,
     price,
@@ -957,6 +970,7 @@ export function ServiceEditorPage() {
             duration_seconds: dur.seconds,
             group: tp.group || undefined,
             settings_override: tp.settings_override,
+            i18n: tp.i18n,
           }
         })
         pricingConfig = {
@@ -990,6 +1004,7 @@ export function ServiceEditorPage() {
       const payload = {
         name,
         description: description || null,
+        translations,
         catalog_id: catalogId,
         price: effectivePrice,
         currency,
@@ -1325,6 +1340,7 @@ export function ServiceEditorPage() {
                   className="leading-relaxed text-sm resize-y"
                 />
               </div>
+              <TranslationsEditor value={translations} onChange={setTranslations} />
             </CardContent>
           </Card>
 
@@ -2918,7 +2934,7 @@ export function ServiceEditorPage() {
               title={tr("catalog:configurationParameters")}
               description={
                 scriptSettingsSchema
-                  ? tr("common:integrationParametersForTheScript", { arg0: selectedLuaScript?.name || selectedLuaScript?.slug })
+                  ? tr("common:integrationParametersForTheScript", { arg0: selectedLuaScript ? scriptName(selectedLuaScript) : "" })
                   : tr("catalog:editParametersRowByRowOrSwitchTo")
               }
               value={jsonModalConfig.text}

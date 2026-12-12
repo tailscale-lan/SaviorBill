@@ -63,7 +63,7 @@ class EmailSender:
         send = self.mail.send
         if isinstance(self.mail, LocalizedMail):
             send = self.mail.send_rendered
-            subject_tpl, body_tpl = self.mail.template(tpl, body_tpl)
+            subject_tpl, body_tpl = await self.mail.template(to, tpl, body_tpl)
         subject = self.renderer.subject(subject_tpl, ctx)
         body = self.renderer.body(body_tpl, ctx, is_html=tpl.is_html)
         await send(

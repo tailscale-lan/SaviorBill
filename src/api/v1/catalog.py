@@ -20,6 +20,7 @@ from dependencies.settings import SystemSettingsMngr, get_settings_reader
 from dependencies.valkey import get_valkey_client
 import valkey.asyncio as valkey
 from enums import Delivery
+from i18n.catalog import default_locale, request_language
 from models.service import ServiceModel
 from models.user import UserModel
 from schemas.catalog import CatalogResponse
@@ -120,7 +121,13 @@ async def list_services(
             stmt = stmt.where(ServiceModel.catalog_id == catalog_id)
         if q and q.strip():
             term = f"%{q.strip()}%"
-            stmt = stmt.where(ServiceModel.name.ilike(term) | ServiceModel.description.ilike(term))
+            # Match the labels shown in the storefront as well as canonical text.
+            locale = request_language.get() or default_locale()
+            match = ServiceModel.name.ilike(term) | ServiceModel.description.ilike(term)
+            for tag in dict.fromkeys((locale, locale.split("-")[0])):
+                variant = ServiceModel.translations[tag]
+                match |= variant["name"].astext.ilike(term) | variant["description"].astext.ilike(term)
+            stmt = stmt.where(match)
         if sort == "price_asc":
             stmt = stmt.order_by(ServiceModel.price.asc(), ServiceModel.id.asc())
         elif sort == "price_desc":

@@ -22,6 +22,7 @@ from dependencies.sec import make_secbox
 from dependencies.settings import SystemSettingsMngr, get_settings_mngr
 from dependencies.valkey import get_valkey_client
 from enums import BaseRole
+from i18n.catalog import normalize_locale
 from models.account_email_history import AccountEmailHistoryMngr
 from models.banned_email_domains import BannedEmailDomainsMngr
 from models.system_media import SystemMediaMngr
@@ -149,6 +150,12 @@ async def patch_me(
 ) -> Account:
     data = body.model_dump(exclude_unset=True)
     oauth_mngr = UserOauthMngr(mngr.s)
+
+    if "locale" in data:
+        locale = normalize_locale(data["locale"])
+        if data["locale"] is not None and not locale:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "unsupported language")
+        acc.locale = locale
 
     if "login" in data and data["login"] != acc.login:
         clash = await mngr.by_login(data["login"])
