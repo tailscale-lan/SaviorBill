@@ -7,6 +7,7 @@
   "failedToIssueTheRefund": "退款失败",
   "goToPayment": "前往支付",
   "noPaymentsFound": "没有找到支付记录",
+  "paidAfterCancel": "取消后到账",
   "payment": "支付 #",
   "paymentLink": "支付链接",
   "paymentStatusUpdated": "支付状态已更新",
@@ -18,5 +19,6 @@
   "refundIssued": "退款已提交",
   "searchByProviderExternalID": "按渠道或外部单号搜索…",
   "servicePayment": "购买商品",
+  "thePaymentArrivedAfterTheInvoiceWasCancelled": "账单取消后才收到付款，系统已自动入账。请核对买家是否重复付款。",
   "userPaymentsWillAppearHere": "用户的支付记录会显示在这里。"
 }

@@ -35,6 +35,7 @@
   "pathToTheRecipientInTheContextJSON": "上下文中收件人的路径（JSON dot-path）",
   "paymentCancelled": "支付已取消",
   "paymentError": "支付出错",
+  "paymentOnACancelledInvoice": "已取消账单收到付款",
   "paymentPaid": "支付已完成",
   "paymentRefunded": "支付已退款",
   "runLuaScript": "执行 Lua 脚本",

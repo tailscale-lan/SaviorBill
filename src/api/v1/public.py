@@ -272,7 +272,11 @@ async def create_guest_purchase(
         kind=OperationKind.PAYMENT_CREATE,
         target_type="payment",
         target_id=payment.id,
-        request_payload={"return_url": effective_return_url, "client_ip": request_ip(request)},
+        request_payload={
+            "return_url": effective_return_url,
+            "client_ip": request_ip(request),
+            "device": body.device,
+        },
     )
     if created:
         await enqueue_operation_task(
@@ -310,6 +314,7 @@ async def create_guest_purchase(
         amount=payment.amount,
         currency=payment.currency,
         pay_url=payment.payment_url,
+        pay_qr=payment.payment_qr,
         order_token=order_token,
         status=payment.status,
         operation_id=op.id,

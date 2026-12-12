@@ -187,6 +187,21 @@ class BrandingUpdateIn(BaseModel):
     settings: dict[str, Any] | None = None
 
 
+async def _unpaid_close_min(mngr: SystemSettingsMngr, cfg) -> int:  # noqa: ANN001 — AppConfig
+    """未付款账单大约多少分钟后被自动取消，支付窗口按它显示倒计时。
+
+    与 ``BillingExecutor.exec_pay_recheck`` 的节奏一致：创建后 ``after_sec`` 首次查单，
+    之后每 ``interval_sec`` 查一次，第 ``max_attempts`` 次仍确认未付款就取消。
+    """
+    after = await mngr.get_int("billing.pay_recheck.after_sec", cfg.BILLING_PAY_RECHECK_AFTER)
+    interval = await mngr.get_int("billing.pay_recheck.interval_sec", cfg.BILLING_PAY_RECHECK_INTERVAL)
+    attempts = await mngr.get_int("billing.pay_recheck.max_attempts", cfg.BILLING_PAY_RECHECK_MAX)
+    after = max(0, after if after is not None else cfg.BILLING_PAY_RECHECK_AFTER)
+    interval = max(1, interval or cfg.BILLING_PAY_RECHECK_INTERVAL)
+    attempts = max(1, attempts or cfg.BILLING_PAY_RECHECK_MAX)
+    return -(-(after + (attempts - 1) * interval) // 60)
+
+
 @router.get(
     "/{scope}",
     response_model=None,
@@ -213,6 +228,7 @@ async def get_branding(
     body["email_required"] = await mngr.get_bool("auth.registration.email_required", default=True)
     body["email_domains"] = await allowed_domains(mngr)
     body["guest_catalog"] = await mngr.get_bool("shop.catalog.guest_access", default=False)
+    body["payment_timeout_min"] = await _unpaid_close_min(mngr, request.app.state.settings)
     etag = f'W/"{hashlib.md5(json.dumps(body, sort_keys=True).encode()).hexdigest()}"'
 
     if request.headers.get("if-none-match") == etag:

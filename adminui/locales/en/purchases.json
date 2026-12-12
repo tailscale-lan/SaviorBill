@@ -7,6 +7,7 @@
   "failedToIssueTheRefund": "Failed to issue the refund",
   "goToPayment": "Go to payment",
   "noPaymentsFound": "No payments found",
+  "paidAfterCancel": "Paid after cancel",
   "payment": "Payment #",
   "paymentLink": "Payment link",
   "paymentStatusUpdated": "Payment status updated",
@@ -18,5 +19,6 @@
   "refundIssued": "Refund issued",
   "searchByProviderExternalID": "Search by provider/external ID…",
   "servicePayment": "service payment",
+  "thePaymentArrivedAfterTheInvoiceWasCancelled": "The payment arrived after the invoice was cancelled and was credited automatically. Check whether the buyer paid twice.",
   "userPaymentsWillAppearHere": "User payments will appear here."
 }

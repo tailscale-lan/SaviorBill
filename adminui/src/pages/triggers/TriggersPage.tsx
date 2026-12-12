@@ -84,6 +84,7 @@ const EVENT_LABEL: Record<string, string> = {
   get "key.stock.low"() { return translate("triggers:keyPoolRunningLow") },
   get "payment.cancelled"() { return translate("triggers:paymentCancelled") },
   get "payment.failed"() { return translate("triggers:paymentError") },
+  get "payment.late_paid"() { return translate("triggers:paymentOnACancelledInvoice") },
   get "user.balance.changed"() { return translate("triggers:userBalanceChanged") },
   get "promocode.applied"() { return translate("triggers:codeRedeemed") },
 }

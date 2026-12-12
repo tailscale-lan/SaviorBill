@@ -421,6 +421,7 @@ class TestPublicPurchasesEndpoint:
             amount=Decimal("100.00"),
             currency="USD",
             payment_url=None,
+            payment_qr=None,
             status="pending",
             target="service",
             user_svc_id=99,
