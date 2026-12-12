@@ -66,6 +66,7 @@ class AppConfig(BaseSettings):
     # 可用语言，逗号分隔；每种语言需要 src/locales/<语言>.json，源语言 ru 总是可用。
     LOCALES: str = Field(default="zh-CN,en")
     # 首次启动时写入设置（之后以后台设置为准）。
+    BILLING_CURRENCY: str | None = Field(default=None)
     DISPLAY_TIMEZONE: str | None = Field(default=None)
     # 注册时邮箱必填；允许的邮箱后缀（逗号分隔，空为不限制）。
     AUTH_REGISTRATION_EMAIL_REQUIRED: bool | None = Field(default=None)

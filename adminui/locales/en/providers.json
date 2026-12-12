@@ -33,6 +33,7 @@
   "theBuyerPaysTheFeeAddedToThe": "The buyer pays the fee (added to the bill when the payment is created)",
   "thePaymentProviderArchiveIsEmpty": "The payment provider archive is empty.",
   "thePercentageTheGatewayChargesForAcquiringPayment": "The percentage the gateway charges for acquiring/payment processing.",
+  "theProviderWillBeDeletedPermanentlyIfIt": "The provider will be deleted permanently. If it already has payments, archive it instead.",
   "theScriptCreatesPaymentLinksAndVerifiesWebhook": "The script creates payment links and verifies webhook notifications",
   "theStoreCoversTheFeeTheBuyerPays": "The store covers the fee (the buyer pays the exact amount without a markup)",
   "toTheBill": "to the bill",
