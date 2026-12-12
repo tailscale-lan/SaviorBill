@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import valkey.asyncio as valkey
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from dependencies.payment import PayMngr, get_pay_mngr
 from dependencies.ratelimit import LimitKind, rate_limit
 from dependencies.triggers import get_dispatcher
 from dependencies.valkey import get_valkey_client
-from enums import PayStatus, PayTarget
+from enums import PayStatus
 from lifecycle.triggers import TriggerDispatcher, TriggerEvent
 from models.user import UserModel
-from models.user_services import UserServicesModel
 from lua.schemas import LuaRequest
 from schemas.payments import Payment
 from services.audit import audit
@@ -69,19 +69,7 @@ async def _notify(svc: PayMngr, triggers: TriggerDispatcher, payment) -> None:
     }
 
     if payment.status == PayStatus.PAID:
-        await triggers.fire(TriggerEvent.PAYMENT_PAID, base)
-        if payment.target == PayTarget.SERVICE and payment.user_svc_id:
-            usvc = await svc.s.get(UserServicesModel, payment.user_svc_id)
-            if usvc is not None:
-                ctx = {
-                    **base,
-                    "service": {
-                        "id": usvc.service_id,
-                        "status": usvc.status,
-                        "public_data": usvc.public_data or {},
-                    },
-                }
-                await triggers.fire(TriggerEvent.SERVICE_DELIVERED, ctx)
+        await svc.fire_paid_triggers(payment)
     elif payment.status == PayStatus.FAILED:
         await triggers.fire(TriggerEvent.PAYMENT_FAILED, base)
     elif payment.status in (PayStatus.CANCELLED, "cancelled"):
@@ -105,7 +93,7 @@ async def payment_callback(
     svc: PayMngr = Depends(get_pay_mngr),
     triggers: TriggerDispatcher = Depends(get_dispatcher),
     vk: valkey.Valkey = Depends(get_valkey_client),
-) -> Payment:
+) -> Payment | PlainTextResponse:
     data = await _build_request(request)
     payment = await svc.callback(provider, data)
 
@@ -158,6 +146,10 @@ async def payment_callback(
     # Уведомляем только при реальном переходе статуса и первой обработке вебхука
     if getattr(payment, "_just_transitioned", True) and first_time:
         await _notify(svc, triggers, payment)
+    # 有的网关只认固定文本（如易支付要求 "success"），否则会一直重发通知。
+    ack = getattr(payment, "_callback_ack", None)
+    if ack:
+        return PlainTextResponse(ack)
     return payment
 
 

@@ -96,9 +96,17 @@ Payment scripts
   and POST values are in ctx.request.body. Query is a decoded dictionary, not a
   raw query string. Validate the provider webhook or re-check the provider API
   before reporting payment success.
-- create returns public.pay_url and private.external_id.
+- create also receives ctx.payment.client_ip (buyer IP) when the payment was
+  started by an HTTP request; it is nil for payments created otherwise.
+- create also receives ctx.payment.device ("pc" or "mobile") when the client
+  reported it; use it to ask the gateway for a mobile (H5) page instead of a QR code.
+- create returns public.pay_url (page to open) or public.qr_code (QR content to scan: a URL, weixin:// link or data:image/ picture; optional public.qr_app = alipay|wxpay|bank|qqpay names the app to scan with) and private.external_id.
 - callback/check return private.ok and a payment result such as paid, failed,
   paid_amount, paid_currency, payment_id, or external_id.
+- callback may return private.ack: a short plain-text reply (max 64 printable
+  characters, e.g. "success") for providers that require one; the endpoint then
+  answers 200 text/plain instead of the Payment JSON. private.reason (optional)
+  is logged when ok=false.
 - refund returns private.ok and private.refunded.
 - Do not trust client return_url, callback body, or provider-facing identifiers
   without validation.

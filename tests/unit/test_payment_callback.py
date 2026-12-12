@@ -8,6 +8,7 @@ from starlette.requests import Request
 
 import api.v1.callback.payment as payment_module
 from api.v1.callback.payment import _build_request, router
+from dependencies.payment import _callback_ack
 
 pytestmark = pytest.mark.unit
 
@@ -76,3 +77,47 @@ async def test_commit_failure_releases_callback_dedup_key(monkeypatch):
         )
 
     vk.delete.assert_awaited_once_with("idem:pay:callback:demo:ext-1:paid")
+
+
+@pytest.mark.asyncio
+async def test_callback_ack_is_sent_as_plain_text(monkeypatch):
+    payment = SimpleNamespace(
+        id=42,
+        external_id="ext-1",
+        status="paid",
+        account_id=7,
+        amount="40.00",
+        _callback_ack="success",
+        _just_transitioned=False,
+    )
+    svc = SimpleNamespace(
+        callback=AsyncMock(return_value=payment),
+        s=SimpleNamespace(commit=AsyncMock()),
+    )
+    monkeypatch.setattr(
+        payment_module, "_build_request", AsyncMock(return_value=SimpleNamespace())
+    )
+    monkeypatch.setattr(payment_module, "once", AsyncMock(return_value=False))
+    request = SimpleNamespace(client=SimpleNamespace(host="203.0.113.10"))
+
+    resp = await payment_module.payment_callback(
+        "demo", request, svc, SimpleNamespace(), AsyncMock()
+    )
+
+    assert resp.body == b"success"
+    assert resp.media_type == "text/plain"
+
+
+@pytest.mark.parametrize(
+    ("priv", "expected"),
+    [
+        ({}, None),
+        ({"ack": "success"}, "success"),
+        ({"ack": ""}, None),
+        ({"ack": 1}, None),
+        ({"ack": "ok\r\nX-Injected: 1"}, None),
+        ({"ack": "x" * 65}, None),
+    ],
+)
+def test_callback_ack_validation(priv, expected):
+    assert _callback_ack(priv) == expected

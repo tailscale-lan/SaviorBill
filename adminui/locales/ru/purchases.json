@@ -7,6 +7,7 @@
   "failedToIssueTheRefund": "Не удалось оформить возврат",
   "goToPayment": "Перейти к оплате",
   "noPaymentsFound": "Платежей не найдено",
+  "paidAfterCancel": "Оплачен после отмены",
   "payment": "Платёж #",
   "paymentLink": "Ссылка на оплату",
   "paymentStatusUpdated": "Статус платежа обновлён",
@@ -18,5 +19,6 @@
   "refundIssued": "Возврат оформлен",
   "searchByProviderExternalID": "Поиск по провайдеру/внешнему ID…",
   "servicePayment": "оплата услуги",
+  "thePaymentArrivedAfterTheInvoiceWasCancelled": "Оплата пришла после отмены счёта и зачислена автоматически. Проверьте, не оплатил ли покупатель дважды.",
   "userPaymentsWillAppearHere": "Здесь появятся платежи пользователей."
 }
