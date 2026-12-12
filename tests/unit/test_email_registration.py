@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from models.user import UserMngr
 from schemas.auth import Reg
 from services.email_policy import check_email_domain, is_domain_allowed, parse_domains
+from services.referral import ReferralMngr
 
 pytestmark = pytest.mark.unit
 
@@ -125,3 +126,34 @@ class TestRegister:
         with pytest.raises(HTTPException) as exc:
             await self._call(Reg(email="a@gmail.com", password="password123"), values, AsyncMock())
         assert exc.value.detail == "email domain is not in the allowed list"
+
+
+class TestReferralRequiresVerified:
+    @staticmethod
+    def _session(require: str | None) -> SimpleNamespace:
+        rows = {
+            "referral.require_verified": SimpleNamespace(value=require) if require else None,
+            "referral.percent": SimpleNamespace(value="10"),
+        }
+        return SimpleNamespace(get=AsyncMock(side_effect=lambda _m, key: rows.get(key)))
+
+    @staticmethod
+    def _buyer(verified: bool) -> SimpleNamespace:
+        return SimpleNamespace(id=2, referred_by=1, is_verified=verified)
+
+    async def test_unverified_buyer_gets_no_bonus_when_required(self) -> None:
+        mngr = ReferralMngr(self._session("true"))
+        assert await mngr.credit(self._buyer(False), None, Decimal("100")) is None
+
+    async def test_verified_buyer_passes_the_check(self) -> None:
+        mngr = ReferralMngr(self._session("true"))
+        mngr._global_percent = AsyncMock(return_value=Decimal("0"))
+        # 百分比为 0 时不返佣，但能走到计算这一步说明没被验证条件拦下。
+        assert await mngr.credit(self._buyer(True), None, Decimal("100")) is None
+        mngr._global_percent.assert_awaited_once()
+
+    async def test_setting_off_keeps_old_behaviour(self) -> None:
+        mngr = ReferralMngr(self._session(None))
+        mngr._global_percent = AsyncMock(return_value=Decimal("0"))
+        await mngr.credit(self._buyer(False), None, Decimal("100"))
+        mngr._global_percent.assert_awaited_once()
