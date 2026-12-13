@@ -98,6 +98,10 @@ class Order(BaseModel):
         default=False,
         description="Whether instant proration upgrade is enabled",
     )
+    allow_freeze: bool = Field(
+        default=False,
+        description="Whether the customer may freeze the service",
+    )
     expires_at: datetime | None = Field(
         default=None, description="Expiration time; null = no expiry"
     )
@@ -127,6 +131,7 @@ class Order(BaseModel):
             obj.allow_auto_renew = bool(svc.settings.get("allow_auto_renew", False))
             obj.allow_renew_config_change = bool(svc.settings.get("allow_renew_config_change", False))
             obj.allow_instant_upgrade = bool(svc.settings.get("allow_instant_upgrade", False))
+            obj.allow_freeze = bool(svc.settings.get("allow_freeze", False))
         return obj
 
 
