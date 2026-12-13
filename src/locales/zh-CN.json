@@ -93,6 +93,7 @@
   "account not found": "账号不存在",
   "account unavailable": "账号不可用",
   "action '{0}' is not allowed": "不允许操作“{0}”",
+  "freezing is disabled for this service": "该服务不允许冻结",
   "action '{0}' is not available in status '{1}'": "状态“{1}”下不能执行操作“{0}”",
   "action is not allowed; renew requires a new paid order or /renew endpoint": "不允许此操作；续费需要新的付费订单或使用 /renew 接口",
   "active session limit reached": "活跃会话数已达上限",
