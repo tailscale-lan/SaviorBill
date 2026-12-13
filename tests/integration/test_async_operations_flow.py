@@ -142,7 +142,7 @@ async def test_service_renew_operation_idempotency_and_charge_once(
 
 
 async def test_service_action_operation_idempotency(http, new_user, seed, engine):
-    sid = await seed.lua_service(price="5.00")
+    sid = await seed.lua_service(price="5.00", allow_freeze=True)
     login, _pwd, hdr = await _auth(http, new_user)
     async with engine.begin() as c:
         await c.execute(
@@ -248,7 +248,7 @@ async def test_idempotency_key_resolver_links_payments_orders_and_operations(
     http, new_user, seed, engine
 ):
     provider = await seed.pay_provider(secret=CALLBACK_SECRET)
-    sid = await seed.lua_service(price="5.00")
+    sid = await seed.lua_service(price="5.00", allow_freeze=True)
     login, _pwd, hdr = await _auth(http, new_user)
     async with engine.begin() as c:
         await c.execute(

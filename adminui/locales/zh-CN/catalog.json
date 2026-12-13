@@ -139,6 +139,8 @@
   "inactive": "未启用",
   "inactive2": "未上架",
   "instantUpgrade": "即时升级",
+  "allowFreeze": "允许冻结",
+  "allowFreezeHint": "客户可以在个人中心冻结和解冻服务。冻结期间服务停用，但到期时间不变，时间照常计算。",
   "inStock": "有库存",
   "instructionsMarkdown": "说明（Markdown）",
   "instructionsSaved": "说明已保存",
