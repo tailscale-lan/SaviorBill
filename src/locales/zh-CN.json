@@ -93,6 +93,7 @@
   "account not found": "账号不存在",
   "account unavailable": "账号不可用",
   "action '{0}' is not allowed": "不允许操作“{0}”",
+  "freezing is disabled for this service": "该服务不允许冻结",
   "action '{0}' is not available in status '{1}'": "状态“{1}”下不能执行操作“{0}”",
   "action is not allowed; renew requires a new paid order or /renew endpoint": "不允许此操作；续费需要新的付费订单或使用 /renew 接口",
   "active session limit reached": "活跃会话数已达上限",
@@ -617,5 +618,8 @@
   "Через сколько минут отменять неоплаченный счёт (0 — не отменять автоматически). Оплата, пришедшая после отмены, всё равно зачисляется": "未付款账单多少分钟后自动取消（0 表示不自动取消）。取消后才到账的付款仍会入账",
   "payment amount is below the provider minimum": "金额低于该支付方式的单笔下限",
   "payment amount is above the provider maximum": "金额超过该支付方式的单笔上限",
-  "min_amount must not exceed max_amount": "单笔下限不能大于上限"
+  "min_amount must not exceed max_amount": "单笔下限不能大于上限",
+  "ЦБ РФ": "俄罗斯央行",
+  "Frankfurter (ЕЦБ)": "Frankfurter（欧洲央行）",
+  "Это действие требует настройки и подтверждения по 2FA": "此操作需要先启用并通过两步验证"
 }
