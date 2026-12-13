@@ -256,8 +256,10 @@ async def seed(engine: AsyncEngine, cfg: AppConfig):
                 )
             return code
 
-        async def lua_service(self, price: str = "5.00") -> int:
+        async def lua_service(self, price: str = "5.00", *, allow_freeze: bool = False) -> int:
+            """Lua-услуга на demo-скрипте; ``allow_freeze`` 打开服务设置里的冻结开关（默认关闭）。"""
             slug = uniq("lua_svc")
+            settings = json.dumps({"allow_freeze": True} if allow_freeze else {})
             async with engine.begin() as c:
                 script_id = await c.scalar(
                     text(
@@ -269,11 +271,11 @@ async def seed(engine: AsyncEngine, cfg: AppConfig):
                 )
                 sid = await c.scalar(
                     text(
-                        "INSERT INTO services (slug,name,price,currency,delivery,lua_script_id,params,is_active) "
-                        "VALUES (:slug,'Lua svc',:price,'RUB','lua',:script,'{\"message\":\"hi\"}',true) "
+                        "INSERT INTO services (slug,name,price,currency,delivery,lua_script_id,params,settings,is_active) "
+                        "VALUES (:slug,'Lua svc',:price,'RUB','lua',:script,'{\"message\":\"hi\"}',:settings,true) "
                         "RETURNING id"
                     ),
-                    {"slug": slug, "price": price, "script": script_id},
+                    {"slug": slug, "price": price, "script": script_id, "settings": settings},
                 )
             await self._bust_cache()
             return sid
