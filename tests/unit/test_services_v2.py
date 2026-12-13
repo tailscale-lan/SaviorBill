@@ -530,3 +530,42 @@ def test_pydantic_schemas_services_v2():
     assert p.target == PayTarget.SERVICE
     assert p.custom_amount == Decimal("250.00")
     assert p.tier_code == "1m_pro"
+
+
+def test_order_exposes_service_instructions():
+    """用户订单接口返回服务设置里的使用说明，空白说明返回 None。"""
+    from datetime import datetime, timezone
+
+    def make(settings: dict) -> Order:
+        svc = ServiceModel(
+            id=11,
+            slug="vpn",
+            name="VPN",
+            price=Decimal("10.00"),
+            currency="RUB",
+            price_type=PriceType.FIXED,
+            pricing_config={},
+            delivery=Delivery.LUA,
+            duration=None,
+            settings=settings,
+        )
+        usvc = UserServicesModel(
+            id=1,
+            account_id=1,
+            service_id=svc.id,
+            status="active",
+            price=Decimal("10.00"),
+            discount=Decimal("0.00"),
+            duration=None,
+            public_data={},
+            private_data={},
+            order_config={},
+            auto_renew=False,
+            created_at=datetime.now(timezone.utc),
+        )
+        usvc.service = svc
+        return Order.from_model(usvc)
+
+    assert make({"instructions_md": "## 使用方法"}).instructions_md == "## 使用方法"
+    assert make({"instructions_md": "   "}).instructions_md is None
+    assert make({}).instructions_md is None
