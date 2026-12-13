@@ -139,6 +139,8 @@
   "inactive": "inactive",
   "inactive2": "inactive",
   "instantUpgrade": "Instant upgrade",
+  "allowFreeze": "Allow freezing",
+  "allowFreezeHint": "The customer can freeze and unfreeze the service in their account. A frozen service is disabled, but its expiry date does not move and time keeps running.",
   "inStock": "In stock",
   "instructionsMarkdown": "Instructions (Markdown)",
   "instructionsSaved": "Instructions saved",
