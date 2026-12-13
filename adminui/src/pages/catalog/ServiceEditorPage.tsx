@@ -280,6 +280,7 @@ function buildServiceSnapshot(data: {
   allowRenewConfigChange?: boolean
   allowInstantUpgrade?: boolean
   allowAutoRenew?: boolean
+  allowFreeze?: boolean
   renewPricePolicy?: string
   isArchived?: boolean
   paramsText?: string | null
@@ -328,6 +329,7 @@ function buildServiceSnapshot(data: {
     allowRenewConfigChange: Boolean(data.allowRenewConfigChange),
     allowInstantUpgrade: Boolean(data.allowInstantUpgrade),
     allowAutoRenew: Boolean(data.allowAutoRenew),
+    allowFreeze: Boolean(data.allowFreeze),
     renewPricePolicy: data.renewPricePolicy === "locked" ? "locked" : "current",
     isArchived: Boolean(data.isArchived),
     paramsText: normalizeJson(data.paramsText),
@@ -422,6 +424,7 @@ export function ServiceEditorPage() {
   const [allowRenewConfigChange, setAllowRenewConfigChange] = useState(false)
   const [allowInstantUpgrade, setAllowInstantUpgrade] = useState(false)
   const [allowAutoRenew, setAllowAutoRenew] = useState(false)
+  const [allowFreeze, setAllowFreeze] = useState(false)
   const [renewPricePolicy, setRenewPricePolicy] = useState<"current" | "locked">("current")
   const [isArchived, setIsArchived] = useState(false)
   const [paramsText, setParamsText] = useState("{}")
@@ -598,6 +601,7 @@ export function ServiceEditorPage() {
       setAllowRenewConfigChange(Boolean(service.settings?.allow_renew_config_change))
       setAllowInstantUpgrade(Boolean(service.settings?.allow_instant_upgrade))
       setAllowAutoRenew(Boolean(service.settings?.allow_auto_renew))
+      setAllowFreeze(Boolean(service.settings?.allow_freeze))
       setRenewPricePolicy(
         service.settings?.renew_price_policy === "locked" ? "locked" : "current"
       )
@@ -633,6 +637,7 @@ export function ServiceEditorPage() {
         allowRenewConfigChange: Boolean(service.settings?.allow_renew_config_change),
         allowInstantUpgrade: Boolean(service.settings?.allow_instant_upgrade),
         allowAutoRenew: Boolean(service.settings?.allow_auto_renew),
+        allowFreeze: Boolean(service.settings?.allow_freeze),
         renewPricePolicy:
           service.settings?.renew_price_policy === "locked" ? "locked" : "current",
         isArchived: loadedIsArchived,
@@ -754,6 +759,7 @@ export function ServiceEditorPage() {
       allowRenewConfigChange,
       allowInstantUpgrade,
       allowAutoRenew,
+      allowFreeze,
       renewPricePolicy,
       isArchived,
       paramsText,
@@ -789,6 +795,7 @@ export function ServiceEditorPage() {
     allowRenewConfigChange,
     allowInstantUpgrade,
     allowAutoRenew,
+    allowFreeze,
     renewPricePolicy,
     isArchived,
     paramsText,
@@ -946,6 +953,7 @@ export function ServiceEditorPage() {
       settings.allow_renew_config_change = allowRenewConfigChange
       settings.allow_instant_upgrade = allowInstantUpgrade
       settings.allow_auto_renew = allowAutoRenew
+      settings.allow_freeze = allowFreeze
       settings.renew_price_policy = renewPricePolicy
       settings.is_archived = isArchived
 
@@ -2363,6 +2371,7 @@ export function ServiceEditorPage() {
                               delete cleaned.allow_auto_renew
                               delete cleaned.renew_price_policy
                               delete cleaned.allow_instant_upgrade
+                              delete cleaned.allow_freeze
                               filteredText = JSON.stringify(cleaned, null, 2)
                             }
                           } catch {
@@ -2768,6 +2777,14 @@ export function ServiceEditorPage() {
                         <Switch checked={allowInstantUpgrade} onCheckedChange={setAllowInstantUpgrade} />
                       </div>
                     )}
+
+                    <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors">
+                      <div className="flex items-center gap-1.5">
+                        <Label className="text-xs font-semibold cursor-pointer">{tr("catalog:allowFreeze")}</Label>
+                        <InfoTip content={tr("catalog:allowFreezeHint")} />
+                      </div>
+                      <Switch checked={allowFreeze} onCheckedChange={setAllowFreeze} />
+                    </div>
                   </div>
                 </CardContent>
               </Card>

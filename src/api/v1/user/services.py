@@ -520,6 +520,9 @@ async def user_service_action(
                 status.HTTP_400_BAD_REQUEST,
                 f"action '{action_norm}' is not allowed",
             )
+        # 冻结不暂停到期时间，容易被误解为暂停计费，所以要服务单独开启；已冻结的服务始终可以解冻。
+        if action_norm == ServiceAction.FREEZE and not (service.settings or {}).get("allow_freeze", False):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "freezing is disabled for this service")
 
     op, created = await create_operation(
         usvc_mngr.s,
