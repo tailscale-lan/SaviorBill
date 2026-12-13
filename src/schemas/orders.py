@@ -78,6 +78,10 @@ class Order(BaseModel):
         default_factory=list,
         description="Custom service actions from catalog service settings",
     )
+    instructions_md: str | None = Field(
+        default=None,
+        description="Service usage instructions in Markdown (service settings instructions_md)",
+    )
     allow_early_renew: bool = Field(
         default=False,
         description="Whether early balance renewal is enabled for this service",
@@ -117,6 +121,8 @@ class Order(BaseModel):
             raw_ca = svc.settings.get("custom_actions")
             if isinstance(raw_ca, list):
                 obj.custom_actions = raw_ca
+            instructions = svc.settings.get("instructions_md")
+            obj.instructions_md = instructions if isinstance(instructions, str) and instructions.strip() else None
             obj.allow_early_renew = bool(svc.settings.get("allow_early_renew", False))
             obj.allow_auto_renew = bool(svc.settings.get("allow_auto_renew", False))
             obj.allow_renew_config_change = bool(svc.settings.get("allow_renew_config_change", False))
