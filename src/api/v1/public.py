@@ -27,6 +27,7 @@ from models.banned_email_domains import BannedEmailDomainsMngr
 from models.user import UserModel, UserMngr
 from models.user_payments import UserPaymentsModel
 from schemas.guest import GuestPurchaseCreate, GuestPurchaseResult, PublicOrderView
+from schemas.orders import resolve_instructions_url
 from schemas.payment_provider import PayProviderPublic
 from schemas.types import normalize_email
 from services.email_policy import is_domain_allowed
@@ -127,8 +128,8 @@ async def create_guest_purchase(
             status.HTTP_400_BAD_REQUEST, "invalid email address"
         )
     banned_domains = BannedEmailDomainsMngr(session)
-    if await banned_domains.is_banned(norm_email) or not await is_domain_allowed(
-        norm_email, settings
+    if await banned_domains.is_banned(norm_email) or not is_domain_allowed(
+        norm_email, request.app.state.settings
     ):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -388,10 +389,12 @@ async def get_public_order_status(
         keys = extracted_keys if extracted_keys else None
 
     instructions_md: str | None = None
+    instructions_url: str | None = None
     if not requires_auth and service:
         svc_settings = getattr(service, "settings", None) or {}
         svc_params = getattr(service, "params", None) or {}
         instructions_md = svc_settings.get("instructions_md") or svc_params.get("instructions_md")
+        instructions_url = resolve_instructions_url(svc_settings, usvc.public_data)
 
     return PublicOrderView(
         order_id=usvc.id,
@@ -406,6 +409,7 @@ async def get_public_order_status(
         created_at=usvc.created_at,
         keys=keys,
         instructions_md=instructions_md,
+        instructions_url=instructions_url,
         public_data=public_data,
         requires_auth=requires_auth,
         buyer_email_masked=masked_email,
