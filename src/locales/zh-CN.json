@@ -621,5 +621,7 @@
   "min_amount must not exceed max_amount": "单笔下限不能大于上限",
   "ЦБ РФ": "俄罗斯央行",
   "Frankfurter (ЕЦБ)": "Frankfurter（欧洲央行）",
-  "Это действие требует настройки и подтверждения по 2FA": "此操作需要先启用并通过两步验证"
+  "Это действие требует настройки и подтверждения по 2FA": "此操作需要先启用并通过两步验证",
+  "setting {0} cannot be edited here": "设置 {0} 不能在这里修改",
+  "insufficient permissions: settings.security.edit": "权限不足：settings.security.edit"
 }
