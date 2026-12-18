@@ -506,7 +506,8 @@
         "out_snippet": "Out Users",
         "routing_snippet": "Routing Users",
         "allow_auto_renew": true,
-        "allow_early_renew": true
+        "allow_early_renew": true,
+        "instructions_url": "{{public.subscription_url}}"
       }
     },
     {
@@ -548,7 +549,8 @@
         "out_snippet": "Out Users",
         "routing_snippet": "Routing Users",
         "allow_auto_renew": true,
-        "allow_early_renew": true
+        "allow_early_renew": true,
+        "instructions_url": "{{public.subscription_url}}"
       }
     }
   ]
