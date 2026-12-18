@@ -251,5 +251,7 @@
   "Через сколько минут отменять неоплаченный счёт (0 — не отменять автоматически). Оплата, пришедшая после отмены, всё равно зачисляется": "Minutes after which an unpaid invoice is cancelled (0 disables it). Payments arriving after cancellation are still credited",
   "ЦБ РФ": "Bank of Russia",
   "Frankfurter (ЕЦБ)": "Frankfurter (ECB)",
-  "Это действие требует настройки и подтверждения по 2FA": "This action requires setting up and confirming 2FA"
+  "Это действие требует настройки и подтверждения по 2FA": "This action requires setting up and confirming 2FA",
+  "setting {0} cannot be edited here": "Setting {0} cannot be edited here",
+  "insufficient permissions: settings.security.edit": "Insufficient permissions: settings.security.edit"
 }

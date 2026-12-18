@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 import valkey.asyncio as valkey
 
 from core.config import AppConfig
+from core.settings_def import by_key
 from dependencies.ratelimit import (
     LimitKind,
     _burst_rule_for,
@@ -21,6 +22,7 @@ from dependencies.valkey import get_valkey_client
 from models.user import UserModel
 from schemas.ratelimit import RateLimitRule
 from security.rbac import has_perm, reg_perm
+from services.audit import audit
 from services.catalog_cache import invalidate_catalog_cache
 from utils.public_pagination import snap_public_limit_setting
 
@@ -62,6 +64,21 @@ class SecuritySettingsResponse(BaseModel):
 class SecuritySettingsPatch(BaseModel):
     autoban: AutobanSettings | None = None
     catalog_public: CatalogPublicSettings | None = None
+    settings: dict[str, str | None] | None = Field(
+        default=None,
+        description="Отдельные настройки безопасности (auth.*, session.*, password.reset.*), "
+        "которые raw-редактор не принимает",
+    )
+
+
+# Ключи с этими префиксами raw-редактор блокирует; меняются только здесь, с правом settings.security.edit.
+_SETTING_PREFIXES = ("auth.", "session.", "password.reset.")
+
+
+def _check_setting_key(key: str) -> None:
+    spec = by_key(key)
+    if not key.startswith(_SETTING_PREFIXES) or spec is None or spec.secret or spec.system:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"setting {key} cannot be edited here")
 
 
 @router.get(
@@ -195,6 +212,26 @@ async def update_security_settings(
         await settings.set("cache.catalog.ttl_sec", str(patch.catalog_public.cache_ttl_sec))
         # Немедленная инвалидация кэша каталога
         await invalidate_catalog_cache(vk)
+
+    if patch.settings:
+        if not _caller_has(request, acc, "settings.security.edit"):
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "insufficient permissions: settings.security.edit",
+            )
+        for key in patch.settings:
+            _check_setting_key(key)
+        for key, value in patch.settings.items():
+            await settings.set(key, value)
+            await audit(
+                settings.s,
+                action="settings.security.set",
+                actor_id=acc.id,
+                actor_role=acc.role.name if acc.role else None,
+                target_type="setting",
+                target_id=key,
+                ip=request.client.host if request.client else None,
+            )
 
     await settings.s.commit()
     return await get_security_settings(request, settings)
