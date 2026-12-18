@@ -569,3 +569,25 @@ def test_order_exposes_service_instructions():
     assert make({"instructions_md": "## 使用方法"}).instructions_md == "## 使用方法"
     assert make({"instructions_md": "   "}).instructions_md is None
     assert make({}).instructions_md is None
+
+
+def test_order_instructions_url_fills_public_fields():
+    from schemas.orders import resolve_instructions_url
+
+    sub = "https://sub.example.com/abc?x=1"
+    public = {"subscription_url": sub, "short_uuid": "s 1", "empty": ""}
+    # 整个模板就是订阅链接时原样代入，订阅页本身就是教程。
+    assert resolve_instructions_url({"instructions_url": "{{ public.subscription_url }}"}, public) == sub
+    # 嵌在其他地址里时按 URL 编码代入。
+    assert (
+        resolve_instructions_url({"instructions_url": "https://help.example.com/?sub={{public.subscription_url}}"}, public)
+        == "https://help.example.com/?sub=https%3A%2F%2Fsub.example.com%2Fabc%3Fx%3D1"
+    )
+    assert resolve_instructions_url({"instructions_url": "https://help.example.com/vpn"}, {}) == "https://help.example.com/vpn"
+    # 字段缺失、为空，或结果不是 http/https 地址时不给链接。
+    assert resolve_instructions_url({"instructions_url": "{{public.missing}}"}, public) is None
+    assert resolve_instructions_url({"instructions_url": "https://h.example.com/{{public.empty}}"}, public) is None
+    assert resolve_instructions_url({"instructions_url": "javascript:alert(1)"}, public) is None
+    assert resolve_instructions_url({"instructions_url": "{{public.short_uuid}}"}, public) is None
+    assert resolve_instructions_url({"instructions_url": "  "}, public) is None
+    assert resolve_instructions_url({}, public) is None
