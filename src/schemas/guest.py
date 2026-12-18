@@ -94,6 +94,9 @@ class PublicOrderView(BaseModel):
     created_at: datetime
     keys: list[str] | None = None
     instructions_md: str | None = Field(default=None, description="Инструкция по активации в формате Markdown")
+    instructions_url: str | None = Field(
+        default=None, description="使用说明链接（服务设置 instructions_url 换成订单数据后的地址），有值时优先于 Markdown"
+    )
     public_data: dict[str, Any] | None = None
     requires_auth: bool = False
     buyer_email_masked: str

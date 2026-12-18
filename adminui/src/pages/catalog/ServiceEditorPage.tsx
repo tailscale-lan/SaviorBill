@@ -107,6 +107,7 @@ export interface ConfigurableComponent {
 
 interface ServiceSettings extends Record<string, unknown> {
   instructions_md?: string
+  instructions_url?: string
   is_recommended?: boolean
   allow_promotions?: boolean
   full_bonus_only?: boolean
@@ -286,6 +287,7 @@ function buildServiceSnapshot(data: {
   paramsText?: string | null
   settingsText?: string | null
   instructionsMd?: string | null
+  instructionsUrl?: string | null
 }) {
   const pType = data.priceType || "fixed"
   const delivery = data.delivery || "key"
@@ -335,6 +337,7 @@ function buildServiceSnapshot(data: {
     paramsText: normalizeJson(data.paramsText),
     settingsText: normalizeJson(data.settingsText),
     instructionsMd: (data.instructionsMd || "").trim(),
+    instructionsUrl: (data.instructionsUrl || "").trim(),
   })
 }
 
@@ -430,6 +433,9 @@ export function ServiceEditorPage() {
   const [paramsText, setParamsText] = useState("{}")
   const [settingsText, setSettingsText] = useState("{}")
   const [instructionsMd, setInstructionsMd] = useState("")
+  // 使用说明的两种方式：Markdown 弹窗，或者打开链接（服务设置 instructions_url，可引用订单数据）。
+  const [instructionsMode, setInstructionsMode] = useState<"markdown" | "link">("markdown")
+  const [instructionsUrl, setInstructionsUrl] = useState("")
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const [previewMode, setPreviewMode] = useState<"auto" | "order" | "view">("auto")
@@ -541,6 +547,9 @@ export function ServiceEditorPage() {
       const svcParams = (service.params || {}) as Record<string, unknown>
       const loadedInst = String(svcSettings.instructions_md || svcParams.instructions_md || "")
       setInstructionsMd(loadedInst)
+      const loadedInstUrl = String(svcSettings.instructions_url || "")
+      setInstructionsUrl(loadedInstUrl)
+      setInstructionsMode(loadedInstUrl.trim() ? "link" : "markdown")
       setSlugManuallyEdited(true)
 
       let loadedMin = "100"
@@ -644,6 +653,7 @@ export function ServiceEditorPage() {
         paramsText: pText,
         settingsText: sText,
         instructionsMd: loadedInst,
+        instructionsUrl: loadedInstUrl,
       })
 
       setInitialSnapshot(initial)
@@ -702,6 +712,7 @@ export function ServiceEditorPage() {
         paramsText: "{}",
         settingsText: "{}",
         instructionsMd: "",
+        instructionsUrl: "",
       })
       setInitialSnapshot(initial)
     }
@@ -765,6 +776,7 @@ export function ServiceEditorPage() {
       paramsText,
       settingsText,
       instructionsMd,
+      instructionsUrl: instructionsMode === "link" ? instructionsUrl : "",
     })
   }, [
     name,
@@ -801,6 +813,8 @@ export function ServiceEditorPage() {
     paramsText,
     settingsText,
     instructionsMd,
+    instructionsMode,
+    instructionsUrl,
   ])
 
   const isDirty = useMemo(() => {
@@ -938,6 +952,12 @@ export function ServiceEditorPage() {
         settings = JSON.parse(settingsText || "{}")
       } catch {
         throw new Error(tr("catalog:invalidJSONInParametersOrSettings"))
+      }
+
+      if (instructionsMode === "link" && instructionsUrl.trim()) {
+        settings.instructions_url = instructionsUrl.trim()
+      } else {
+        delete settings.instructions_url
       }
 
       if (instructionsMd.trim()) {
@@ -2505,66 +2525,104 @@ export function ServiceEditorPage() {
                   className="hidden"
                 />
 
-                <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
-                  <div className="flex items-start justify-between gap-4 flex-wrap sm:flex-nowrap">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <Label className="text-xs font-semibold text-foreground">
+                <div className="mb-3 inline-flex rounded-lg border border-border/70 bg-muted/20 p-0.5" role="radiogroup">
+                  {(["markdown", "link"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={instructionsMode === mode}
+                      onClick={() => setInstructionsMode(mode)}
+                      className={
+                        "rounded-md px-3 py-1 text-xs font-medium transition-colors " +
+                        (instructionsMode === mode
+                          ? "bg-background text-foreground shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground")
+                      }
+                    >
+                      {mode === "markdown" ? tr("catalog:instructionsAsMarkdown") : tr("catalog:instructionsAsLink")}
+                    </button>
+                  ))}
+                </div>
+
+                {instructionsMode === "link" ? (
+                  <div className="space-y-1.5 rounded-xl border border-border/70 bg-muted/20 p-4">
+                    <Label htmlFor="instructions-url" className="text-xs font-semibold text-foreground">
+                      {tr("catalog:instructionsLink")}
+                    </Label>
+                    <Input
+                      id="instructions-url"
+                      value={instructionsUrl}
+                      onChange={(e) => setInstructionsUrl(e.target.value)}
+                      placeholder="{{public.subscription_url}}"
+                      className="h-8 font-mono text-xs"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      {tr("catalog:instructionsLinkHint", { example: "{{public.subscription_url}}" })}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
+                    <div className="flex items-start justify-between gap-4 flex-wrap sm:flex-nowrap">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Label className="text-xs font-semibold text-foreground">
+                            {delivery === "key"
+                              ? tr("catalog:keyActivationInstructionsMarkdown")
+                              : tr("common:productInstructionsMarkdown")}
+                          </Label>
+                          {instructionsMd.trim() ? (
+                            <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30 bg-emerald-500/10">{tr("catalog:uploaded")}{instructionsMd.length} {tr("catalog:chars")}</Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px] text-muted-foreground">{tr("catalog:notLoaded")}</Badge>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
                           {delivery === "key"
-                            ? tr("catalog:keyActivationInstructionsMarkdown")
-                            : tr("common:productInstructionsMarkdown")}
-                        </Label>
-                        {instructionsMd.trim() ? (
-                          <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30 bg-emerald-500/10">{tr("catalog:uploaded")}{instructionsMd.length} {tr("catalog:chars")}</Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-[10px] text-muted-foreground">{tr("catalog:notLoaded")}</Badge>
-                        )}
+                            ? tr("catalog:shownToTheBuyerInTheKeyDelivery")
+                            : tr("catalog:shownToTheBuyerInTheOrderDetails")}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">
-                        {delivery === "key"
-                          ? tr("catalog:shownToTheBuyerInTheKeyDelivery")
-                          : tr("catalog:shownToTheBuyerInTheOrderDetails")}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-xs gap-1.5"
-                        onClick={() => instructionFileInputRef.current?.click()}
-                      >
-                        <FileUp className="size-3.5" />
-                        <span>{instructionsMd.trim() ? tr("catalog:replaceMd") : tr("common:uploadMd")}</span>
-                      </Button>
-
-                      {!isNew && serviceId && (
+                      <div className="flex items-center gap-2 shrink-0 flex-wrap">
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
                           className="h-8 text-xs gap-1.5"
-                          onClick={() => navigate(`/services/${serviceId}/instruction`)}
+                          onClick={() => instructionFileInputRef.current?.click()}
                         >
-                          <ExternalLink className="size-3.5" />
-                          <span>{tr("catalog:editorOnASeparatePage")}</span>
+                          <FileUp className="size-3.5" />
+                          <span>{instructionsMd.trim() ? tr("catalog:replaceMd") : tr("common:uploadMd")}</span>
                         </Button>
-                      )}
 
-                      {instructionsMd.trim() && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => setInstructionsMd("")}
-                        >
-                          <Trash2 className="size-3.5 mr-1" /> {tr("common:clear")}</Button>
-                      )}
+                        {!isNew && serviceId && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs gap-1.5"
+                            onClick={() => navigate(`/services/${serviceId}/instruction`)}
+                          >
+                            <ExternalLink className="size-3.5" />
+                            <span>{tr("catalog:editorOnASeparatePage")}</span>
+                          </Button>
+                        )}
+
+                        {instructionsMd.trim() && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => setInstructionsMd("")}
+                          >
+                            <Trash2 className="size-3.5 mr-1" /> {tr("common:clear")}</Button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </CardContent>
           </Card>
