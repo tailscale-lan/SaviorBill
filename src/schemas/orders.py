@@ -2,13 +2,50 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from urllib.parse import quote, urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from schemas.types import PluginFields
+
+
+_PUBLIC_REF = re.compile(r"\{\{\s*public\.([A-Za-z0-9_]+)\s*\}\}")
+
+
+def resolve_instructions_url(settings: Any, public_data: Any) -> str | None:
+    """服务设置 ``instructions_url`` 换成订单自己的链接，填了就让“使用说明”按钮直接打开它。
+
+    模板里用 ``{{public.<字段>}}`` 引用订单的 public_data，写法与清单的数据绑定一致。
+    整个模板只有一个引用时原样代入（如订阅链接本身就是教程页），嵌在其他文字里时按
+    URL 编码代入。引用的字段为空、结果不是 http/https 地址时返回 None，不显示坏链接。
+    """
+    template = settings.get("instructions_url") if isinstance(settings, dict) else None
+    if not isinstance(template, str) or not template.strip():
+        return None
+    template = template.strip()
+    public = public_data if isinstance(public_data, dict) else {}
+    whole = _PUBLIC_REF.fullmatch(template) is not None
+    missing = False
+
+    def _value(m: re.Match[str]) -> str:
+        nonlocal missing
+        value = public.get(m.group(1))
+        if value is None or isinstance(value, (dict, list)) or str(value) == "":
+            missing = True
+            return ""
+        return str(value) if whole else quote(str(value), safe="")
+
+    url = _PUBLIC_REF.sub(_value, template)
+    if missing:
+        return None
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        return None
+    return url
 
 
 class OrderCreate(BaseModel):
@@ -82,6 +119,13 @@ class Order(BaseModel):
         default=None,
         description="Service usage instructions in Markdown (service settings instructions_md)",
     )
+    instructions_url: str | None = Field(
+        default=None,
+        description=(
+            "Usage instructions link resolved from service settings instructions_url "
+            "({{public.<field>}} placeholders); when set the client opens it instead of instructions_md"
+        ),
+    )
     allow_early_renew: bool = Field(
         default=False,
         description="Whether early balance renewal is enabled for this service",
@@ -127,6 +171,7 @@ class Order(BaseModel):
                 obj.custom_actions = raw_ca
             instructions = svc.settings.get("instructions_md")
             obj.instructions_md = instructions if isinstance(instructions, str) and instructions.strip() else None
+            obj.instructions_url = resolve_instructions_url(svc.settings, m.public_data)
             obj.allow_early_renew = bool(svc.settings.get("allow_early_renew", False))
             obj.allow_auto_renew = bool(svc.settings.get("allow_auto_renew", False))
             obj.allow_renew_config_change = bool(svc.settings.get("allow_renew_config_change", False))
