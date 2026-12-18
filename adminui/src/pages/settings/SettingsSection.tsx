@@ -282,6 +282,13 @@ function FieldControl({
   )
 }
 
+// 后端 raw 编辑器不接受这些前缀的设置，它们走安全设置接口（需要 settings.security.edit）。
+const SECURITY_PREFIXES = ["auth.", "session.", "password.reset."]
+
+function isSecurityKey(key: string): boolean {
+  return SECURITY_PREFIXES.some((prefix) => key.startsWith(prefix))
+}
+
 /**
  * Секция настроек — карточка со своим набором полей и СОБСТВЕННОЙ кнопкой
  * сохранения, которая появляется только при изменениях в этой секции и
@@ -341,7 +348,13 @@ export function SettingsSection({
   const save = useMutation({
     mutationFn: async () => {
       if (!canEdit) return
-      for (const key of changedKeys) {
+      const securityKeys = changedKeys.filter(isSecurityKey)
+      if (securityKeys.length) {
+        await api.put("/v1/admin/settings/security", {
+          settings: Object.fromEntries(securityKeys.map((key) => [key, current[key]])),
+        })
+      }
+      for (const key of changedKeys.filter((k) => !isSecurityKey(k))) {
         await api.put(`/v1/admin/settings/raw/${encodeURIComponent(key)}`, {
           value: current[key],
         })
