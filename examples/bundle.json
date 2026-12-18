@@ -370,41 +370,28 @@
             }
           },
           "view_layout": {
-            "type": "card",
-            "variant": "elevated",
-            "header": "订阅",
-            "i18n": {
-              "header": {
-                "en": "Subscription",
-                "ru": "Подписка"
-              }
-            },
+            "type": "column",
+            "gap": 16,
+            "align": "center",
             "children": [
               {
-                "type": "column",
-                "gap": 16,
-                "align": "center",
-                "children": [
-                  {
-                    "type": "qr",
-                    "value": "{{public.subscription_url}}",
-                    "size": 180,
-                    "plateRadius": 18,
-                    "qrStyle": "liquid",
-                    "logo": "UNVIDark"
-                  },
-                  {
-                    "type": "copy_field",
-                    "label": "订阅链接",
-                    "i18n": {
-                      "label": {
-                        "en": "Subscription URL",
-                        "ru": "Ссылка на подписку"
-                      }
-                    },
-                    "value": "{{public.subscription_url}}"
+                "type": "qr",
+                "value": "{{public.subscription_url}}",
+                "size": 180,
+                "plateRadius": 18,
+                "qrStyle": "liquid",
+                "logo": "UNVIDark"
+              },
+              {
+                "type": "copy_field",
+                "label": "订阅链接",
+                "i18n": {
+                  "label": {
+                    "en": "Subscription URL",
+                    "ru": "Ссылка на подписку"
                   }
-                ]
+                },
+                "value": "{{public.subscription_url}}"
               }
             ]
           },
@@ -506,7 +493,8 @@
         "out_snippet": "Out Users",
         "routing_snippet": "Routing Users",
         "allow_auto_renew": true,
-        "allow_early_renew": true
+        "allow_early_renew": true,
+        "instructions_url": "{{public.subscription_url}}"
       }
     },
     {
@@ -548,7 +536,8 @@
         "out_snippet": "Out Users",
         "routing_snippet": "Routing Users",
         "allow_auto_renew": true,
-        "allow_early_renew": true
+        "allow_early_renew": true,
+        "instructions_url": "{{public.subscription_url}}"
       }
     }
   ]

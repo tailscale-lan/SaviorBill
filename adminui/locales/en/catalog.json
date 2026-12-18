@@ -367,5 +367,9 @@
   "translations": "Translations",
   "translatedName": "Translated name",
   "activationInstructions": "### 🔑 Activate your license key\n\nThank you for your purchase! Your personal access key is shown above.\n\n#### Quick start\n1. Visit the official website or open the installed app.\n2. Sign in to your account.\n3. Open **Redeem Code** and enter your key.\n4. Select **Apply** to confirm.\n\n> **Important:** Keep your key safe. If you need help or activation takes longer than expected, open a support ticket.\n",
-  "scriptSetupRequired": "The script is not configured yet (missing %{keys}), so the service cannot be enabled. Fill in the script settings under Lua scripts first."
+  "scriptSetupRequired": "The script is not configured yet (missing %{keys}), so the service cannot be enabled. Fill in the script settings under Lua scripts first.",
+  "instructionsAsMarkdown": "Markdown text",
+  "instructionsAsLink": "Link",
+  "instructionsLink": "Instructions link",
+  "instructionsLinkHint": "Opened in a new tab when the buyer clicks Instructions. Use %{example} to insert order data; for example, a Remnawave subscription link shows a setup guide in the browser."
 }
