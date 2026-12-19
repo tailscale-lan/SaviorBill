@@ -197,6 +197,20 @@ export function OrdersPage() {
     },
     { header: tr("common:service"), render: (o) => <span className="font-mono text-xs">#{o.service_id}</span> },
     {
+      header: tr("orders:note"),
+      render: (o) =>
+        o.note || o.admin_note ? (
+          <div className="max-w-56 text-xs">
+            {o.note && <p className="truncate">{o.note}</p>}
+            {o.admin_note && (
+              <p className="truncate text-muted-foreground">{tr("orders:internalNoteShort", { arg0: o.admin_note })}</p>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
       header: tr("common:status"),
       render: (o) => <Badge variant={ORDER_STATUS_VARIANT[o.status] ?? "outline"}>{o.status}</Badge>,
     },

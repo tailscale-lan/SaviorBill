@@ -24,7 +24,7 @@
   "privateDeliveryDataPrivateDataAdminsOnly": "Приватные данные выдачи (private_data, только админы)",
   "publicDeliveryDataPublicData": "Публичные данные выдачи (public_data)",
   "resources": "Ресурсы:",
-  "searchByProductKey": "Поиск по ключу продукта…",
+  "searchByProductKey": "Поиск по ключу продукта или заметке…",
   "selectAUser": "Выбрать пользователя…",
   "service": "Услуга #%{arg0} · %{arg1}",
   "serviceConfigurationServiceEngine20": "Конфигурация услуги (Service Engine 2.0)",
@@ -41,5 +41,15 @@
   "actionFailed": "Не удалось выполнить действие",
   "retryScheduled": "Повтор выдачи запланирован",
   "retryFailed": "Не удалось повторить выдачу",
-  "checkProvisioning": "Проверить создание"
+  "checkProvisioning": "Проверить создание",
+  "note": "Заметка",
+  "userNote": "Заметка клиента",
+  "userNoteEmpty": "Клиент не оставил заметку",
+  "adminNote": "Внутренняя заметка",
+  "adminNoteHint": "Видна только администраторам, клиенту не показывается",
+  "adminNotePlaceholder": "Например: компенсация 3 дня в декабре, тикет #284",
+  "adminNoteSaved": "Внутренняя заметка сохранена",
+  "adminNoteSaveFailed": "Не удалось сохранить внутреннюю заметку",
+  "saveAdminNote": "Сохранить",
+  "internalNoteShort": "Внутр.: %{arg0}"
 }

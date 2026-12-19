@@ -19,7 +19,7 @@ from lifecycle.triggers import TriggerEvent
 from models.user import UserModel
 from models.user_services import UserServicesModel
 from schemas.operations import OperationAdmin
-from schemas.orders import OrderAdmin, OrderGrant
+from schemas.orders import OrderAdmin, OrderAdminNoteRequest, OrderGrant
 from schemas.page import Page
 from services.audit import audit
 from services.operations import (
@@ -60,7 +60,7 @@ class OrderAdminAction(BaseModel):
     response_model=Page[OrderAdmin],
     dependencies=[Depends(require_perm("orders.read"))],
     summary="Orders",
-    description="`q` searches product_key (exact substring, no fuzzy); "
+    description="`q` searches product_key, note and admin_note (exact substring, no fuzzy); "
     f"`sort` accepts {'/'.join(sorted(_ORDER_SORT_FIELDS))}.",
 )
 async def list_orders(
@@ -80,7 +80,7 @@ async def list_orders(
         limit=pp.limit,
         offset=pp.offset,
         q=q,
-        search_fields=("product_key",),
+        search_fields=("product_key", "note", "admin_note"),
     )
     return Page(
         items=items, total=total, limit=pp.limit, offset=pp.offset, has_more=has_more
@@ -99,6 +99,35 @@ async def get_order(
     usvc = await session.get(UserServicesModel, order_id)
     if usvc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "order not found")
+    return OrderAdmin.from_model(usvc)
+
+
+@router.patch(
+    "/{order_id}/admin-note",
+    response_model=OrderAdmin,
+    dependencies=[Depends(require_perm("orders.note"))],
+    summary="Set the internal admin note of an order",
+)
+async def set_order_admin_note(
+    order_id: int,
+    body: OrderAdminNoteRequest,
+    request: Request,
+    caller: UserModel = Depends(get_current_acc),
+    session: AsyncSession = Depends(get_db_session),
+) -> OrderAdmin:
+    usvc = await session.get(UserServicesModel, order_id)
+    if usvc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "order not found")
+    usvc.admin_note = body.admin_note
+    await audit(
+        session,
+        action="order.admin_note",
+        actor_id=caller.id,
+        target_type="user_service",
+        target_id=str(usvc.id),
+        ip=request.client.host if request.client else None,
+    )
+    await session.commit()
     return OrderAdmin.from_model(usvc)
 
 

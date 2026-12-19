@@ -43,6 +43,7 @@ from schemas.orders import (
     OrderActionRequest,
     OrderActionChallengeRequest,
     OrderAutoRenewRequest,
+    OrderNoteRequest,
     OrderRenewRequest,
     OrderUpgradeRequest,
 )
@@ -81,7 +82,7 @@ async def my_services(
     q: str | None = Query(
         default=None,
         max_length=128,
-        description="Search by service name, order ID, or issued content",
+        description="Search by service name, note, order ID, or issued content",
     ),
     acc: UserModel = Depends(get_current_acc),
     session: AsyncSession = Depends(get_db_session),
@@ -93,6 +94,7 @@ async def my_services(
         pattern = f"%{search}%"
         conditions = [
             UserServicesModel.service.has(ServiceModel.name.ilike(pattern)),
+            UserServicesModel.note.ilike(pattern),
             cast(UserServicesModel.public_data, Text).ilike(pattern),
             cast(UserServicesModel.order_config, Text).ilike(pattern),
         ]
@@ -899,6 +901,39 @@ async def toggle_user_service_auto_renew(
         await cancel_auto_renew(usvc_mngr.s, usvc.id)
 
     await usvc_mngr.s.commit()
+    return Order.from_model(usvc)
+
+
+@router.patch(
+    "/services/{service_id}/note",
+    response_model=Order,
+    summary="Set the customer's own note for a service",
+    dependencies=[
+        Depends(require_perm("user.services.read")),
+        Depends(rate_limit("services.note", LimitKind.DEFAULT, require_auth=True)),
+    ],
+)
+async def set_user_service_note(
+    service_id: int,
+    body: OrderNoteRequest,
+    acc: UserModel = Depends(get_current_acc),
+    session: AsyncSession = Depends(get_db_session),
+) -> Order:
+    """备注只是用户自己看的标签，不参与计费和交付，所以只要求读权限。"""
+    usvc = await session.scalar(
+        select(UserServicesModel)
+        .options(
+            joinedload(UserServicesModel.service).noload(ServiceModel.attachments)
+        )
+        .where(
+            UserServicesModel.id == service_id,
+            UserServicesModel.account_id == acc.id,
+        )
+    )
+    if usvc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "service order not found")
+    usvc.note = body.note
+    await session.commit()
     return Order.from_model(usvc)
 
 

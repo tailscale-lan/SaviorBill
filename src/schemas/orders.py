@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from schemas.types import PluginFields
 
@@ -149,6 +149,7 @@ class Order(BaseModel):
     expires_at: datetime | None = Field(
         default=None, description="Expiration time; null = no expiry"
     )
+    note: str | None = Field(default=None, description="Customer's own note for this service")
     error: str | None = None
     created_at: datetime
     delivered_at: datetime | None = None
@@ -185,6 +186,7 @@ class OrderAdmin(Order):
 
     account_id: int
     private_data: dict
+    admin_note: str | None = Field(default=None, description="Internal note visible to admins only")
 
 
 class OrderGrant(BaseModel):
@@ -260,6 +262,29 @@ class OrderAutoRenewRequest(BaseModel):
     enabled: bool
 
 
+def _blank_to_none(value: Any) -> Any:
+    """去掉首尾空白，空串当作清除；长度校验在这之后进行。"""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+class OrderNoteRequest(BaseModel):
+    """Set or clear the customer's note; blank clears it."""
+
+    note: str | None = Field(default=None, max_length=60)
+
+    _clean = field_validator("note", mode="before")(_blank_to_none)
+
+
+class OrderAdminNoteRequest(BaseModel):
+    """Set or clear the internal admin note; blank clears it."""
+
+    admin_note: str | None = Field(default=None, max_length=500)
+
+    _clean = field_validator("admin_note", mode="before")(_blank_to_none)
+
+
 __all__ = [
     "OrderCreate",
     "Order",
@@ -270,4 +295,6 @@ __all__ = [
     "OrderRenewRequest",
     "OrderUpgradeRequest",
     "OrderAutoRenewRequest",
+    "OrderNoteRequest",
+    "OrderAdminNoteRequest",
 ]

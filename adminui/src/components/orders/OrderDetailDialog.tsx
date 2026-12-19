@@ -20,6 +20,7 @@ import { TabbedDialog } from "@/components/common/TabbedDialog"
 import { DataPropertySheet } from "@/components/common/DataPropertySheet"
 import { Badge } from "@/components/shadsnui/badge"
 import { Button } from "@/components/shadsnui/button"
+import { Textarea } from "@/components/shadsnui/textarea"
 import { toastError, toastSuccess } from "@/lib/toast"
 import { PluginOrderTabPanel, usePluginOrderTabs } from "@/components/orders/PluginOrderTabs"
 
@@ -47,6 +48,8 @@ export interface Order {
   order_config?: Record<string, unknown>
   public_data: Record<string, unknown>
   private_data: Record<string, unknown>
+  note?: string | null
+  admin_note?: string | null
 }
 
 export const ORDER_STATUS_VARIANT: Record<string, "default" | "outline" | "destructive" | "secondary"> = {
@@ -126,6 +129,17 @@ export function OrderDetailDialog({
     onError: (e: unknown) => toastError(tr("orders:retryFailed"), getErrorDetail(e)),
   })
 
+  const adminNote = useMutation({
+    mutationFn: async (value: string) =>
+      (await api.patch<Order>(`/v1/admin/orders/${initialOrder.id}/admin-note`, { admin_note: value })).data,
+    onSuccess: (updated) => {
+      qc.setQueryData(["admin-order", initialOrder.id], updated)
+      toastSuccess(tr("orders:adminNoteSaved"))
+      invalidateOrder()
+    },
+    onError: (e: unknown) => toastError(tr("orders:adminNoteSaveFailed"), getErrorDetail(e)),
+  })
+
   const canAct = can("orders.action")
   const pluginTabs = usePluginOrderTabs(order)
   const activePluginTab = pluginTabs.find((t) => t.id === activeTab)
@@ -198,6 +212,14 @@ export function OrderDetailDialog({
               </p>
             </div>
           </div>
+
+          <OrderNotes
+            key={order.admin_note ?? ""}
+            order={order}
+            canEdit={can("orders.note")}
+            saving={adminNote.isPending}
+            onSave={(value) => adminNote.mutate(value)}
+          />
 
           {order.order_config && Object.keys(order.order_config).length > 0 && (() => {
             const cfg = order.order_config as OrderConfigItem
@@ -347,5 +369,60 @@ export function OrderDetailDialog({
 
       {activePluginTab && <PluginOrderTabPanel key={activePluginTab.id} tab={activePluginTab} />}
     </TabbedDialog>
+  )
+}
+
+/** 用户备注只读；内部备注只在后台显示，有 orders.note 权限才能改。 */
+function OrderNotes({
+  order,
+  canEdit,
+  saving,
+  onSave,
+}: {
+  order: Order
+  canEdit: boolean
+  saving: boolean
+  onSave: (value: string) => void
+}) {
+  const { t: tr } = useTranslation()
+  const [draft, setDraft] = useState(order.admin_note ?? "")
+  const dirty = draft.trim() !== (order.admin_note ?? "")
+
+  return (
+    <div className="space-y-3 rounded-xl border border-border/80 bg-card/60 p-4">
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium text-muted-foreground">{tr("orders:userNote")}</span>
+        {order.note ? (
+          <p className="rounded-lg bg-muted/50 px-2.5 py-2 text-sm">{order.note}</p>
+        ) : (
+          <p className="text-xs text-muted-foreground">{tr("orders:userNoteEmpty")}</p>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">{tr("orders:adminNote")}</span>
+          <span className="text-[11px] text-muted-foreground">{tr("orders:adminNoteHint")}</span>
+        </div>
+        {canEdit ? (
+          <>
+            <Textarea
+              value={draft}
+              maxLength={500}
+              rows={2}
+              placeholder={tr("orders:adminNotePlaceholder")}
+              onChange={(e) => setDraft(e.target.value)}
+              className="resize-y text-sm"
+            />
+            <div className="flex justify-end">
+              <Button size="sm" onClick={() => onSave(draft)} disabled={!dirty || saving}>
+                {tr("orders:saveAdminNote")}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm">{order.admin_note || "—"}</p>
+        )}
+      </div>
+    </div>
   )
 }

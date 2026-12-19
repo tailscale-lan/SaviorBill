@@ -124,6 +124,9 @@ class UserServicesModel(Base):
     # Тип отображения продукта для фронтенда (напр. "text"/"url"). Свободный
     # текст — бэкенд его не интерпретирует, набор типов задаёт фронтенд.
     product_kind: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # 用户自己的备注（区分同一套餐的多份购买）和管理员的内部备注，后者只给后台。
+    note: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    admin_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Расширяемые JSONB-атрибуты плагинов (Core Plugins Engine)
     custom_public: Mapped[dict] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb"), nullable=False
