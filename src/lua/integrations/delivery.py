@@ -98,7 +98,7 @@ class LuaService(BaseIssuer):
             payment = await self.s.scalar(
                 select(UserPaymentsModel)
                 .where(UserPaymentsModel.user_svc_id == usvc.id)
-                .order_by(UserPaymentsModel.id.desc())
+                .order_by(UserPaymentsModel.created_at.desc(), UserPaymentsModel.id.desc())
                 .limit(1)
             )
 
@@ -191,7 +191,7 @@ class LuaService(BaseIssuer):
             payment = await self.s.scalar(
                 select(UserPaymentsModel)
                 .where(UserPaymentsModel.user_svc_id == usvc.id)
-                .order_by(UserPaymentsModel.id.desc())
+                .order_by(UserPaymentsModel.created_at.desc(), UserPaymentsModel.id.desc())
                 .limit(1)
             )
 

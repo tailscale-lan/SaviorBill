@@ -165,7 +165,7 @@ async def my_purchases(
     stmt = (
         select(UserPaymentsModel)
         .where(UserPaymentsModel.account_id == acc.id)
-        .order_by(UserPaymentsModel.id.desc())
+        .order_by(UserPaymentsModel.created_at.desc(), UserPaymentsModel.id.desc())
     )
     if hide_cancelled:
         stmt = stmt.where(UserPaymentsModel.status != PayStatus.CANCELLED)
@@ -470,7 +470,7 @@ async def create_purchase(
                 UserPaymentsModel.base_amount == expected_base_amount,
                 UserServicesModel.service_id == service.id,
             )
-            .order_by(UserPaymentsModel.id.desc())
+            .order_by(UserPaymentsModel.created_at.desc(), UserPaymentsModel.id.desc())
             .limit(10)
         )
         if body.currency:

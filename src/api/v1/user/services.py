@@ -99,7 +99,7 @@ async def my_services(
         if search.isdigit():
             conditions.append(UserServicesModel.id == int(search))
         stmt = stmt.where(or_(*conditions))
-    stmt = stmt.order_by(UserServicesModel.id.desc())
+    stmt = stmt.order_by(UserServicesModel.created_at.desc(), UserServicesModel.id.desc())
     items, total, has_more = await paginate(
         session, stmt, Order.from_model, limit=pp.limit, offset=pp.offset
     )
