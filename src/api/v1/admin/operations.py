@@ -232,7 +232,7 @@ async def list_operation_jobs(
     rows = list(
         (
             await session.scalars(
-                stmt.order_by(OperationModel.id.desc()).limit(limit).offset(offset)
+                stmt.order_by(OperationModel.created_at.desc(), OperationModel.id.desc()).limit(limit).offset(offset)
             )
         ).all()
     )

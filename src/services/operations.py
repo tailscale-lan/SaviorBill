@@ -221,7 +221,7 @@ async def latest_operation_for_target(
     )
     if kinds:
         stmt = stmt.where(OperationModel.kind.in_(kinds))
-    stmt = stmt.order_by(OperationModel.id.desc()).limit(1)
+    stmt = stmt.order_by(OperationModel.created_at.desc(), OperationModel.id.desc()).limit(1)
     return await session.scalar(stmt)
 
 
