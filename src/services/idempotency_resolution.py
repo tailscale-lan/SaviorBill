@@ -45,7 +45,7 @@ async def _latest_operation(
             OperationModel.target_type == target_type,
             OperationModel.target_id == target_id,
         )
-        .order_by(OperationModel.id.desc())
+        .order_by(OperationModel.created_at.desc(), OperationModel.id.desc())
         .limit(1)
     )
 
@@ -161,7 +161,7 @@ async def resolve_idempotency_key(
                     OperationModel.account_id == account_id,
                     OperationModel.idempotency_key == key,
                 )
-                .order_by(OperationModel.id.desc())
+                .order_by(OperationModel.created_at.desc(), OperationModel.id.desc())
             )
         ).all()
     )
