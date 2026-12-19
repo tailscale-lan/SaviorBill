@@ -77,7 +77,7 @@ async def list_payments(
 ) -> Page[PaymentAdmin]:
     stmt = apply_sort(select(UserPaymentsModel), UserPaymentsModel, sort, _PAYMENT_SORT_FIELDS)
     if sort is None:
-        stmt = stmt.order_by(UserPaymentsModel.id.desc())
+        stmt = stmt.order_by(UserPaymentsModel.created_at.desc(), UserPaymentsModel.id.desc())
     items, total, has_more = await paginate_search(
         session,
         stmt,

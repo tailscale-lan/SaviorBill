@@ -668,7 +668,7 @@ async def user_services(
     stmt = (
         select(UserServicesModel)
         .where(UserServicesModel.account_id == user_id)
-        .order_by(UserServicesModel.id.desc())
+        .order_by(UserServicesModel.created_at.desc(), UserServicesModel.id.desc())
     )
     items, total, has_more = await paginate(
         session, stmt, OrderAdmin.from_model, limit=pp.limit, offset=pp.offset
@@ -695,7 +695,7 @@ async def user_payments(
     stmt = (
         select(UserPaymentsModel)
         .where(UserPaymentsModel.account_id == user_id)
-        .order_by(UserPaymentsModel.id.desc())
+        .order_by(UserPaymentsModel.created_at.desc(), UserPaymentsModel.id.desc())
     )
     items, total, has_more = await paginate(
         session, stmt, PaymentAdmin.from_model, limit=pp.limit, offset=pp.offset

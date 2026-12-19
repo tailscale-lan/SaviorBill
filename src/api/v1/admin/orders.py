@@ -71,7 +71,7 @@ async def list_orders(
 ) -> Page[OrderAdmin]:
     stmt = apply_sort(select(UserServicesModel), UserServicesModel, sort, _ORDER_SORT_FIELDS)
     if sort is None:
-        stmt = stmt.order_by(UserServicesModel.id.desc())
+        stmt = stmt.order_by(UserServicesModel.created_at.desc(), UserServicesModel.id.desc())
     items, total, has_more = await paginate_search(
         session,
         stmt,
